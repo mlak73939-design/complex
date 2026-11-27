@@ -48,6 +48,8 @@ tr.click{cursor:pointer}tr.click:hover{background:var(--pri2)}
 .empty{color:var(--mut);text-align:center;padding:24px}
 .tag{display:inline-block;padding:2px 8px;border-radius:20px;font-size:12px;background:var(--pri2);color:var(--pri)}
 .btn.wa{background:#25d366;color:#fff;border-color:#25d366;text-decoration:none}
+body.ro [data-a]:not([data-a=close]):not([data-a=goStock]):not([data-a=showPatient]):not([data-a=print]):not([data-a=csv]):not([data-a=backup]){display:none!important}
+body.ro #appv::before{content:"👁️ وضع المشاهدة فقط – ما تكدر تعدّل أي شي";display:block;text-align:center;background:#fff6e0;color:#7a5a17;font-weight:700;padding:6px;font-size:14px}
 .tag.low{background:#fdf1dc;color:var(--warn)}
 #login{min-height:100vh;display:grid;place-items:center;padding:16px;background:linear-gradient(160deg,#1e5a8c,#123a5c)}
 .lcard{background:#fff;border-radius:16px;padding:28px;width:min(400px,100%);display:grid;gap:12px}
@@ -214,7 +216,7 @@ tr.click{cursor:pointer}tr.click:hover{background:var(--pri2)}
   </header>
   <nav id="nav"></nav>
   <main><div id="ctrl"></div><div id="body"></div></main>
-  <div class="credit">صانع التطبيق: الدكتور محمد جاسم الشيخلي · 07880001013 · mlak73939@gmail.com<br>الإصدار 2.1</div>
+  <div class="credit">صانع التطبيق: الدكتور محمد جاسم الشيخلي · 07880001013 · mlak73939@gmail.com<br>الإصدار 2.2</div>
 </div>
 
 <div id="intro" class="hide" aria-label="مقدمة التطبيق">
@@ -242,7 +244,7 @@ tr.click{cursor:pointer}tr.click:hover{background:var(--pri2)}
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut, sendPasswordResetEmail } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, onSnapshot, serverTimestamp, increment, writeBatch, addDoc, updateDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, onSnapshot, setDoc, serverTimestamp, increment, writeBatch, addDoc, updateDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyBNiFCa27T8CdmzEcRyCZ903z7FPLRtG_o",
@@ -252,7 +254,7 @@ const firebaseConfig = {
   messagingSenderId: "362065503238",
   appId: "1:362065503238:web:f9ef6aeecd94a003020f87"
 };
-const OWNER = "mlak73939@gmail.com";
+const OWNER = "mlak73939@gmail.com", VIEWER = "manar@artohikmat.com";
 const SECTIONS = ["عيادة التجميل","الورشة التدريبية","المختبر الطبي","العيادة التمريضية","عيادة د. فليح حسن طخاخ","عيادة د. أشواق (النسائية)"];
 const EXP_CATS = ["رواتب","إيجار","كهرباء ومولدة","مواد ومستلزمات","صيانة","أخرى"];
 
@@ -263,7 +265,7 @@ try { db = initializeFirestore(app,{localCache:persistentLocalCache({tabManager:
 catch(e){ db = initializeFirestore(app,{}); }
 
 const S = {patients:[],visits:[],payments:[],expenses:[],stock:[],stockMoves:[]};
-let unsubs=[], isOwner=false, tab="home", user=null;
+let unsubs=[], isOwner=false, isViewer=false, realOwner=false, sessions=[], tab="home", user=null;
 
 /* ---------- helpers ---------- */
 const $ = id => document.getElementById(id);
@@ -288,6 +290,32 @@ function download(name,text,type){ const b=new Blob([text],{type}); const a=docu
 const updNet=()=>{$("net").textContent=navigator.onLine?"متصل":"بدون انترنت – يحفظ ويرفع بعدين";};
 addEventListener("online",updNet); addEventListener("offline",updNet);
 
+/* ---------- login devices log ---------- */
+async function deviceName(){
+  const ua=navigator.userAgent||""; let model="", os="", br="";
+  try{ if(navigator.userAgentData?.getHighEntropyValues){ const h=await navigator.userAgentData.getHighEntropyValues(["model","platform","platformVersion"]); model=h.model||""; os=h.platform||""; } }catch(e){}
+  if(/iPhone/.test(ua)) os="iPhone"; else if(/iPad/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1)) os="iPad"; else if(/Android/.test(ua)){ os="Android"; if(!model){ const m=ua.match(/Android [\d.]+; ([^;)]+?)(?: Build|\))/); if(m&&m[1]!=="K") model=m[1]; } }
+  else if(/Windows/.test(ua)) os="Windows"; else if(/Macintosh/.test(ua)) os="Mac"; else if(/Linux/.test(ua)) os=os||"Linux";
+  br=/Edg\//.test(ua)?"Edge":/SamsungBrowser/.test(ua)?"Samsung":/CriOS|Chrome\//.test(ua)?"Chrome":/FxiOS|Firefox/.test(ua)?"Firefox":/Safari/.test(ua)?"Safari":"";
+  const inst=(matchMedia("(display-mode: standalone)").matches||navigator.standalone)?"تطبيق مثبّت":"متصفح";
+  return [os,model].filter(Boolean).join(" ")+(br?` · ${br}`:"")+` · ${inst}`;
+}
+let sessUnsub=null;
+async function logSession(u,role,app,onKick){
+  if(sessUnsub){ sessUnsub(); sessUnsub=null; }
+  const key="sid_"+app+"_"+u.uid; let sid=null; try{ sid=localStorage.getItem(key); }catch(e){}
+  const device=await deviceName(), now=Date.now();
+  const create=async()=>{ sid=app+"-"+now.toString(36)+"-"+Math.random().toString(36).slice(2,8); try{ localStorage.setItem(key,sid); }catch(e){}
+    await setDoc(doc(db,"sessions",sid),{uid:u.uid,email:(u.email||"").toLowerCase(),role,app,device,firstMs:now,lastMs:now,revoked:false}); };
+  try{ if(sid) await updateDoc(doc(db,"sessions",sid),{lastMs:now,device}); else await create(); }catch(e){ try{ await create(); }catch(e2){ return; } }
+  sessUnsub=onSnapshot(doc(db,"sessions",sid),s=>{ if(!s.exists()||s.data().revoked){ try{ localStorage.removeItem(key); }catch(e){} if(sessUnsub){ sessUnsub(); sessUnsub=null; } onKick(); } },()=>{});
+  return sid;
+}
+const curSid = (app,u) => { try{ return localStorage.getItem("sid_"+app+"_"+u.uid); }catch(e){ return null; } };
+const ROLE_AR={owner:"المالك",secretary:"السكرتارية",viewer:"منار (مشاهدة)",employee:"موظف"};
+const APP_AR={complex:"تطبيق الإدارة",homecare:"تطبيق المرضى"};
+const agoAr = ms => { const m=Math.round((Date.now()-ms)/60000); if(m<1) return "هسة"; if(m<60) return `قبل ${m} دقيقة`; const h=Math.round(m/60); if(h<24) return `قبل ${h} ساعة`; return new Date(ms).toLocaleString("ar-IQ",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"}); };
+
 /* ---------- auth ---------- */
 const authMsg = c => ({"auth/invalid-credential":"الإيميل أو كلمة المرور غلط","auth/wrong-password":"كلمة المرور غلط","auth/user-not-found":"هذا الحساب غير موجود","auth/invalid-email":"الإيميل مكتوب غلط","auth/too-many-requests":"محاولات كثيرة، انتظر شوية","auth/network-request-failed":"ماكو انترنت"}[c]||("خطأ: "+c));
 $("lform").addEventListener("submit",async e=>{ e.preventDefault(); $("lerr").textContent=""; $("lbtn").disabled=true;
@@ -301,9 +329,12 @@ onAuthStateChanged(auth,u=>{
   unsubs.forEach(f=>f()); unsubs=[];
   user=u;
   if(!u){ $("login").classList.remove("hide"); $("appv").classList.add("hide"); return; }
-  isOwner = (u.email||"").toLowerCase()===OWNER;
+  const em=(u.email||"").toLowerCase(); realOwner = em===OWNER; isViewer = em===VIEWER; isOwner = realOwner||isViewer;
+  document.body.classList.toggle("ro",isViewer);
   $("login").classList.add("hide"); $("appv").classList.remove("hide");
-  $("who").textContent = (isOwner?"المالك":"السكرتارية")+" · "+u.email; updNet();
+  $("who").textContent = (realOwner?"المالك":isViewer?"منار · مشاهدة فقط":"السكرتارية")+" · "+u.email; updNet();
+  logSession(u,realOwner?"owner":isViewer?"viewer":"secretary","complex",()=>{ signOut(auth); setTimeout(()=>{ $("lerr").textContent="تم تسجيل خروج هذا الجهاز من قبل المالك."; },300); });
+  if(realOwner) unsubs.push(onSnapshot(collection(db,"sessions"),snap=>{ sessions=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.lastMs||0)-(a.lastMs||0)); if(tab==="devices") refresh(); },()=>{}));
   const cols = isOwner ? Object.keys(S) : ["patients","visits","payments"];
   cols.forEach(c=>unsubs.push(onSnapshot(collection(db,c),snap=>{ S[c]=snap.docs.map(d=>({id:d.id,...d.data()})); refresh(); },err=>toast("خطأ بالقراءة: "+err.code))));
   go("home");
@@ -443,8 +474,8 @@ function playIntro(owner,email){
   $("iskip").onclick=end;
 }
 /* ---------- navigation ---------- */
-const TABS = [["home","الرئيسية"],["patients","المرضى"],["visits","الزيارات"],["debts","الديون"],["expenses","المصاريف",1],["stock","المخزن",1],["reports","التقارير",1]];
-function go(t){ tab=t; $("nav").innerHTML=TABS.filter(x=>!x[2]||isOwner).map(([k,n])=>`<button data-t="${k}" class="${k===t?"on":""}">${n}</button>`).join(""); $("ctrl").innerHTML=V[t].ctrl(); refresh(); }
+const TABS = [["home","الرئيسية"],["patients","المرضى"],["visits","الزيارات"],["debts","الديون"],["expenses","المصاريف",1],["stock","المخزن",1],["reports","التقارير",1],["devices","الأجهزة",2]];
+function go(t){ tab=t; $("nav").innerHTML=TABS.filter(x=>!x[2]||(x[2]===1&&isOwner)||(x[2]===2&&realOwner)).map(([k,n])=>`<button data-t="${k}" class="${k===t?"on":""}">${n}</button>`).join(""); $("ctrl").innerHTML=V[t].ctrl(); refresh(); }
 $("nav").addEventListener("click",e=>{ const b=e.target.closest("button[data-t]"); if(b) go(b.dataset.t); });
 function refresh(){ if(user && V[tab]) $("body").innerHTML=V[tab].body(); }
 $("ctrl").addEventListener("input",refresh);
@@ -536,6 +567,18 @@ V.stock = {
     return `<div class="box"><h2>المخزن (${list.length})</h2>${table(["المادة","القسم","الموجود","التالف","الحد الأدنى",""],rows)}</div>
       <div class="box"><h2>آخر الحركات</h2>${table(["التاريخ","المادة","الحركة","الكمية","ملاحظة"],mv)}</div>`;
   }
+};
+V.devices = {
+  ctrl:()=>`<div class="bar"><p style="margin:0;color:var(--mut)">كل جهاز دخل بحساب المالك أو السكرتارية أو منار، بالتطبيقين. اضغط «طرد» حتى يطلع الجهاز من الحساب.</p></div>`,
+  body:()=>{ const me=curSid("complex",user);
+    const act=sessions.filter(x=>!x.revoked), old=sessions.filter(x=>x.revoked);
+    const row=x=>`<tr><td data-l="الحساب"><b>${esc(ROLE_AR[x.role]||x.role)}</b><br><small class="n">${esc(x.email)}</small></td><td data-l="الجهاز">${esc(x.device)}${x.id===me?' <span class="tag">هذا الجهاز</span>':""}</td><td data-l="التطبيق">${esc(APP_AR[x.app]||x.app)}</td>
+      <td class="n" data-l="أول دخول">${new Date(x.firstMs).toLocaleString("ar-IQ",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"})}</td><td data-l="آخر فتح">${agoAr(x.lastMs)}</td>
+      <td data-l="">${x.revoked?'<span class="tag low">مطرود</span> <button class="btn sm sec" data-a="delSess" data-id="'+esc(x.id)+'">مسح</button>':x.id===me?"":`<button class="btn sm red" data-a="kick" data-id="${esc(x.id)}">طرد</button>`}</td></tr>`;
+    return `<div class="cards"><div class="card"><span>أجهزة داخلة هسة</span><b>${act.length}</b></div><div class="card"><span>حساب السكرتارية</span><b>${act.filter(x=>x.role==="secretary").length}</b></div><div class="card"><span>حساب منار</span><b>${act.filter(x=>x.role==="viewer").length}</b></div></div>
+      <div class="box"><h2>الأجهزة الداخلة</h2>${table(["الحساب","الجهاز","التطبيق","أول دخول","آخر فتح",""],act.map(row))}</div>
+      ${old.length?`<div class="box"><h2>أجهزة مطرودة</h2>${table(["الحساب","الجهاز","التطبيق","أول دخول","آخر فتح",""],old.map(row))}</div>`:""}
+      <div class="box"><p style="margin:0">💡 إذا تشك أحد يعرف كلمة السر، غيّرها من Firebase بعد الطرد، حتى ما يكدر يرجع يدخل.</p></div>`; }
 };
 V.reports = {
   ctrl:()=>`<div class="bar"><label>الشهر<input type="month" id="rMonth" value="${thisMonth()}"></label>
@@ -702,7 +745,10 @@ const A = {
   delItem:d=>{ if(confirm("تحذف هاي المادة من المخزن؟")) deleteDoc(doc(db,"stock",d.id)).then(()=>toast("انحذفت")).catch(e=>toast("صار خطأ: "+e.code)); },
   backup, csv, print:()=>window.print()
 };
-document.addEventListener("click",e=>{ const el=e.target.closest("[data-a]"); if(!el) return; const f=A[el.dataset.a]; if(f){ e.preventDefault(); f(el.dataset); } });
+const RO_OK=["close","goStock","showPatient","print","csv","backup"];
+A.kick=async d=>{ if(!confirm("تطرد هذا الجهاز؟ راح يطلع من الحساب فوراً.")) return; try{ await updateDoc(doc(db,"sessions",d.id),{revoked:true,revokedMs:Date.now()}); toast("انطرد الجهاز"); }catch(e){ toast("ما تم: "+e.code); } };
+A.delSess=async d=>{ try{ await deleteDoc(doc(db,"sessions",d.id)); }catch(e){ toast("ما تم: "+e.code); } };
+document.addEventListener("click",e=>{ const el=e.target.closest("[data-a]"); if(!el) return; if(isViewer&&!RO_OK.includes(el.dataset.a)){ e.preventDefault(); toast("حساب منار للمشاهدة فقط"); return; } const f=A[el.dataset.a]; if(f){ e.preventDefault(); f(el.dataset); } });
 </script>
 <script>if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{});</script>
 <div id="instBar" class="ib-hide" role="dialog" aria-label="تثبيت التطبيق">
