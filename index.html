@@ -48,7 +48,7 @@ tr.click{cursor:pointer}tr.click:hover{background:var(--pri2)}
 .empty{color:var(--mut);text-align:center;padding:24px}
 .tag{display:inline-block;padding:2px 8px;border-radius:20px;font-size:12px;background:var(--pri2);color:var(--pri)}
 .btn.wa{background:#25d366;color:#fff;border-color:#25d366;text-decoration:none}
-body.ro [data-a]:not([data-a=close]):not([data-a=goStock]):not([data-a=showPatient]):not([data-a=print]):not([data-a=csv]):not([data-a=backup]){display:none!important}
+body.ro [data-a]:not([data-a=close]):not([data-a=goStock]):not([data-a=showPatient]):not([data-a=print]):not([data-a=csv]):not([data-a=backup]):not([data-a=suggest]):not([data-a=sendSuggest]):not([data-a=dailyWa]){display:none!important}
 body.ro #appv::before{content:"👁️ وضع المشاهدة فقط – ما تكدر تعدّل أي شي";display:block;text-align:center;background:#fff6e0;color:#7a5a17;font-weight:700;padding:6px;font-size:14px}
 .tag.low{background:#fdf1dc;color:var(--warn)}
 #login{min-height:100vh;display:grid;place-items:center;padding:16px;background:linear-gradient(160deg,#1e5a8c,#123a5c)}
@@ -216,7 +216,7 @@ body.ro #appv::before{content:"👁️ وضع المشاهدة فقط – ما �
   </header>
   <nav id="nav"></nav>
   <main><div id="ctrl"></div><div id="body"></div></main>
-  <div class="credit">صانع التطبيق: الدكتور محمد جاسم الشيخلي · 07880001013 · mlak73939@gmail.com<br>الإصدار 3.0</div>
+  <div class="credit">صانع التطبيق: الدكتور محمد جاسم الشيخلي · 07880001013 · mlak73939@gmail.com<br>الإصدار 3.1</div>
 </div>
 
 <div id="intro" class="hide" aria-label="مقدمة التطبيق">
@@ -335,7 +335,7 @@ $("logout").addEventListener("click",()=>signOut(auth));
 
 onAuthStateChanged(auth,u=>{
   unsubs.forEach(f=>f()); unsubs=[];
-  user=u;
+  user=u; tabHist=[];
   if(!u){ $("login").classList.remove("hide"); $("appv").classList.add("hide"); return; }
   const em=(u.email||"").toLowerCase(); realOwner = em===OWNER; isViewer = em===VIEWER; isOwner = realOwner||isViewer;
   document.body.classList.toggle("ro",isViewer);
@@ -345,7 +345,7 @@ onAuthStateChanged(auth,u=>{
   if(realOwner) unsubs.push(onSnapshot(collection(db,"sessions"),snap=>{ sessions=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.lastMs||0)-(a.lastMs||0)); if(tab==="devices") refresh(); },()=>{}));
   const cols = isOwner ? Object.keys(S).filter(c=>c!=="m_audit"||realOwner||isViewer) : ["patients","visits","payments","m_shifts","m_leaves"];
   cols.forEach(c=>unsubs.push(onSnapshot(collection(db,c),snap=>{ S[c]=snap.docs.map(d=>({id:d.id,...d.data()})); refresh(); },err=>toast("خطأ بالقراءة: "+err.code))));
-  go("home");
+  go("home",true);
   $("hlogo").src = isOwner ? "icon-192.png" : "logo-secretary.png";
   playIntro(isOwner,(u.email||"").toLowerCase());
 });
@@ -483,8 +483,10 @@ function playIntro(owner,email){
 }
 /* ---------- navigation ---------- */
 const TABS = [["home","الرئيسية"],["patients","المرضى"],["visits","الزيارات"],["debts","الديون"],["expenses","المصاريف",1],["stock","المخزن",1],["reports","التقارير",1],["staffm","الكادر",1],["audit","سجل التعديلات",2],["devices","الأجهزة",2],["help","دليل الاستخدام"]];
-function go(t){ tab=t; $("nav").innerHTML=TABS.filter(x=>!x[2]||(x[2]===1&&isOwner)||(x[2]===2&&realOwner)).map(([k,n])=>`<button data-t="${k}" class="${k===t?"on":""}">${n}</button>`).join(""); $("ctrl").innerHTML=V[t].ctrl(); refresh(); }
-$("nav").addEventListener("click",e=>{ const b=e.target.closest("button[data-t]"); if(b) go(b.dataset.t); });
+let tabHist=[];
+window.addEventListener("popstate",()=>{ if(!$("modal").classList.contains("hide")){ closeModal(); try{ history.pushState({},""); }catch(e){} return; } const t=tabHist.pop(); if(t) go(t,true); });
+function go(t,noPush){ if(!noPush&&tab&&tab!==t&&user){ tabHist.push(tab); try{ history.pushState({},""); }catch(e){} } tab=t; $("nav").innerHTML=(tabHist.length?`<button data-back="1" style="font-weight:800">→ رجوع</button>`:"")+TABS.filter(x=>!x[2]||(x[2]===1&&isOwner)||(x[2]===2&&realOwner)).map(([k,n])=>`<button data-t="${k}" class="${k===t?"on":""}">${n}</button>`).join(""); $("ctrl").innerHTML=V[t].ctrl(); refresh(); }
+$("nav").addEventListener("click",e=>{ if(e.target.closest("button[data-back]")){ history.back(); return; } const b=e.target.closest("button[data-t]"); if(b) go(b.dataset.t); });
 function refresh(){ if(user && V[tab]) $("body").innerHTML=V[tab].body(); }
 $("ctrl").addEventListener("input",refresh);
 $("ctrl").addEventListener("change",refresh);
@@ -620,7 +622,7 @@ const HELP=[["👩‍💼 السكرتارية والاستقبال",["«+ مر�
  ["🧪 المختبر والأقسام",["كل زيارة اختار قسمها الصحيح حتى تطلع أرباح كل قسم صح بالتقارير.","المواد اللي تستخدمها سجّلها «صرف» من المخزن، والتالف «تالف»."]],
  ["👑 المالك",["«المخزن»: لكل مادة حط الحد الأدنى وتاريخ الصلاحية، فيطلعلك تنبيه بالرئيسية. «طلبيات الموردين» ترسل الطلب للمورد على واتساب.","«التقارير»: مقارنة ويا الشهر اللي قبله، المصاريف الثابتة، هدف الشهر، ونسبة كل طبيب.","«الكادر»: السلف والموافقة على الإجازات.","«سجل التعديلات»: كل إضافة أو تعديل أو حذف، منو سواه ومتى.","«الأجهزة»: منو داخل بأي حساب، وزر طرد.","زر «📤 تقرير اليوم على واتساب» بالرئيسية يجهز ملخص اليوم."]],
  ["👁️ منار",["حسابها للمشاهدة فقط: تشوف كل الأقسام والتقارير، وما تكدر تضيف أو تعدل أو تحذف."]]];
-V.help = { ctrl:()=>"", body:()=>HELP.map(([h,L])=>`<div class="box"><h2>${h}</h2><ol style="line-height:1.9;margin:0;padding-inline-start:22px">${L.map(x=>`<li>${esc(x)}</li>`).join("")}</ol></div>`).join("") };
+V.help = { ctrl:()=>`<div class="bar"><button class="btn" data-a="suggest">💡 اقترح ميزة للتطبيق</button></div>`, body:()=>HELP.map(([h,L])=>`<div class="box"><h2>${h}</h2><ol style="line-height:1.9;margin:0;padding-inline-start:22px">${L.map(x=>`<li>${esc(x)}</li>`).join("")}</ol></div>`).join("") };
 V.reports = {
   ctrl:()=>`<div class="bar"><label>الشهر<input type="month" id="rMonth" value="${thisMonth()}"></label>
     <button class="btn" data-a="backup">تنزيل نسخة احتياطية كاملة</button><button class="btn sec" data-a="csv">تنزيل زيارات الشهر (Excel)</button><button class="btn sec" data-a="print">طباعة التقرير</button></div>`,
@@ -799,7 +801,9 @@ const A = {
   delItem:d=>{ if(confirm("تحذف هاي المادة من المخزن؟")) deleteDoc(doc(db,"stock",d.id)).then(()=>toast("انحذفت")).catch(e=>toast("صار خطأ: "+e.code)); },
   backup, csv, print:()=>window.print()
 };
-const RO_OK=["close","goStock","showPatient","print","csv","backup","dailyWa"];
+const RO_OK=["close","goStock","showPatient","print","csv","backup","dailyWa","suggest","sendSuggest"];
+A.suggest=()=>openModal(`<h2>💡 اقترح ميزة للتطبيق</h2><p>اكتب الفكرة، وتوصل لصاحب المجمع مباشرة.</p><div class="form"><label class="full">الفكرة<textarea id="sgT" rows="5" placeholder="مثال: أريد زر يطبع وصل الدفع"></textarea></label></div><div class="acts"><button class="btn sec" data-a="close">إلغاء</button><button class="btn" data-a="sendSuggest">إرسال</button></div>`);
+A.sendSuggest=()=>{ const t=val("sgT"); if(t.length<4) return toast("اكتب الفكرة"); _addDoc(collection(db,"complaints"),{uid:user.uid,type:"💡 اقتراح ميزة للتطبيق",section:"تطبيق الإدارة",text:t,name:(isViewer?"منار":realOwner?"المالك":"السكرتارية"),phone:"",email:user.email||"",ms:Date.now()}).then(()=>{ toast("وصل اقتراحك، شكراً 🌷"); closeModal(); }).catch(e=>toast("ما انرسل: "+e.code)); };
 const mAdd=(c,d)=>addDoc(collection(db,c),{...d,by:user.email,ms:Date.now()}).then(()=>toast("انحفظ ✔")).catch(e=>toast("ما انحفظ: "+e.code));
 A.saveOrder=()=>{ const sup=val("oSup"), it=val("oItems")||$("oItems").placeholder; if(!sup||!it) return toast("اكتب المورد والمواد"); mAdd("m_orders",{supplier:sup,phone:val("oPh").replace(/\D/g,""),items:it,date:today(),status:"wait"}); };
 A.orderDone=d=>updateDoc(doc(db,"m_orders",d.id),{status:"done"}).catch(e=>toast(e.code));
