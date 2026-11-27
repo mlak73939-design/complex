@@ -250,9 +250,7 @@ onAuthStateChanged(auth,u=>{
 /* ---------- intro ---------- */
 function playIntro(owner,email){
   const el=$("intro"); if(!el) return;
-  let full=true; const key="introSeen:"+email;
-  try{ full=!localStorage.getItem(key); localStorage.setItem(key,"1"); }catch(e){}
-  if(matchMedia("(prefers-reduced-motion: reduce)").matches) full=false;
+  const full=true;
   $("ilogo").src = owner ? "icon-512.png" : "logo-secretary.png";
   $("igreet").textContent = owner ? "أهلاً دكتور محمد" : "أهلاً بكِ في قسم الاستقبال";
   $("idate").textContent = new Date().toLocaleDateString("ar-IQ",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
