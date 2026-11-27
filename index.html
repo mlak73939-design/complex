@@ -122,6 +122,68 @@ tr.click{cursor:pointer}tr.click:hover{background:var(--pri2)}
 #intro.go .iq-bar{width:100%;transition:width var(--tt) linear}
 #intro.fast .iq-sec,#intro.fast .iq-e,#intro.fast .iq-line{display:none}
 #intro.fast .iq-swap{margin-top:10px}
+
+/* owner suite */
+#intro.own{background:radial-gradient(ellipse at 50% 40%,#2b2112 0%,#0e0b06 52%,#000 100%)}
+#intro.own .halo{background:repeating-conic-gradient(from 0deg,rgba(232,199,122,.13) 0 2deg,transparent 2deg 15deg);animation-duration:60s;
+  -webkit-mask:radial-gradient(circle,#000 0,transparent 55%);mask:radial-gradient(circle,#000 0,transparent 55%)}
+#intro.own .pt{background:#f3d38a;box-shadow:0 0 10px #f3d38a}
+.hz{position:absolute;top:calc(38% - 1px);height:1px;width:0;background:linear-gradient(90deg,transparent,#f3d38a);transition:width 1.8s cubic-bezier(.7,0,.2,1),opacity 1s;display:none}
+.hz.r{right:50%;}.hz.l{left:50%;transform:scaleX(-1)}
+#intro.own .hz{display:block}
+#intro.own.s1 .hz{width:50%}
+#intro.own.s3 .hz{opacity:0}
+.bezel{position:absolute;inset:-15%;border-radius:50%;opacity:0;transition:opacity 1.6s;display:none;
+  background:repeating-conic-gradient(rgba(243,211,138,.85) 0 .7deg,transparent .7deg 6deg);
+  -webkit-mask:radial-gradient(circle,transparent 63%,#000 64%,#000 67.5%,transparent 68.5%);mask:radial-gradient(circle,transparent 63%,#000 64%,#000 67.5%,transparent 68.5%);
+  animation:spin2 40s linear infinite}
+@keyframes spin2{to{transform:rotate(-360deg)}}
+#intro.own .bezel{display:block}
+#intro.own.s2 .bezel{opacity:1}
+#intro.own .iq-logo{transform:perspective(700px) rotateY(110deg) scale(.7);filter:blur(4px) brightness(1.6)}
+#intro.own.s2 .iq-logo{transform:none;filter:none}
+#intro.own .iq-ring circle{stroke-width:2.2}
+.bp{position:absolute;left:50%;top:50%;width:5px;height:5px;border-radius:50%;background:#ffe7a8;box-shadow:0 0 12px #ffd36b;opacity:0}
+#intro.own.s3 .bp{animation:burst 1.8s cubic-bezier(.1,.7,.2,1) forwards}
+@keyframes burst{0%{opacity:1;transform:translate(-50%,-50%)}100%{opacity:0;transform:translate(calc(-50% + var(--bx)),calc(-50% + var(--by))) scale(.3)}}
+#intro.own .iq-t{background-size:220% 100%;background-image:linear-gradient(90deg,#c9973d 0%,#fff3d1 18%,#d4a84e 36%,#8a6a2a 54%,#f6e3b0 72%,#c9973d 100%)}
+#intro.own.s4 .iq-t{animation:shim 3.2s linear infinite}
+@keyframes shim{to{background-position:-220% 0}}
+#intro.own .iq-e{color:#e8cf95}
+.iq-stats{display:none;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:4px}
+#intro.own .iq-stats{display:grid}
+#intro.own .iq-sec{display:none}
+.iq-stats div{border:1px solid rgba(243,211,138,.35);border-radius:12px;padding:8px 4px;background:rgba(255,255,255,.03);opacity:0;transform:translateY(12px);transition:opacity .8s,transform .8s;transition-delay:calc(var(--i) * .35s)}
+.iq-stats b{display:block;font-size:clamp(15px,4.4vw,20px);color:#ffe7a8;white-space:nowrap;font-variant-numeric:tabular-nums}
+.iq-stats small{font-size:11px;color:#cdb98a}
+#intro.own.s6 .iq-stats div{opacity:1;transform:none}
+#intro.own.s7 .iq-stats{opacity:0;transition:opacity .6s}
+#intro.own .iq-g b{position:relative;display:inline-block;font-size:24px}
+#intro.own .iq-g b::after{content:"";position:absolute;right:0;bottom:-4px;height:2px;width:0;background:linear-gradient(90deg,transparent,#f3d38a);transition:width 1.4s .5s}
+#intro.own.s7 .iq-g b::after{width:100%}
+#intro.own .iq-g small{display:block;color:#cdb98a}
+
+/* carved letters (owner) */
+#intro.own .iq-t{clip-path:none;min-height:1.3em;filter:drop-shadow(0 2px 0 rgba(0,0,0,.9)) drop-shadow(0 -1px 0 rgba(255,235,180,.25))}
+#intro.own .iq-e{opacity:1;letter-spacing:.3em;min-height:1.4em;transition:none}
+.iq{transform-origin:50% 40%}
+.iq.shk{animation:shk .14s linear}
+@keyframes shk{25%{transform:translate(2px,-1px)}50%{transform:translate(-2px,1px)}75%{transform:translate(1px,1px)}}
+#icr{position:absolute;inset:0;pointer-events:none;z-index:-1}
+.imp{position:absolute;width:0;height:0}
+.imp .hole{position:absolute;left:-26px;top:-26px;width:52px;height:52px;border-radius:50%;
+  background:radial-gradient(circle,rgba(0,0,0,.85) 0,rgba(0,0,0,.55) 35%,transparent 70%);transform:scale(.2);opacity:0;animation:hole .5s ease-out forwards}
+.imp.sm .hole{left:-14px;top:-14px;width:28px;height:28px}
+@keyframes hole{0%{transform:scale(.2);opacity:1}100%{transform:scale(1);opacity:.75}}
+.imp svg{position:absolute;left:-60px;top:-60px;width:120px;height:120px;overflow:visible}
+.imp.sm svg{transform:scale(.55)}
+.imp path{fill:none;stroke:rgba(243,211,138,.55);stroke-width:1.1;stroke-dasharray:90;stroke-dashoffset:90;animation:crk .35s ease-out forwards}
+@keyframes crk{to{stroke-dashoffset:0}}
+.imp .fl{position:absolute;left:-30px;top:-30px;width:60px;height:60px;border-radius:50%;background:radial-gradient(circle,rgba(255,240,200,.95),transparent 60%);animation:fl .3s ease-out forwards}
+@keyframes fl{from{opacity:1;transform:scale(.3)}to{opacity:0;transform:scale(1.4)}}
+.imp b{position:absolute;width:var(--s);height:var(--s);background:#c9a868;opacity:0;animation:deb .9s cubic-bezier(.2,.6,.4,1) forwards}
+@keyframes deb{0%{opacity:1;transform:translate(0,0) rotate(0)}100%{opacity:0;transform:translate(var(--dx),var(--dy)) rotate(var(--r))}}
+#intro.own.s7 #icr{opacity:.35;transition:opacity 1s}
 @media (prefers-reduced-motion:reduce){#intro *{animation:none!important}}
 </style>
 </head>
@@ -151,23 +213,23 @@ tr.click{cursor:pointer}tr.click:hover{background:var(--pri2)}
   </header>
   <nav id="nav"></nav>
   <main><div id="ctrl"></div><div id="body"></div></main>
-  <div class="credit">صانع التطبيق: الدكتور محمد جاسم الشيخلي · 07880001013 · mlak73939@gmail.com<br>الإصدار 1.7</div>
+  <div class="credit">صانع التطبيق: الدكتور محمد جاسم الشيخلي · 07880001013 · mlak73939@gmail.com<br>الإصدار 1.9</div>
 </div>
 
 <div id="intro" class="hide" aria-label="مقدمة التطبيق">
-  <div class="halo"></div><div id="ipts"></div>
+  <div class="halo"></div><div id="ipts"></div><i class="hz r"></i><i class="hz l"></i>
   <button class="iq-skip" id="iskip">تخطي ›</button>
   <button class="iq-skip iq-mute" id="imute">🔊 الصوت</button>
-  <div class="iq">
+  <div class="iq" id="iq"><div id="icr"></div>
     <div class="iq-ring">
       <svg viewBox="0 0 260 260"><defs><linearGradient id="ig" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff1c9"/><stop offset=".5" stop-color="#d4a84e"/><stop offset="1" stop-color="#8a6a2a"/></linearGradient></defs>
         <circle cx="130" cy="130" r="121"/><circle class="c2" cx="130" cy="130" r="128"/></svg>
-      <div class="iq-logo"><img id="ilogo" src="icon-512.png" alt=""></div>
+      <div class="bezel"></div><div id="iburst"></div><div class="iq-logo"><img id="ilogo" src="icon-512.png" alt=""></div>
     </div>
     <h1 class="iq-t">مجمع آرتو حكمت الطبي</h1>
-    <p class="iq-e">ARTO HIKMAT MEDICAL COMPLEX</p>
+    <p class="iq-e" id="ieng">ARTO HIKMAT MEDICAL COMPLEX</p>
     <div class="iq-line"></div>
-    <div class="iq-swap"><div class="iq-sec" id="isec"></div>
+    <div class="iq-swap"><div class="iq-sec" id="isec"></div><div class="iq-stats" id="istats"></div>
     <div class="iq-g"><b id="igreet"></b><small id="idate"></small></div></div>
   </div>
   <div class="iq-cr">صانع التطبيق: الدكتور محمد جاسم الشيخلي</div>
@@ -267,8 +329,24 @@ function introSound(owner){
     const src=ctx.createBufferSource(); src.buffer=n; const bp=ctx.createBiquadFilter(); bp.type="bandpass"; bp.Q.value=1.2; bp.frequency.setValueAtTime(250,t); bp.frequency.exponentialRampToValueAtTime(3200,t+dur*.85);
     const g=ctx.createGain(); src.connect(bp); bp.connect(g); g.connect(bus); g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(.16,t+dur*.7); g.gain.linearRampToValueAtTime(0,t+dur); src.start(t); };
   const boom=t=>{ const o=ctx.createOscillator(), g=ctx.createGain(); o.type="sine"; o.frequency.setValueAtTime(90,t); o.frequency.exponentialRampToValueAtTime(38,t+1.2); o.connect(g); g.connect(master); env(g,t,.01,.35,0,1.6); o.start(t); o.stop(t+2); };
+  const choir=(fs,t,dur)=>{ fs.forEach(fr=>{ const o=ctx.createOscillator(); o.type="sawtooth"; o.frequency.value=fr; const v=ctx.createOscillator(), vg=ctx.createGain(); v.frequency.value=5; vg.gain.value=3; v.connect(vg); vg.connect(o.frequency);
+      const g=ctx.createGain(); [650,1100,2400].forEach((ff,k)=>{ const b=ctx.createBiquadFilter(); b.type="bandpass"; b.frequency.value=ff; b.Q.value=9; o.connect(b); const bg=ctx.createGain(); bg.gain.value=[1,.5,.25][k]; b.connect(bg); bg.connect(g); });
+      g.connect(bus); env(g,t,1.6,.09,Math.max(.1,dur-1.8),1.8); o.start(t); v.start(t); o.stop(t+dur+2); v.stop(t+dur+2); }); };
+  const timp=(fr,t,v=.32)=>{ const o=ctx.createOscillator(), g=ctx.createGain(); o.type="sine"; o.frequency.setValueAtTime(fr*1.5,t); o.frequency.exponentialRampToValueAtTime(fr,t+.08); o.connect(g); g.connect(bus); env(g,t,.004,v,0,1.1); o.start(t); o.stop(t+1.4); };
+  const crash=(t,v)=>{ const n=ctx.createBuffer(1,Math.floor(ctx.sampleRate*3),ctx.sampleRate), d=n.getChannelData(0); for(let i=0;i<d.length;i++) d[i]=Math.random()*2-1;
+    const src=ctx.createBufferSource(); src.buffer=n; const hp=ctx.createBiquadFilter(); hp.type="highpass"; hp.frequency.value=4500; const g=ctx.createGain(); src.connect(hp); hp.connect(g); g.connect(bus); env(g,t,.005,v,0,2.6); src.start(t); };
+  const riser=(t,dur)=>{ whoosh(t,dur); const o=ctx.createOscillator(), g=ctx.createGain(); o.type="sine"; o.frequency.setValueAtTime(200,t); o.frequency.exponentialRampToValueAtTime(1600,t+dur); o.connect(g); g.connect(bus); g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(.05,t+dur*.9); g.gain.linearRampToValueAtTime(0,t+dur); o.start(t); o.stop(t+dur+.1); };
   const N={A2:110,C3:130.81,E3:164.81,F2:87.31,G2:98,A3:220,C4:261.63,D4:293.66,E4:329.63,G3:196,B3:246.94,G4:392,A4:440,C5:523.25,D5:587.33,E5:659.25,G5:783.99,A5:880,C6:1046.5,E6:1318.5,G6:1568,C7:2093};
   const EV = owner ? [
+    [0,()=>{ const o=ctx.createOscillator(), g=ctx.createGain(); o.type="sine"; o.frequency.value=55; o.connect(g); g.connect(master); g.gain.setValueAtTime(0,ctx.currentTime); g.gain.linearRampToValueAtTime(.12,ctx.currentTime+3); g.gain.setValueAtTime(.12,ctx.currentTime+15); g.gain.linearRampToValueAtTime(0,ctx.currentTime+18.5); o.start(); o.stop(ctx.currentTime+19); }],
+    [0,()=>choir([N.A3,N.E4,N.A4],ctx.currentTime,4.6)],
+    [1.2,()=>riser(ctx.currentTime,1.45)],
+    [2.65,()=>crash(ctx.currentTime,.12)],
+    [4.6,()=>timp(N.F2,ctx.currentTime)],[4.6,()=>choir([N.A3,N.C4,N.F2*4],ctx.currentTime,4.6)],
+    [9.2,()=>timp(N.C3,ctx.currentTime)],[9.2,()=>choir([N.G3,N.C4,N.E4],ctx.currentTime,4.6)],
+    ...[0,1,2,3,4,5,6,7].map(k=>[11.2+k*.55,()=>timp(N.A2,ctx.currentTime,k%2?.10:.18)]),
+    [13.8,()=>timp(N.G2,ctx.currentTime,.3)],[14.4,()=>riser(ctx.currentTime,1.15)],
+    [15.6,()=>timp(N.C3,ctx.currentTime,.4)],[15.6,()=>crash(ctx.currentTime,.18)],[15.6,()=>choir([N.C4,N.E4,N.G4,N.C5],ctx.currentTime,3.2)],
     [0,()=>pad([N.A2,N.E3,N.A3,N.C4],ctx.currentTime,4.8)],
     [.4,()=>chime(N.A4,ctx.currentTime,.07)],[1.0,()=>chime(N.E5,ctx.currentTime,.07)],[1.6,()=>chime(N.A5,ctx.currentTime,.07)],
     [2.1,()=>whoosh(ctx.currentTime,.7)],[2.65,()=>boom(ctx.currentTime)],[2.7,()=>chime(N.A4,ctx.currentTime,.12)],
@@ -315,6 +393,10 @@ function introSound(owner){
   tryStart();
   return {
     unlock:()=>{ if(!started) tryStart(); },
+    hit(v=1){ if(!started||stopped||muted) return; const t=ctx.currentTime;
+      const o=ctx.createOscillator(), g=ctx.createGain(); o.frequency.setValueAtTime(160,t); o.frequency.exponentialRampToValueAtTime(50,t+.12); o.connect(g); g.connect(master); env(g,t,.002,.22*v,0,.18); o.start(t); o.stop(t+.25);
+      const n=ctx.createBuffer(1,Math.floor(ctx.sampleRate*.12),ctx.sampleRate), d=n.getChannelData(0); for(let i=0;i<d.length;i++) d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,3);
+      const src=ctx.createBufferSource(); src.buffer=n; const bp=ctx.createBiquadFilter(); bp.type="bandpass"; bp.frequency.value=1800+Math.random()*900; bp.Q.value=.8; const g2=ctx.createGain(); g2.gain.value=.18*v; src.connect(bp); bp.connect(g2); g2.connect(bus); src.start(t); },
     get muted(){ return muted; },
     toggle(){ muted=!muted; try{ localStorage.setItem("introMute",muted?"1":"0"); }catch(e){} master.gain.cancelScheduledValues(ctx.currentTime); master.gain.linearRampToValueAtTime(muted?0:.85,ctx.currentTime+.25); if(!muted&&!started) tryStart(); return muted; },
     stop(){ if(stopped) return; stopped=true; timers.forEach(clearTimeout); try{ master.gain.cancelScheduledValues(ctx.currentTime); master.gain.setValueAtTime(master.gain.value,ctx.currentTime); master.gain.linearRampToValueAtTime(0,ctx.currentTime+.8); }catch(e){} setTimeout(()=>ctx.close().catch(()=>{}),1200); }
@@ -330,7 +412,13 @@ function playIntro(owner,email){
   $("ipts").innerHTML = Array.from({length:30},()=>`<i class="pt" style="--x:${(Math.random()*100).toFixed(1)}%;--z:${(2+Math.random()*3).toFixed(1)}px;--d:${(7+Math.random()*8).toFixed(1)}s;--w:${(-Math.random()*10).toFixed(1)}s"></i>`).join("");
   const T = full ? [[0,"s1"],[2600,"s2"],[4600,"s3"],[6600,"s4"],[9200,"s5"],[11200,"s6"],[15600,"s7"]] : [[0,"s1"],[500,"s2"],[1100,"s3"],[1300,"s4"],[2000,"s7"]];
   const total = full ? 18800 : 3600;
-  el.className = full ? "" : "fast";
+  el.className = (full ? "" : "fast") + (owner ? " own" : "");
+  $("ieng").textContent = owner ? "" : "ARTO HIKMAT MEDICAL COMPLEX";
+  el.querySelector(".iq-t").textContent = owner ? "" : "مجمع آرتو حكمت الطبي";
+  $("iburst").innerHTML = owner ? Array.from({length:28},(_,k)=>{ const a=k/28*Math.PI*2, r=110+Math.random()*90; return `<i class="bp" style="--bx:${(Math.cos(a)*r).toFixed(0)}px;--by:${(Math.sin(a)*r).toFixed(0)}px;animation-delay:${(Math.random()*.25).toFixed(2)}s"></i>`; }).join("") : "";
+  const ST=[["دخل اليوم",()=>sum(S.payments.filter(p=>p.date===today()),p=>p.amount),1],["زيارات اليوم",()=>S.visits.filter(v=>v.date===today()).length,0],["الديون",()=>sum(S.visits,debtOf),1]];
+  $("istats").innerHTML = ST.map(([l],k)=>`<div style="--i:${k}"><b id="ist${k}">0</b><small>${l}</small></div>`).join("");
+  const countUp=()=>{ ST.forEach(([,f,m],k)=>{ const target=f()||0, t1=performance.now()+k*350; const step=now=>{ const x=Math.min(1,Math.max(0,(now-t1)/2200)), e=1-Math.pow(1-x,3), v=Math.round(target*e); const b=$("ist"+k); if(b) b.textContent = m? v.toLocaleString("en-US")+" د.ع" : v; if(x<1) requestAnimationFrame(step); }; requestAnimationFrame(step); }); };
   el.style.setProperty("--t1", full?"2.4s":".8s"); el.style.setProperty("--t2", full?"1.8s":".7s");
   el.style.setProperty("--t3", full?"2.2s":".8s"); el.style.setProperty("--tt", total+"ms");
   const timers=[]; let done=false;
@@ -338,8 +426,18 @@ function playIntro(owner,email){
   const lab=()=>{ mb.textContent = snd.muted ? "🔇 تشغيل الصوت" : "🔊 الصوت"; }; lab();
   mb.onclick=e=>{ e.stopPropagation(); snd.toggle(); lab(); };
   el.onpointerdown=()=>snd.unlock();
+  const AR_NAME="مجمع آرتو حكمت الطبي";
+  const crackSvg=()=>{ let d=""; const n=5+Math.floor(Math.random()*3); for(let k=0;k<n;k++){ let a=Math.random()*Math.PI*2, x=60, y=60; d+=`M${x} ${y}`; const seg=3+Math.floor(Math.random()*3); for(let j=0;j<seg;j++){ a+= (Math.random()-.5)*.9; const L=6+Math.random()*12; x+=Math.cos(a)*L; y+=Math.sin(a)*L; d+=` L${x.toFixed(1)} ${y.toFixed(1)}`; } } return `<svg viewBox="0 0 120 120"><path d="${d}"/></svg>`; };
+  const impact=(node,i,small)=>{ try{ const r=document.createRange(); r.setStart(node,i); r.setEnd(node,i+1); const b=r.getBoundingClientRect(), box=$("iq").getBoundingClientRect(); if(!b.width) return;
+      const x=b.left+b.width/2-box.left, y=b.top+b.height/2-box.top; const e=document.createElement("i"); e.className="imp"+(small?" sm":""); e.style.left=x+"px"; e.style.top=y+"px";
+      e.innerHTML=`<span class="hole"></span>${crackSvg()}<span class="fl"></span>`+Array.from({length:small?4:7},()=>{ const a=Math.random()*Math.PI*2, d=(small?20:34)+Math.random()*30; return `<b style="--s:${(1.5+Math.random()*3).toFixed(1)}px;--dx:${(Math.cos(a)*d).toFixed(0)}px;--dy:${(Math.sin(a)*d+18).toFixed(0)}px;--r:${(Math.random()*360).toFixed(0)}deg"></b>`; }).join("");
+      $("icr").appendChild(e); setTimeout(()=>{ e.querySelectorAll(".fl,b").forEach(z=>z.remove()); },1000);
+      const q=$("iq"); q.classList.remove("shk"); void q.offsetWidth; q.classList.add("shk"); snd.hit && snd.hit(small?.5:1); }catch(e){} };
+  const carve=(el2,text,ms,small)=>{ el2.textContent=""; let n=0; const tick=()=>{ if(done) return; n++; while(n<text.length && text[n-1]===" ") n++; el2.textContent=text.slice(0,n); const node=el2.firstChild; if(node && text[n-1]!==" ") impact(node,n-1,small); if(n<text.length) timers.push(setTimeout(tick,ms)); }; tick(); };
+
   const end=()=>{ if(done) return; done=true; timers.forEach(clearTimeout); snd.stop(); el.classList.add("out"); setTimeout(()=>{ el.className="hide"; },900); };
-  requestAnimationFrame(()=>requestAnimationFrame(()=>{ el.classList.add("go"); T.forEach(([t,c])=>timers.push(setTimeout(()=>el.classList.add(c),t))); }));
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{ el.classList.add("go"); if(owner){ $("icr").innerHTML=""; el.querySelector(".iq-t").textContent=""; $("ieng").textContent=""; }
+    T.forEach(([t,c])=>timers.push(setTimeout(()=>{ el.classList.add(c); if(c==="s6"&&owner) countUp(); if(c==="s4"&&owner) carve(el.querySelector(".iq-t"),AR_NAME,95,false); if(c==="s5"&&owner) carve($("ieng"),"DR. MOHAMMED J. AL-SHEIKHLY",60,true); },t))); }));
   timers.push(setTimeout(end,total));
   $("iskip").onclick=end;
 }
