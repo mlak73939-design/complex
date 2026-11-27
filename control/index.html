@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src https://*.googleapis.com https://*.firebaseio.com https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com wss://*.firebaseio.com; frame-src https://arto-hikmat-complex.firebaseapp.com https://accounts.google.com">
+<title>منصة التحكم – مجمع آرتو حكمت الطبي</title>
+<link rel="icon" href="../icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--pri:#1d4e7e;--pri2:#e8f0f8;--gold:#c9a24e;--ink:#132433;--mut:#5f7183;--line:#dfe6ee;--ok:#1f8a5b;--bad:#c0392b;--bg:#f4f7fa}
+*{box-sizing:border-box}body{margin:0;font-family:Cairo,Tahoma,sans-serif;background:var(--bg);color:var(--ink)}
+header{background:linear-gradient(135deg,#0f2c49,#1d4e7e);color:#fff;padding:16px 22px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header img{width:54px;height:54px;border-radius:50%;border:2px solid var(--gold)}header h1{margin:0;font-size:22px}header small{opacity:.85}
+header .sp{margin-inline-start:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+main{max-width:1200px;margin:0 auto;padding:18px;display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:16px}
+.box{background:#fff;border:1px solid var(--line);border-radius:18px;padding:16px}.box h2{margin:0 0 10px;font-size:18px}.wide{grid-column:1/-1}
+.btn{display:inline-flex;align-items:center;gap:6px;border:0;border-radius:12px;padding:9px 16px;font:inherit;font-weight:700;cursor:pointer;background:var(--pri);color:#fff;text-decoration:none}
+.btn.sec{background:var(--pri2);color:var(--pri)}.btn.red{background:#fde8e6;color:var(--bad)}.btn.gold{background:var(--gold);color:#fff}.btn.sm{padding:5px 10px;font-size:14px}.btn.w{background:#fff;color:var(--pri)}
+.kp{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px}.kp div{background:var(--pri2);border-radius:14px;padding:12px;text-align:center}.kp b{display:block;font-size:28px;color:var(--pri)}.kp small{color:var(--mut)}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px 6px;border-bottom:1px solid var(--line);text-align:right;vertical-align:top}th{color:var(--mut);font-weight:600}
+.tag{display:inline-block;border-radius:10px;padding:1px 9px;font-size:12px;font-weight:700;background:#e6f5ee;color:var(--ok)}.tag.no{background:#fde8e6;color:var(--bad)}.tag.w{background:#fff6e0;color:#7a5a17}
+.apps{display:grid;grid-template-columns:1fr 1fr;gap:12px}.app{border:1px solid var(--line);border-radius:16px;padding:12px;text-align:center;min-width:0;overflow-wrap:anywhere}.app svg{width:150px;height:150px}
+label{display:block;font-size:14px;color:var(--mut);margin:8px 0 4px}input,textarea{width:100%;font:inherit;padding:9px 12px;border:1px solid var(--line);border-radius:12px}
+pre{background:#0f1e2c;color:#cfe3f7;border-radius:12px;padding:12px;max-height:260px;overflow:auto;font-size:12px;direction:ltr;text-align:left}
+.links a{display:block;padding:8px 0;border-bottom:1px dashed var(--line);color:var(--pri);text-decoration:none;font-weight:600}
+#login{max-width:420px;margin:60px auto;background:#fff;border-radius:20px;padding:26px;text-align:center;border:1px solid var(--line)}
+.hide{display:none!important}.mut{color:var(--mut)}#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#132433;color:#fff;padding:10px 18px;border-radius:12px;display:none;z-index:9}
+.ro .wr{display:none!important}
+</style>
+</head>
+<body>
+<header><img src="../icon-192.png" alt=""><div><h1>منصة التحكم</h1><small>مجمع آرتو حكمت الطبي – كل التطبيقات من مكان واحد</small></div>
+<div class="sp"><span id="who"></span><button class="btn w sm hide" id="out">خروج</button></div></header>
+
+<div id="login"><img src="../icon-192.png" style="width:90px;border-radius:50%"><h2>دخول المالك</h2><p class="mut">هاي الصفحة إلك (ولمنار للمشاهدة) بس.</p>
+<input id="em" type="email" placeholder="الإيميل" dir="ltr"><input id="pw" type="password" placeholder="كلمة السر" dir="ltr" style="margin-top:8px">
+<p id="lerr" style="color:var(--bad);min-height:22px"></p><button class="btn" id="lg" style="width:100%;justify-content:center">دخول</button>
+<button class="btn sec" id="gg" style="width:100%;justify-content:center;margin-top:8px">الدخول بـ Google</button></div>
+
+<main id="main" class="hide">
+  <section class="box wide"><h2>📊 اليوم</h2><div class="kp" id="kp"></div></section>
+
+  <section class="box"><h2>📱 التطبيقات</h2><div class="apps">
+    <div class="app"><b>تطبيق المراجعين</b><div id="q1"></div><a class="btn sm sec" href="../../homecare/" target="_blank">فتح</a> <span class="tag" id="v1">…</span></div>
+    <div class="app"><b>تطبيق الإدارة</b><div id="q2"></div><a class="btn sm sec" href="../" target="_blank">فتح</a> <span class="tag" id="v2">…</span></div></div>
+    <p class="mut" style="font-size:13px">التحديثات توصل للتطبيقين وحدها. المريض يسد التطبيق ويفتحه حتى ياخذ آخر نسخة.</p></section>
+
+  <section class="box"><h2>⚙️ تحكم سريع</h2>
+    <label><input type="checkbox" id="cPrices" style="width:auto"> إظهار الأسعار للمرضى</label>
+    <label>إعلان يطلع للمرضى بالرئيسية (فارغ = ما يطلع)</label><input id="cBanner">
+    <label>أوقات الدوام (يستخدمها المساعد)</label><input id="cHours">
+    <div style="margin-top:10px"><button class="btn wr" id="cSave">حفظ</button></div>
+    <p class="mut" style="font-size:13px">باقي الإعدادات (الخدمات، العروض، الأطباء، الأسئلة الشائعة…) من تطبيق المراجعين ← الإعدادات.</p></section>
+
+  <section class="box wide"><h2>🔐 الحسابات والإيميلات</h2><table id="acc"></table>
+    <p class="mut" style="font-size:13px">حسابات السكرتارية ومنار والموظفين تنسوّى من Firebase ← Authentication ← Add user. والموظفين (ممرضات، مندوب) لازم ينضافون هم من تطبيق المراجعين ← المزيد ← الموظفين.</p></section>
+
+  <section class="box wide"><h2>💻 الأجهزة الداخلة</h2><table id="dev"></table></section>
+
+  <section class="box"><h2>📥 يحتاج متابعة</h2><div id="todo"></div></section>
+
+  <section class="box"><h2>🛡️ الأمان والقواعد</h2>
+    <p>آخر نسخة من قواعد الحماية. انسخها والصقها بـ Firebase ← Firestore ← Rules ← نشر.</p>
+    <button class="btn gold" id="cpRules">📋 نسخ القواعد</button> <a class="btn sec" target="_blank" href="https://console.firebase.google.com/project/arto-hikmat-complex/firestore/databases/-default-/rules">فتح صفحة القواعد</a>
+    <pre id="rules">ديحمّل…</pre>
+    <ul class="mut" style="font-size:14px;line-height:1.9;padding-inline-start:18px">
+      <li>كل مريض يشوف بياناته بس، والموظف يشوف بس الطلبات المرسلة إله.</li>
+      <li>منار تشوف كل شي وما تكدر تعدّل، والسحابة نفسها ترفض أي تعديل منها.</li>
+      <li>النقاط والأسعار والإعدادات ما يكدر يغيّرها غير المالك أو الاستقبال.</li>
+      <li>سجل كامل لكل تعديل بتطبيق الإدارة، وسجل الأجهزة ويه زر طرد.</li>
+      <li>قفل تلقائي برمز سري للموظفين، والاتصال كله مشفّر (HTTPS).</li>
+    </ul></section>
+
+  <section class="box"><h2>🔗 روابط مهمة</h2><div class="links">
+    <a target="_blank" href="https://console.firebase.google.com/project/arto-hikmat-complex/authentication/users">👤 Firebase – الحسابات (إضافة إيميل)</a>
+    <a target="_blank" href="https://console.firebase.google.com/project/arto-hikmat-complex/firestore/databases/-default-/data">🗄️ Firebase – البيانات</a>
+    <a target="_blank" href="https://console.firebase.google.com/project/arto-hikmat-complex/usage">📈 Firebase – الاستهلاك (يبقى مجاني)</a>
+    <a target="_blank" href="https://github.com/mlak73939-design">💾 GitHub – ملفات التطبيقات</a>
+    <a target="_blank" href="../../homecare/privacy.html">📄 سياسة الخصوصية (للمتاجر)</a>
+    <a target="_blank" href="https://www.pwabuilder.com/">🏪 PWABuilder – تحويل التطبيق لملف المتاجر</a>
+    <a target="_blank" href="https://play.google.com/console/signup">▶️ Google Play Console – فتح حساب مطوّر</a>
+    <a target="_blank" href="https://developer.apple.com/programs/enroll/">🍎 Apple Developer – فتح حساب مطوّر</a></div></section>
+</main>
+<div id="toast"></div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signInWithPopup, GoogleAuthProvider, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFirestore, collection, doc, getDoc, getDocs, setDoc, updateDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+const app=initializeApp({apiKey:"AIzaSyBNiFCa27T8CdmzEcRyCZ903z7FPLRtG_o",authDomain:"arto-hikmat-complex.firebaseapp.com",projectId:"arto-hikmat-complex",storageBucket:"arto-hikmat-complex.firebasestorage.app",messagingSenderId:"362065503238",appId:"1:362065503238:web:f9ef6aeecd94a003020f87"});
+const auth=getAuth(app), db=getFirestore(app);
+const OWNER="mlak73939@gmail.com", SECRETARY="secretary@artohikmat.com", VIEWER="manar@artohikmat.com";
+const $=id=>document.getElementById(id), esc=t=>String(t??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const toast=t=>{ const e=$("toast"); e.textContent=t; e.style.display="block"; clearTimeout(e._t); e._t=setTimeout(()=>e.style.display="none",3000); };
+const today=()=>new Date().toLocaleDateString("en-CA"), ago=ms=>{ const m=Math.round((Date.now()-ms)/60000); return m<1?"هسة":m<60?`قبل ${m} د`:m<1440?`قبل ${Math.round(m/60)} س`:new Date(ms).toLocaleDateString("ar-IQ"); };
+$("lg").onclick=()=>signInWithEmailAndPassword(auth,$("em").value.trim(),$("pw").value).catch(e=>$("lerr").textContent="ما دخل: "+e.code);
+$("gg").onclick=()=>signInWithPopup(auth,new GoogleAuthProvider()).catch(e=>$("lerr").textContent="ما دخل: "+e.code);
+$("out").onclick=()=>signOut(auth);
+let unsubs=[];
+onAuthStateChanged(auth,async u=>{ unsubs.forEach(f=>f()); unsubs=[];
+  const em=(u?.email||"").toLowerCase(), ok=em===OWNER||em===VIEWER;
+  if(u&&!ok){ $("lerr").textContent="هاي الصفحة للمالك بس."; await signOut(auth); return; }
+  $("login").classList.toggle("hide",!!u); $("main").classList.toggle("hide",!u); $("out").classList.toggle("hide",!u);
+  if(!u) return; const ro=em===VIEWER; document.body.classList.toggle("ro",ro); $("who").textContent=ro?"منار · مشاهدة فقط":"المالك";
+  start(ro); });
+
+async function start(ro){
+  // QR codes + versions
+  new Promise(r=>{ const sc=document.createElement("script"); sc.src="https://unpkg.com/qrcode-generator@1.4.4/qrcode.js"; sc.onload=r; sc.onerror=r; document.head.appendChild(sc); }).then(()=>{ const mk=(id,url)=>{ try{ const q=qrcode(0,"M"); q.addData(url); q.make(); $(id).innerHTML=q.createSvgTag({cellSize:4,margin:2,scalable:true}); }catch(e){ $(id).innerHTML=`<small>${esc(url)}</small>`; } };
+    const base=location.origin+"/"; mk("q1",base+"homecare/?src=qr"); mk("q2",base+"complex/?src=qr"); });
+  const ver=async(p,id,re)=>{ try{ const t=await (await fetch(p,{cache:"no-store"})).text(); $(id).textContent=(t.match(re)||[])[1]||"؟"; }catch(e){ $(id).textContent="؟"; } };
+  ver("../../homecare/index.html","v1",/const VERSION = "([^"]+)"/); ver("../index.html","v2",/الإصدار ([0-9.]+)/);
+  fetch("../../homecare/firestore-rules.txt",{cache:"no-store"}).then(r=>r.text()).then(t=>{ $("rules").textContent=t; }).catch(()=>$("rules").textContent="ما كدرت أجيب القواعد");
+  $("cpRules").onclick=()=>navigator.clipboard.writeText($("rules").textContent).then(()=>toast("انسخت ✔ هسة الصقها بصفحة القواعد")).catch(()=>toast("ما انسخت، حددها يدوياً"));
+  // quick settings
+  const cfg=(await getDoc(doc(db,"config","app")).catch(()=>null))?.data()||{};
+  $("cPrices").checked=cfg.showPrices===true; $("cBanner").value=cfg.banner||""; $("cHours").value=cfg.hours||"";
+  $("cSave").onclick=()=>setDoc(doc(db,"config","app"),{showPrices:$("cPrices").checked,banner:$("cBanner").value.trim(),hours:$("cHours").value.trim()},{merge:true}).then(()=>toast("انحفظ ✔ وصل للمرضى")).catch(e=>toast("ما انحفظ: "+e.code));
+  // accounts
+  const emp=(await getDoc(doc(db,"staffcfg","list")).catch(()=>null))?.data()||{list:[]};
+  let sess=[];
+  const accRows=()=>{ const seen=e=>{ const s=sess.filter(x=>x.email===e&&!x.revoked).sort((a,b)=>b.lastMs-a.lastMs)[0]; return s?`<span class="tag">${ago(s.lastMs)}</span>`:`<span class="tag w">ما دخل بعد</span>`; };
+    const R=[["👑 المالك",OWNER,"كل الصلاحيات"],["👩‍💼 السكرتارية",SECRETARY,"الطلبات، المرضى، المحادثات، الحسابات"],["👁️ منار",VIEWER,"مشاهدة كل شي بدون تعديل"],...(emp.list||[]).map(e=>[`👩‍⚕️ ${esc(e.name)} – ${esc(e.job||"موظف")}`,e.email,e.job&&/مندوب|توصيل/.test(e.job)?"التوصيلات وتتبع الموقع":"الحضور والزيارات المرسلة إله"])];
+    if(!(emp.list||[]).some(e=>/مندوب|توصيل/.test(e.job||""))) R.push(["🛵 المندوب","— ما مضاف بعد —","ضيفه من تطبيق المراجعين ← المزيد ← الموظفين، والعمل: مندوب"]);
+    $("acc").innerHTML=`<tr><th>الحساب</th><th>الإيميل</th><th>الصلاحية</th><th>آخر دخول</th></tr>`+R.map(([n,e,p])=>`<tr><td>${n}</td><td dir="ltr" style="text-align:right">${esc(e)}</td><td class="mut">${p}</td><td>${e.includes("@")?seen(e):""}</td></tr>`).join(""); };
+  accRows();
+  // devices (owner only can read sessions)
+  if(!ro) unsubs.push(onSnapshot(collection(db,"sessions"),s=>{ sess=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>b.lastMs-a.lastMs); accRows();
+    $("dev").innerHTML=`<tr><th>الحساب</th><th>الجهاز</th><th>التطبيق</th><th>آخر فتح</th><th></th></tr>`+sess.slice(0,40).map(x=>`<tr style="${x.revoked?"opacity:.5":""}"><td>${esc({owner:"المالك",secretary:"السكرتارية",viewer:"منار",employee:"موظف"}[x.role]||x.role)}<br><small class="mut" dir="ltr">${esc(x.email)}</small></td><td>${esc(x.device)}</td><td>${x.app==="complex"?"الإدارة":"المراجعين"}</td><td>${ago(x.lastMs)}</td><td>${x.revoked?'<span class="tag no">مطرود</span>':`<button class="btn sm red wr" data-kick="${esc(x.id)}">طرد</button>`}</td></tr>`).join(""); },()=>{ $("dev").innerHTML="<tr><td>ما كدرت أقرا الأجهزة – بدّل القواعد للنسخة الأخيرة.</td></tr>"; }));
+  else $("dev").innerHTML="<tr><td class='mut'>الأجهزة يشوفها المالك بس.</td></tr>";
+  document.addEventListener("click",e=>{ const b=e.target.closest("[data-kick]"); if(!b||ro) return; if(confirm("تطرد هذا الجهاز؟")) updateDoc(doc(db,"sessions",b.dataset.kick),{revoked:true,revokedMs:Date.now()}).then(()=>toast("انطرد")).catch(x=>toast(x.code)); });
+  // live numbers
+  const K={req:0,reqNew:0,asks:0,chats:0,visits:0,income:0,complaints:0};
+  const paint=()=>{ $("kp").innerHTML=[["طلبات اليوم",K.req],["طلبات جديدة",K.reqNew],["صيدلية/متجر جديد",K.asks],["رسائل غير مقروءة",K.chats],["زيارات الإدارة اليوم",K.visits],["دخل اليوم (د.ع)",K.income.toLocaleString("en-US")],["اقتراحات/شكاوى",K.complaints]].map(([n,v])=>`<div><b>${v}</b><small>${n}</small></div>`).join("");
+    $("todo").innerHTML=[K.reqNew?`🔔 ${K.reqNew} طلب زيارة جديد`:"",K.asks?`🛍️ ${K.asks} طلب صيدلية/متجر جديد`:"",K.chats?`💬 ${K.chats} رسالة ما انقرت`:"",K.complaints?`💡 ${K.complaints} اقتراح أو شكوى`:""].filter(Boolean).map(x=>`<p>${x}</p>`).join("")||`<p class="mut">كلشي ماشي ✔</p>`; };
+  paint(); const t0=new Date(today()).getTime();
+  const sub=(c,f)=>unsubs.push(onSnapshot(collection(db,c),s=>{ f(s.docs.map(d=>d.data())); paint(); },()=>{}));
+  sub("requests",L=>{ K.req=L.filter(r=>(r.createdMs||0)>=t0).length; K.reqNew=L.filter(r=>r.status==="new").length; });
+  sub("o_asks",L=>{ K.asks=L.filter(a=>a.status==="new").length; });
+  sub("chats",L=>{ K.chats=L.reduce((t,c)=>t+(c.unreadStaff||0),0); });
+  sub("visits",L=>{ K.visits=L.filter(v=>v.date===today()).length; });
+  sub("payments",L=>{ K.income=L.filter(p=>p.date===today()).reduce((t,p)=>t+(+p.amount||0),0); });
+  sub("complaints",L=>{ K.complaints=L.length; });
+}
+</script>
+</body>
+</html>
