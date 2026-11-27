@@ -216,7 +216,7 @@ body.ro #appv::before{content:"👁️ وضع المشاهدة فقط – ما �
   </header>
   <nav id="nav"></nav>
   <main><div id="ctrl"></div><div id="body"></div></main>
-  <div class="credit">صانع التطبيق: الدكتور محمد جاسم الشيخلي · 07880001013 · mlak73939@gmail.com<br>الإصدار 3.2</div>
+  <div class="credit">صانع التطبيق: الدكتور محمد جاسم الشيخلي · 07880001013 · mlak73939@gmail.com<br>الإصدار 3.3</div>
 </div>
 
 <div id="intro" class="hide" aria-label="مقدمة التطبيق">
@@ -364,7 +364,8 @@ function startEmployee(u,em){
   logSession(u,"employee","complex",()=>{ signOut(auth); });
   const sub=(c,key,q2)=>unsubs.push(onSnapshot(q2||query(collection(db,c),where("email","==",em)),snap=>{ MY[key]=snap.docs.map(d=>({id:d.id,...d.data()})); refresh(); },()=>{}));
   sub("attendance","att",query(collection(db,"attendance"),where("uid","==",u.uid))); sub("m_shifts","shifts"); sub("m_leaves","leaves"); sub("m_advances","adv"); sub("salaries","sal");
-  unsubs.push(onSnapshot(doc(db,"m_emp",em),d=>{ MY.prof=d.exists()?d.data():null; refresh(); },()=>{}));
+  unsubs.push(onSnapshot(doc(db,"m_emp",em),d=>{ MY.prof={...(MY.prof||{}),...(d.exists()?d.data():{})}; refresh(); },()=>{}));
+  unsubs.push(onSnapshot(doc(db,"users",u.uid),d=>{ if(d.exists()){ const x=d.data(); MY.prof={...(MY.prof||{}),photo:(MY.prof||{}).photo||x.photo,phone:(MY.prof||{}).phone||x.phone,dob:x.dob}; refresh(); } },()=>{}));
   $("hlogo").src="logo-secretary.png"; go("me",true); }
 function regMe(){ V.me = {
   ctrl:()=>`<div class="bar"><label>الشهر<input type="month" id="meM" value="${thisMonth()}"></label></div>`,
@@ -372,7 +373,7 @@ function regMe(){ V.me = {
     let mins=0, open=null; const days=new Set(); Am.forEach(a=>{ days.add(a.date); if(a.type==="in") open=a.ms; else if(open){ mins+=Math.min(960,(a.ms-open)/60000); open=null; } });
     const td=A.filter(a=>a.date===today()), lastT=td.at(-1);
     return `<div class="box" style="display:flex;gap:16px;align-items:center;flex-wrap:wrap">${P.photo?`<img src="${P.photo}" style="width:86px;height:86px;border-radius:50%;object-fit:cover;border:3px solid var(--gold,#c9a24e)">`:`<div style="width:86px;height:86px;border-radius:50%;background:#e8f0f8;display:grid;place-items:center;font-size:36px">👤</div>`}
-      <div><h2 style="margin:0">${esc(me.name)}</h2><p style="margin:4px 0">${esc(me.job||"")} · <b>رقم وظيفي ${esc(me.empId||"")}</b></p><p style="margin:0" class="n">${esc(P.phone||me.phone||"")}${P.fpId?` · رقم البصمة ${esc(P.fpId)}`:""}</p></div></div>
+      <div><h2 style="margin:0">${esc(me.name)}</h2><p style="margin:4px 0">${esc(me.job||"")} · <b>رقم وظيفي ${esc(me.empId||"")}</b></p><p style="margin:0" class="n">${esc(P.phone||me.phone||"")}${P.dob?` · مواليد ${esc(P.dob)}`:""}${P.fpId?` · رقم البصمة ${esc(P.fpId)}`:""}</p>${!P.photo||!P.dob?`<p style="margin:4px 0 0;color:#b7791f">كمّل صورتك ومواليدك من تطبيق المرضى ← حسابي ← تعديل ملفي.</p>`:""}</div></div>
       <div class="cards"><div class="card"><span>أيام الدوام بالشهر</span><b>${days.size}</b></div><div class="card"><span>ساعات الدوام</span><b>${Math.round(mins/60)}</b></div><div class="card ${lastT?.type==="in"?"in":""}"><span>اليوم</span><b style="font-size:18px">${lastT?(lastT.type==="in"?"حاضر من "+new Date(lastT.ms).toLocaleTimeString("ar-IQ",{hour:"numeric",minute:"2-digit"}):"انصرفت"):"ما سجّلت"}</b></div></div>
       <div class="box"><h2>🕒 حضوري (${esc(m)})</h2><p style="margin:0 0 8px">تسجيل الحضور يكون من تطبيق المرضى بنفس الإيميل، وإنت داخل المجمع.</p>${table(["اليوم","النوع","الوقت"],Am.slice().reverse().slice(0,60).map(a=>`<tr><td class="n" data-l="اليوم">${esc(a.date)}</td><td data-l="النوع">${a.type==="in"?'<span class="tag">حضور</span>':'<span class="tag low">انصراف</span>'}</td><td class="n" data-l="الوقت">${new Date(a.ms).toLocaleTimeString("ar-IQ",{hour:"numeric",minute:"2-digit"})}</td></tr>`))}</div>
       <div class="box"><h2>🗓️ مناوباتي</h2>${table(["اليوم","الوقت","القسم"],MY.shifts.filter(x=>x.date>=today()).sort((a,b)=>(a.date+a.from).localeCompare(b.date+b.from)).map(x=>`<tr><td class="n" data-l="اليوم">${esc(x.date)} ${new Date(x.date).toLocaleDateString("ar-IQ",{weekday:"short"})}</td><td class="n" data-l="الوقت">${esc(x.from)} – ${esc(x.to)}</td><td data-l="القسم">${esc(x.section||"")}</td></tr>`))}</div>
@@ -636,7 +637,8 @@ V.staffm = {
     const dl=`<datalist id="nmL">${names.map(n=>`<option>${esc(n)}</option>`).join("")}</datalist>`;
     const sh=[...S.m_shifts].filter(inM).sort((a,b)=>(a.date+a.from).localeCompare(b.date+b.from));
     const lv=[...S.m_leaves].sort(byDate), adv=[...S.m_advances].filter(inM).sort(byDate);
-    const profs=(EMP.list||[]).map(e=>{ const P=S.m_emp.find(x=>x.id===e.email)||{}; return `<tr><td data-l="">${P.photo?`<img src="${P.photo}" style="width:42px;height:42px;border-radius:50%;object-fit:cover">`:"👤"}</td><td data-l="الموظف"><b>${esc(e.name)}</b><br><small class="n">${esc(e.job||"")}</small></td><td class="n" data-l="الرقم الوظيفي"><b>${esc(e.empId||"—")}</b></td><td class="n" data-l="البصمة">${esc(P.fpId||e.empId||"—")}</td><td class="n" data-l="الهاتف">${esc(P.phone||e.phone||"")}</td><td data-l="">${isOwner?`<button class="btn sm sec wr" data-a="empProf" data-e="${esc(e.email)}">تعديل الملف</button>`:""}</td></tr>`; });
+    if(EMPU===null){ EMPU={}; loadEmpU(); }
+    const profs=(EMP.list||[]).map(e=>{ const U=EMPU[e.email]||{}, M=S.m_emp.find(x=>x.id===e.email)||{}, P={...M,photo:M.photo||U.photo,phone:M.phone||U.phone,dob:U.dob}; return `<tr><td data-l="">${P.photo?`<img src="${P.photo}" style="width:42px;height:42px;border-radius:50%;object-fit:cover">`:"👤"}</td><td data-l="الموظف"><b>${esc(e.name)}</b><br><small class="n">${esc(e.job||"")}</small></td><td class="n" data-l="الرقم الوظيفي"><b>${esc(e.empId||"—")}</b></td><td class="n" data-l="البصمة">${esc(P.fpId||e.empId||"—")}</td><td class="n" data-l="الهاتف">${esc(P.phone||e.phone||"")}${P.dob?`<br><small>مواليد ${esc(P.dob)}</small>`:""}${!U.empProfile?`<br><small style="color:#b7791f">ما سجّل معلوماته بعد</small>`:""}</td><td data-l="">${isOwner?`<button class="btn sm sec wr" data-a="empProf" data-e="${esc(e.email)}">تعديل الملف</button>`:""}</td></tr>`; });
     return `${dl}<div class="box"><h2>🪪 ملفات الموظفين</h2><p style="margin:0 0 8px">الموظفين ينضافون من تطبيق المرضى ← المزيد ← الموظفين، والرقم الوظيفي يتولد وحده. نفس الرقم اكتبه بجهاز البصمة.</p>${table(["","الموظف","الرقم الوظيفي","رقم البصمة","الهاتف",""],profs)}</div>
     <div class="box"><h2>🗓️ جدول المناوبات</h2><div class="form"><label>الموظف<input id="shN" list="nmL"></label><label>اليوم<input id="shD" type="date" value="${today()}"></label><label>من<input id="shF" type="time" value="08:00"></label><label>إلى<input id="shT" type="time" value="16:00"></label><label>القسم<select id="shS">${opts(SECTIONS)}</select></label></div><div class="acts"><button class="btn" data-a="addShift">+ مناوبة</button></div>
       ${table(["اليوم","الموظف","الوقت","القسم",""],sh.map(x=>`<tr><td class="n" data-l="اليوم">${esc(x.date)} ${new Date(x.date).toLocaleDateString("ar-IQ",{weekday:"short"})}</td><td data-l="الموظف"><b>${esc(x.name)}</b></td><td class="n" data-l="الوقت">${esc(x.from)} – ${esc(x.to)}</td><td data-l="القسم">${esc(x.section)}</td><td data-l=""><button class="btn sm red" data-a="delM" data-c="m_shifts" data-id="${esc(x.id)}">حذف</button></td></tr>`))}</div>
@@ -853,6 +855,7 @@ A.addFixed=()=>{ const n=val("fxN"), a=num("fxA"); if(!n||!a) return toast("اك
 A.delFixed=d=>{ if(confirm("تحذفه؟")) deleteDoc(doc(db,"m_fixed",d.id)).catch(e=>toast(e.code)); };
 A.saveTarget=()=>setDoc(doc(db,"m_settings","main"),{target:num("tgA")},{merge:true}).then(()=>{ audit("تعديل",{path:"m_settings/main"},{target:num("tgA")}); toast("انحفظ الهدف"); }).catch(e=>toast(e.code));
 A.saveShare=()=>{ const sh={}; document.querySelectorAll("[data-share]").forEach(i=>{ const v=+String(i.value).replace(/\D/g,""); if(v>0&&v<=100) sh[i.dataset.share]=v; }); setDoc(doc(db,"m_settings","main"),{share:sh},{merge:true}).then(()=>{ audit("تعديل",{path:"m_settings/main"},{share:JSON.stringify(sh)}); toast("انحفظت النسب"); }).catch(e=>toast(e.code)); };
+let EMPU=null; const loadEmpU=()=>getDocs(query(collection(db,"users"),where("empProfile","==",true))).then(q=>{ EMPU={}; q.docs.forEach(d=>{ const x=d.data(); if(x.email) EMPU[x.email]=x; }); refresh(); }).catch(()=>{ EMPU={}; });
 const empEmail = n => ((EMP.list||[]).find(e=>e.name===n)||{}).email||"";
 A.addShift=()=>{ if(!val("shN")) return toast("اكتب اسم الموظف"); mAdd("m_shifts",{name:val("shN"),email:empEmail(val("shN")),date:val("shD"),from:val("shF"),to:val("shT"),section:val("shS")}); };
 A.addLeave=()=>{ if(!val("lvN")) return toast("اكتب اسم الموظف"); mAdd("m_leaves",{name:val("lvN"),email:empEmail(val("lvN")),from:val("lvF"),to:val("lvT"),date:val("lvF"),reason:val("lvR"),status:""}); };
