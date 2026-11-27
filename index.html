@@ -213,7 +213,7 @@ tr.click{cursor:pointer}tr.click:hover{background:var(--pri2)}
   </header>
   <nav id="nav"></nav>
   <main><div id="ctrl"></div><div id="body"></div></main>
-  <div class="credit">صانع التطبيق: الدكتور محمد جاسم الشيخلي · 07880001013 · mlak73939@gmail.com<br>الإصدار 1.9</div>
+  <div class="credit">صانع التطبيق: الدكتور محمد جاسم الشيخلي · 07880001013 · mlak73939@gmail.com<br>الإصدار 2.0</div>
 </div>
 
 <div id="intro" class="hide" aria-label="مقدمة التطبيق">
@@ -700,5 +700,55 @@ const A = {
 document.addEventListener("click",e=>{ const el=e.target.closest("[data-a]"); if(!el) return; const f=A[el.dataset.a]; if(f){ e.preventDefault(); f(el.dataset); } });
 </script>
 <script>if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{});</script>
+<div id="instBar" class="ib-hide" role="dialog" aria-label="تثبيت التطبيق">
+  <img src="icon-192.png" alt="">
+  <div class="ib-t"><b id="instTitle">ثبّت التطبيق على جهازك</b><small>أسرع، ويشتغل مثل أي تطبيق</small></div>
+  <button id="instBtn">📲 تثبيت</button>
+  <button id="instX" aria-label="إغلاق">✕</button>
+</div>
+<div id="instGuide" class="ib-hide"><div class="ig-in">
+  <h3 id="igTitle">ثبّت التطبيق</h3><div id="igBody"></div>
+  <button id="igOk">تمام</button></div></div>
+<style>
+#instBar{position:fixed;left:10px;right:10px;top:calc(10px + env(safe-area-inset-top));z-index:90;display:flex;align-items:center;gap:10px;background:#fff;border:2px solid #c9a24e;border-radius:18px;padding:10px 12px;box-shadow:0 10px 30px rgba(0,0,0,.18);max-width:560px;margin:0 auto;font-family:"Cairo",Tahoma,sans-serif;direction:rtl;animation:ibIn .5s ease-out}
+@keyframes ibIn{from{transform:translateY(-120%)}}
+#instBar img{width:46px;height:46px;border-radius:12px;flex:none;object-fit:cover}
+#instBar .ib-t{flex:1;display:flex;flex-direction:column;line-height:1.35;color:#132433}
+#instBar .ib-t small{color:#5f7183;font-size:12.5px}
+#instBtn{background:#1d4e7e;color:#fff;border:0;border-radius:12px;padding:10px 16px;font:700 15px "Cairo",Tahoma,sans-serif;cursor:pointer;min-height:44px;white-space:nowrap}
+#instX{background:none;border:0;font-size:18px;color:#8a99a8;cursor:pointer;min-width:36px;min-height:44px}
+#instGuide{position:fixed;inset:0;z-index:95;background:rgba(10,25,40,.55);display:flex;align-items:flex-end;justify-content:center;font-family:"Cairo",Tahoma,sans-serif;direction:rtl}
+#instGuide .ig-in{background:#fff;width:min(560px,100%);border-radius:22px 22px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom));color:#132433}
+#instGuide h3{margin:0 0 10px;color:#1d4e7e}
+#instGuide ol{margin:0 0 14px;padding-inline-start:22px;line-height:2;font-size:16px}
+#instGuide .k{display:inline-block;border:1px solid #dfe7ef;border-radius:8px;padding:0 8px;background:#f4f8fc;font-weight:700}
+#igOk{width:100%;background:#1d4e7e;color:#fff;border:0;border-radius:14px;min-height:50px;font:700 16px "Cairo",Tahoma,sans-serif;cursor:pointer}
+.ib-hide{display:none!important}
+</style>
+<script>
+(function(){
+  var dp=null, bar=document.getElementById("instBar"), guide=document.getElementById("instGuide");
+  var ua=navigator.userAgent, isIOS=/iphone|ipad|ipod/i.test(ua)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+  var standalone=function(){ return matchMedia("(display-mode: standalone)").matches || navigator.standalone===true; };
+  var dismissed=function(){ try{ return sessionStorage.getItem("instX")==="1"; }catch(e){ return false; } };
+  var fromQR=/[?&]src=qr/.test(location.search);
+  function show(){ if(standalone()||dismissed()) return; var intro=document.getElementById("intro"); if(intro && !intro.classList.contains("hide")){ setTimeout(show,800); return; } bar.classList.remove("ib-hide"); }
+  function hide(){ bar.classList.add("ib-hide"); }
+  function guideShow(html){ document.getElementById("igBody").innerHTML=html; guide.classList.remove("ib-hide"); }
+  window.addEventListener("beforeinstallprompt",function(e){ e.preventDefault(); dp=e; show(); });
+  window.addEventListener("appinstalled",function(){ dp=null; hide(); });
+  document.getElementById("instX").onclick=function(){ hide(); try{ sessionStorage.setItem("instX","1"); }catch(e){} };
+  document.getElementById("igOk").onclick=function(){ guide.classList.add("ib-hide"); };
+  guide.onclick=function(e){ if(e.target===guide) guide.classList.add("ib-hide"); };
+  document.getElementById("instBtn").onclick=function(){
+    if(dp){ dp.prompt(); dp.userChoice.then(function(r){ if(r.outcome==="accepted") hide(); dp=null; }); return; }
+    if(isIOS) guideShow('<ol><li>اضغط زر المشاركة <span class="k">⬆️</span> جوه الشاشة (بـSafari)</li><li>انزل واختار <span class="k">إضافة إلى الشاشة الرئيسية</span></li><li>اضغط <span class="k">إضافة</span> فوق</li></ol>');
+    else guideShow('<ol><li>اضغط النقاط الثلاث <span class="k">⋮</span> فوق بالمتصفح</li><li>اختار <span class="k">تثبيت التطبيق</span> أو <span class="k">إضافة إلى الشاشة الرئيسية</span></li><li>اضغط <span class="k">تثبيت</span></li></ol>');
+  };
+  if(isIOS && !standalone()) setTimeout(show,600);
+  if(fromQR && !standalone()) setTimeout(show,600);
+})();
+</script>
+
 </body>
 </html>
