@@ -47,6 +47,7 @@ td.n{white-space:nowrap}
 tr.click{cursor:pointer}tr.click:hover{background:var(--pri2)}
 .empty{color:var(--mut);text-align:center;padding:24px}
 .tag{display:inline-block;padding:2px 8px;border-radius:20px;font-size:12px;background:var(--pri2);color:var(--pri)}
+.btn.wa{background:#25d366;color:#fff;border-color:#25d366;text-decoration:none}
 .tag.low{background:#fdf1dc;color:var(--warn)}
 #login{min-height:100vh;display:grid;place-items:center;padding:16px;background:linear-gradient(160deg,#1e5a8c,#123a5c)}
 .lcard{background:#fff;border-radius:16px;padding:28px;width:min(400px,100%);display:grid;gap:12px}
@@ -213,7 +214,7 @@ tr.click{cursor:pointer}tr.click:hover{background:var(--pri2)}
   </header>
   <nav id="nav"></nav>
   <main><div id="ctrl"></div><div id="body"></div></main>
-  <div class="credit">صانع التطبيق: الدكتور محمد جاسم الشيخلي · 07880001013 · mlak73939@gmail.com<br>الإصدار 2.0</div>
+  <div class="credit">صانع التطبيق: الدكتور محمد جاسم الشيخلي · 07880001013 · mlak73939@gmail.com<br>الإصدار 2.1</div>
 </div>
 
 <div id="intro" class="hide" aria-label="مقدمة التطبيق">
@@ -460,18 +461,18 @@ V.home = {
     const visRows=vis.map(v=>`<tr><td data-l="المريض">${esc(v.patientName)}</td><td data-l="القسم">${esc(v.section)}</td><td data-l="الخدمة">${esc(v.service)}</td><td class="n" data-l="المبلغ">${money(v.amount)}</td><td class="n" data-l="الباقي">${debtOf(v)?money(debtOf(v)):"—"}</td></tr>`);
     const visTable=`<div class="box"><h2>زيارات اليوم (${vis.length})</h2>${table(["المريض","القسم","الخدمة","المبلغ","الباقي"],visRows)}</div>`;
     if(!isOwner) return `<div class="cards"><div class="card"><span>زيارات اليوم</span><b>${vis.length}</b></div><div class="card in"><span>المقبوض اليوم</span><b>${money(sum(S.payments.filter(p=>p.date===d),p=>p.amount))}</b></div></div>`+visTable;
+    const low=S.stock.filter(i=>(+i.minQty||0)>0&&(+i.qty||0)<=(+i.minQty||0));
+    const lowBox=low.length?`<div class="box" style="border:2px solid #e0a52b;background:#fffaf0"><h2>⚠️ مواد قربت تخلص بالمخزن (${low.length})</h2><p style="margin:0">${low.map(i=>`<b>${esc(i.name)}</b> <span class="tag low">${+i.qty||0} ${esc(i.unit||"")} باقي</span>`).join(" · ")}</p><button class="btn sm" data-a="goStock" style="margin-top:8px">افتح المخزن</button></div>`:"";
     const pays=S.payments.filter(p=>p.date===d), exps=S.expenses.filter(e=>e.date===d);
     const inc=sum(pays,p=>p.amount), out=sum(exps,e=>e.amount);
     const secRows=SECTIONS.map(s=>{ const sv=vis.filter(v=>v.section===s); return `<tr><td data-l="القسم">${esc(s)}</td><td class="n" data-l="الزيارات">${sv.length}</td><td class="n" data-l="المقبوض">${money(sum(pays.filter(p=>p.section===s),p=>p.amount))}</td></tr>`; });
-    const low=S.stock.filter(i=>(+i.qty||0)<=(+i.minQty||0));
-    return `<div class="cards">
+    return lowBox+`<div class="cards">
       <div class="card in"><span>دخل اليوم</span><b>${money(inc)}</b></div>
       <div class="card out"><span>مصاريف اليوم</span><b>${money(out)}</b></div>
       <div class="card"><span>الصافي</span><b>${money(inc-out)}</b></div>
       <div class="card"><span>زيارات اليوم</span><b>${vis.length}</b></div>
       <div class="card debt"><span>مجموع الديون الكلي</span><b>${money(sum(S.visits,debtOf))}</b></div></div>
       <div class="box"><h2>الأقسام اليوم</h2>${table(["القسم","الزيارات","المقبوض"],secRows)}</div>
-      ${low.length?`<div class="box"><h2>مواد قاربت تخلص</h2>${low.map(i=>`<span class="tag low">${esc(i.name)}: ${+i.qty||0} ${esc(i.unit)}</span> `).join("")}</div>`:""}
       ${visTable}`;
   }
 };
@@ -498,12 +499,15 @@ V.visits = {
       <div class="box"><h2>الزيارات</h2>${table(["التاريخ","المريض","القسم","الخدمة","المبلغ","المدفوع","الباقي",""],rows)}</div>`;
   }
 };
+function debtWa(v){ const ph=String(pat(v.patientId)?.phone||"").replace(/[^\d]/g,"").replace(/^0/,"");
+  const m=`مرحبًا ${v.patientName||""} 🌷\nنذكّرك بلطف بوجود مبلغ متبقي ${money(debtOf(v))} من زيارتك لـ${v.section||"المجمع"} بتاريخ ${v.date}.\nتكدر تسدده بأي زيارة جاية للمجمع.\nشكراً لثقتك بمجمع آرتو حكمت الطبي\nللاستفسار: 07880001013`;
+  return `https://wa.me/964${ph}?text=${encodeURIComponent(m)}`; }
 V.debts = {
   ctrl:()=>`<div class="bar"><label>بحث<input id="dq" placeholder="اسم المريض"></label></div>`,
   body:()=>{
     const q=val("dq").toLowerCase();
     const list=S.visits.filter(v=>debtOf(v)>0&&(!q||(v.patientName||"").toLowerCase().includes(q))).sort(byDate);
-    const rows=list.map(v=>`<tr><td data-l="المريض"><b>${esc(v.patientName)}</b></td><td class="n" data-l="الهاتف">${esc(pat(v.patientId)?.phone)}</td><td class="n" data-l="التاريخ">${esc(v.date)}</td><td data-l="القسم">${esc(v.section)}</td><td class="n" data-l="الباقي"><b>${money(debtOf(v))}</b></td><td data-l=""><button class="btn sm" data-a="pay" data-id="${esc(v.id)}">تسديد</button></td></tr>`);
+    const rows=list.map(v=>`<tr><td data-l="المريض"><b>${esc(v.patientName)}</b></td><td class="n" data-l="الهاتف">${esc(pat(v.patientId)?.phone)}</td><td class="n" data-l="التاريخ">${esc(v.date)}</td><td data-l="القسم">${esc(v.section)}</td><td class="n" data-l="الباقي"><b>${money(debtOf(v))}</b></td><td data-l=""><button class="btn sm" data-a="pay" data-id="${esc(v.id)}">تسديد</button> ${pat(v.patientId)?.phone?`<a class="btn sm wa" target="_blank" rel="noopener" href="${esc(debtWa(v))}">واتساب تذكير</a>`:""}</td></tr>`);
     return `<div class="cards"><div class="card debt"><span>مجموع الديون</span><b>${money(sum(list,debtOf))}</b></div><div class="card"><span>عدد الزيارات غير المسددة</span><b>${list.length}</b></div></div>
       <div class="box"><h2>الديون</h2>${table(["المريض","الهاتف","التاريخ","القسم","الباقي",""],rows)}</div>`;
   }
@@ -690,6 +694,7 @@ function csv(){
 const A = {
   close:closeModal, newPatient:()=>patientForm(), newVisit:()=>visitForm(), showPatient:d=>showPatient(d.id),
   editPatient:d=>patientForm(pat(d.id)), savePatient:d=>savePatient(d.id), visitFor:d=>visitForm(d.id),
+  goStock:()=>go("stock"),
   delPatient:d=>{ if(confirm("تحذف هذا المريض؟")){ deleteDoc(doc(db,"patients",d.id)).catch(e=>toast("صار خطأ: "+e.code)); closeModal(); toast("انحذف"); } },
   saveVisit, pay:d=>payForm(d.id), savePay:d=>savePay(d.id), delVisit:d=>delVisit(d.id),
   newExpense:expenseForm, saveExpense, delExpense:d=>{ if(confirm("تحذف هذا المصروف؟")) deleteDoc(doc(db,"expenses",d.id)).then(()=>toast("انحذف")).catch(e=>toast("صار خطأ: "+e.code)); },
