@@ -216,7 +216,7 @@ body.ro #appv::before{content:"👁️ وضع المشاهدة فقط – ما �
   </header>
   <nav id="nav"></nav>
   <main><div id="ctrl"></div><div id="body"></div></main>
-  <div class="credit">صانع التطبيق: الدكتور محمد جاسم الشيخلي · 07880001013 · mlak73939@gmail.com<br>الإصدار 3.1</div>
+  <div class="credit">صانع التطبيق: الدكتور محمد جاسم الشيخلي · 07880001013 · mlak73939@gmail.com<br>الإصدار 3.2</div>
 </div>
 
 <div id="intro" class="hide" aria-label="مقدمة التطبيق">
@@ -244,7 +244,7 @@ body.ro #appv::before{content:"👁️ وضع المشاهدة فقط – ما �
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut, sendPasswordResetEmail } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, onSnapshot, setDoc, serverTimestamp, increment, writeBatch, addDoc as _addDoc, updateDoc as _updateDoc, deleteDoc as _deleteDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, onSnapshot, setDoc, serverTimestamp, increment, writeBatch, addDoc as _addDoc, updateDoc as _updateDoc, deleteDoc as _deleteDoc, getDoc, getDocs, query, where } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyBNiFCa27T8CdmzEcRyCZ903z7FPLRtG_o",
@@ -254,7 +254,7 @@ const firebaseConfig = {
   messagingSenderId: "362065503238",
   appId: "1:362065503238:web:f9ef6aeecd94a003020f87"
 };
-const OWNER = "mlak73939@gmail.com", VIEWER = "manar@artohikmat.com";
+const OWNER = "mlak73939@gmail.com", VIEWER = "manar@artohikmat.com", SECRETARY = "secretary@artohikmat.com";
 const SECTIONS = ["عيادة التجميل","الورشة التدريبية","المختبر الطبي","العيادة التمريضية","عيادة د. فليح حسن طخاخ","عيادة د. أشواق (النسائية)"];
 const EXP_CATS = ["رواتب","إيجار","كهرباء ومولدة","مواد ومستلزمات","صيانة","أخرى"];
 
@@ -264,7 +264,7 @@ let db;
 try { db = initializeFirestore(app,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})}); }
 catch(e){ db = initializeFirestore(app,{}); }
 
-const S = {patients:[],visits:[],payments:[],expenses:[],stock:[],stockMoves:[],m_shifts:[],m_leaves:[],m_advances:[],m_orders:[],m_fixed:[],m_settings:[],m_audit:[]};
+const S = {m_emp:[],patients:[],visits:[],payments:[],expenses:[],stock:[],stockMoves:[],m_shifts:[],m_leaves:[],m_advances:[],m_orders:[],m_fixed:[],m_settings:[],m_audit:[]};
 const COL_AR={patients:"المرضى",visits:"الزيارات",payments:"الدفعات",expenses:"المصاريف",stock:"المخزن",stockMoves:"حركات المخزن",m_shifts:"المناوبات",m_leaves:"الإجازات",m_advances:"السلف",m_orders:"طلبيات الموردين",m_fixed:"المصاريف الثابتة",m_settings:"الإعدادات"};
 const pathOf = r => (r?.path||r?.id||String(r||"")); const colOf = r => { const x=r?.path?String(r.path).split("/"):[r?.id]; return x[0]; };
 function audit(action,ref,data){ try{ const c=colOf(ref); if(!user||c==="m_audit"||c==="sessions") return; const sum=data?Object.entries(data).filter(([k,v])=>typeof v!=="object"&&!/At$/.test(k)).slice(0,6).map(([k,v])=>k+": "+String(v).slice(0,40)).join(" · "):"";
@@ -272,7 +272,7 @@ function audit(action,ref,data){ try{ const c=colOf(ref); if(!user||c==="m_audit
 const addDoc=(c,d)=>_addDoc(c,d).then(r=>{ audit("إضافة",r,d); return r; });
 const updateDoc=(r,d)=>_updateDoc(r,d).then(x=>{ audit("تعديل",r,d); return x; });
 const deleteDoc=r=>_deleteDoc(r).then(x=>{ audit("حذف",r,null); return x; });
-let unsubs=[], isOwner=false, isViewer=false, realOwner=false, sessions=[], tab="home", user=null;
+let unsubs=[], isOwner=false, isViewer=false, realOwner=false, isEmp=false, me=null, EMP={list:[]}, MY={att:[],shifts:[],leaves:[],adv:[],sal:[],prof:null}, sessions=[], tab="home", user=null;
 
 /* ---------- helpers ---------- */
 const $ = id => document.getElementById(id);
@@ -333,11 +333,15 @@ $("forgot").addEventListener("click",async()=>{ const em=val("lemail"); if(!em){
   try{ await sendPasswordResetEmail(auth,em); $("lerr").textContent="انرسل رابط تغيير كلمة المرور للإيميل"; }catch(err){ $("lerr").textContent=authMsg(err.code); } });
 $("logout").addEventListener("click",()=>signOut(auth));
 
-onAuthStateChanged(auth,u=>{
+onAuthStateChanged(auth,async u=>{
   unsubs.forEach(f=>f()); unsubs=[];
   user=u; tabHist=[];
   if(!u){ $("login").classList.remove("hide"); $("appv").classList.add("hide"); return; }
-  const em=(u.email||"").toLowerCase(); realOwner = em===OWNER; isViewer = em===VIEWER; isOwner = realOwner||isViewer;
+  const em=(u.email||"").toLowerCase(); realOwner = em===OWNER; isViewer = em===VIEWER; isOwner = realOwner||isViewer; isEmp=false; me=null;
+  try{ const d=await getDoc(doc(db,"staffcfg","list")); EMP=d.exists()?d.data():{list:[]}; }catch(e){ EMP={list:[]}; }
+  if(!isOwner && em!==SECRETARY){ me=(EMP.list||[]).find(x=>x.email===em);
+    if(!me){ await signOut(auth); $("lerr").textContent="هذا الحساب ما عنده صلاحية على تطبيق الإدارة."; return; }
+    isEmp=true; return startEmployee(u,em); }
   document.body.classList.toggle("ro",isViewer);
   $("login").classList.add("hide"); $("appv").classList.remove("hide");
   $("who").textContent = (realOwner?"المالك":isViewer?"منار · مشاهدة فقط":"السكرتارية")+" · "+u.email; updNet();
@@ -350,6 +354,34 @@ onAuthStateChanged(auth,u=>{
   playIntro(isOwner,(u.email||"").toLowerCase());
 });
 
+
+/* ---------- employee self page ---------- */
+function startEmployee(u,em){
+  regMe();
+  document.body.classList.remove("ro"); document.body.classList.add("emp");
+  $("login").classList.add("hide"); $("appv").classList.remove("hide");
+  $("who").textContent=`${me.name} · ${me.empId||""}`; updNet();
+  logSession(u,"employee","complex",()=>{ signOut(auth); });
+  const sub=(c,key,q2)=>unsubs.push(onSnapshot(q2||query(collection(db,c),where("email","==",em)),snap=>{ MY[key]=snap.docs.map(d=>({id:d.id,...d.data()})); refresh(); },()=>{}));
+  sub("attendance","att",query(collection(db,"attendance"),where("uid","==",u.uid))); sub("m_shifts","shifts"); sub("m_leaves","leaves"); sub("m_advances","adv"); sub("salaries","sal");
+  unsubs.push(onSnapshot(doc(db,"m_emp",em),d=>{ MY.prof=d.exists()?d.data():null; refresh(); },()=>{}));
+  $("hlogo").src="logo-secretary.png"; go("me",true); }
+function regMe(){ V.me = {
+  ctrl:()=>`<div class="bar"><label>الشهر<input type="month" id="meM" value="${thisMonth()}"></label></div>`,
+  body:()=>{ if(!me) return ""; const m=val("meM")||thisMonth(), P=MY.prof||{}, A=[...MY.att].sort((a,b)=>a.ms-b.ms), Am=A.filter(a=>(a.date||"").startsWith(m));
+    let mins=0, open=null; const days=new Set(); Am.forEach(a=>{ days.add(a.date); if(a.type==="in") open=a.ms; else if(open){ mins+=Math.min(960,(a.ms-open)/60000); open=null; } });
+    const td=A.filter(a=>a.date===today()), lastT=td.at(-1);
+    return `<div class="box" style="display:flex;gap:16px;align-items:center;flex-wrap:wrap">${P.photo?`<img src="${P.photo}" style="width:86px;height:86px;border-radius:50%;object-fit:cover;border:3px solid var(--gold,#c9a24e)">`:`<div style="width:86px;height:86px;border-radius:50%;background:#e8f0f8;display:grid;place-items:center;font-size:36px">👤</div>`}
+      <div><h2 style="margin:0">${esc(me.name)}</h2><p style="margin:4px 0">${esc(me.job||"")} · <b>رقم وظيفي ${esc(me.empId||"")}</b></p><p style="margin:0" class="n">${esc(P.phone||me.phone||"")}${P.fpId?` · رقم البصمة ${esc(P.fpId)}`:""}</p></div></div>
+      <div class="cards"><div class="card"><span>أيام الدوام بالشهر</span><b>${days.size}</b></div><div class="card"><span>ساعات الدوام</span><b>${Math.round(mins/60)}</b></div><div class="card ${lastT?.type==="in"?"in":""}"><span>اليوم</span><b style="font-size:18px">${lastT?(lastT.type==="in"?"حاضر من "+new Date(lastT.ms).toLocaleTimeString("ar-IQ",{hour:"numeric",minute:"2-digit"}):"انصرفت"):"ما سجّلت"}</b></div></div>
+      <div class="box"><h2>🕒 حضوري (${esc(m)})</h2><p style="margin:0 0 8px">تسجيل الحضور يكون من تطبيق المرضى بنفس الإيميل، وإنت داخل المجمع.</p>${table(["اليوم","النوع","الوقت"],Am.slice().reverse().slice(0,60).map(a=>`<tr><td class="n" data-l="اليوم">${esc(a.date)}</td><td data-l="النوع">${a.type==="in"?'<span class="tag">حضور</span>':'<span class="tag low">انصراف</span>'}</td><td class="n" data-l="الوقت">${new Date(a.ms).toLocaleTimeString("ar-IQ",{hour:"numeric",minute:"2-digit"})}</td></tr>`))}</div>
+      <div class="box"><h2>🗓️ مناوباتي</h2>${table(["اليوم","الوقت","القسم"],MY.shifts.filter(x=>x.date>=today()).sort((a,b)=>(a.date+a.from).localeCompare(b.date+b.from)).map(x=>`<tr><td class="n" data-l="اليوم">${esc(x.date)} ${new Date(x.date).toLocaleDateString("ar-IQ",{weekday:"short"})}</td><td class="n" data-l="الوقت">${esc(x.from)} – ${esc(x.to)}</td><td data-l="القسم">${esc(x.section||"")}</td></tr>`))}</div>
+      <div class="box"><h2>🌴 إجازاتي</h2><div class="form"><label>من<input id="mlF" type="date" value="${today()}"></label><label>إلى<input id="mlT" type="date" value="${today()}"></label><label class="full">السبب<input id="mlR"></label></div><div class="acts"><button class="btn" data-a="myLeave">طلب إجازة</button></div>
+        ${table(["من","إلى","السبب","الحالة"],MY.leaves.sort(byDate).map(x=>`<tr><td class="n" data-l="من">${esc(x.from)}</td><td class="n" data-l="إلى">${esc(x.to)}</td><td data-l="السبب">${esc(x.reason)}</td><td data-l="الحالة">${x.status==="ok"?'<span class="tag">موافق</span>':x.status==="no"?'<span class="tag low">مرفوض</span>':'<span class="tag low">بالانتظار</span>'}</td></tr>`))}</div>
+      ${MY.sal.length||MY.adv.length?`<div class="box"><h2>💵 راتبي وسلفي</h2>${table(["الشهر","الأساسي","مكافأة","خصم","الصافي"],MY.sal.sort((a,b)=>String(b.month).localeCompare(String(a.month))).map(x=>`<tr><td class="n" data-l="الشهر">${esc(x.month)}</td><td class="n" data-l="الأساسي">${money(x.base)}</td><td class="n" data-l="مكافأة">${money(x.bonus)}</td><td class="n" data-l="خصم">${money(x.deduct)}</td><td class="n" data-l="الصافي"><b>${money(x.net)}</b></td></tr>`))}
+        ${MY.adv.length?`<p>السلف غير المسددة: <b>${money(MY.adv.filter(x=>!x.repaid).reduce((t,x)=>t+(+x.amount||0),0))}</b></p>`:""}</div>`:""}`; }
+};
+A.myLeave=()=>{ const r=val("mlR"); if(!r) return toast("اكتب السبب"); _addDoc(collection(db,"m_leaves"),{email:(user.email||"").toLowerCase(),name:me.name,from:val("mlF"),to:val("mlT"),date:val("mlF"),reason:r,status:"",ms:Date.now()}).then(()=>toast("انرسل طلب الإجازة ✔")).catch(e=>toast("ما انرسل: "+e.code)); }; }
 
 /* ---------- intro ---------- */
 function introSound(owner){
@@ -485,7 +517,7 @@ function playIntro(owner,email){
 const TABS = [["home","الرئيسية"],["patients","المرضى"],["visits","الزيارات"],["debts","الديون"],["expenses","المصاريف",1],["stock","المخزن",1],["reports","التقارير",1],["staffm","الكادر",1],["audit","سجل التعديلات",2],["devices","الأجهزة",2],["help","دليل الاستخدام"]];
 let tabHist=[];
 window.addEventListener("popstate",()=>{ if(!$("modal").classList.contains("hide")){ closeModal(); try{ history.pushState({},""); }catch(e){} return; } const t=tabHist.pop(); if(t) go(t,true); });
-function go(t,noPush){ if(!noPush&&tab&&tab!==t&&user){ tabHist.push(tab); try{ history.pushState({},""); }catch(e){} } tab=t; $("nav").innerHTML=(tabHist.length?`<button data-back="1" style="font-weight:800">→ رجوع</button>`:"")+TABS.filter(x=>!x[2]||(x[2]===1&&isOwner)||(x[2]===2&&realOwner)).map(([k,n])=>`<button data-t="${k}" class="${k===t?"on":""}">${n}</button>`).join(""); $("ctrl").innerHTML=V[t].ctrl(); refresh(); }
+function go(t,noPush){ if(isEmp&&t!=="me") t="me"; if(!noPush&&tab&&tab!==t&&user){ tabHist.push(tab); try{ history.pushState({},""); }catch(e){} } tab=t; $("nav").innerHTML=(tabHist.length?`<button data-back="1" style="font-weight:800">→ رجوع</button>`:"")+(isEmp?[["me","صفحتي"]]:TABS.filter(x=>!x[2]||(x[2]===1&&isOwner)||(x[2]===2&&realOwner))).map(([k,n])=>`<button data-t="${k}" class="${k===t?"on":""}">${n}</button>`).join(""); $("ctrl").innerHTML=V[t].ctrl(); refresh(); }
 $("nav").addEventListener("click",e=>{ if(e.target.closest("button[data-back]")){ history.back(); return; } const b=e.target.closest("button[data-t]"); if(b) go(b.dataset.t); });
 function refresh(){ if(user && V[tab]) $("body").innerHTML=V[tab].body(); }
 $("ctrl").addEventListener("input",refresh);
@@ -600,11 +632,13 @@ V.devices = {
 };
 V.staffm = {
   ctrl:()=>`<div class="bar"><label>الشهر<input type="month" id="smM" value="${thisMonth()}"></label></div>`,
-  body:()=>{ const m=val("smM")||thisMonth(), inM=x=>(x.date||x.from||"").startsWith(m), names=[...new Set([...S.m_shifts,...S.m_leaves,...S.m_advances].map(x=>x.name).filter(Boolean))];
+  body:()=>{ const m=val("smM")||thisMonth(), inM=x=>(x.date||x.from||"").startsWith(m), names=[...new Set([...(EMP.list||[]).map(e=>e.name),...S.m_shifts,...S.m_leaves,...S.m_advances].map(x=>x.name||x).filter(Boolean))];
     const dl=`<datalist id="nmL">${names.map(n=>`<option>${esc(n)}</option>`).join("")}</datalist>`;
     const sh=[...S.m_shifts].filter(inM).sort((a,b)=>(a.date+a.from).localeCompare(b.date+b.from));
     const lv=[...S.m_leaves].sort(byDate), adv=[...S.m_advances].filter(inM).sort(byDate);
-    return `${dl}<div class="box"><h2>🗓️ جدول المناوبات</h2><div class="form"><label>الموظف<input id="shN" list="nmL"></label><label>اليوم<input id="shD" type="date" value="${today()}"></label><label>من<input id="shF" type="time" value="08:00"></label><label>إلى<input id="shT" type="time" value="16:00"></label><label>القسم<select id="shS">${opts(SECTIONS)}</select></label></div><div class="acts"><button class="btn" data-a="addShift">+ مناوبة</button></div>
+    const profs=(EMP.list||[]).map(e=>{ const P=S.m_emp.find(x=>x.id===e.email)||{}; return `<tr><td data-l="">${P.photo?`<img src="${P.photo}" style="width:42px;height:42px;border-radius:50%;object-fit:cover">`:"👤"}</td><td data-l="الموظف"><b>${esc(e.name)}</b><br><small class="n">${esc(e.job||"")}</small></td><td class="n" data-l="الرقم الوظيفي"><b>${esc(e.empId||"—")}</b></td><td class="n" data-l="البصمة">${esc(P.fpId||e.empId||"—")}</td><td class="n" data-l="الهاتف">${esc(P.phone||e.phone||"")}</td><td data-l="">${isOwner?`<button class="btn sm sec wr" data-a="empProf" data-e="${esc(e.email)}">تعديل الملف</button>`:""}</td></tr>`; });
+    return `${dl}<div class="box"><h2>🪪 ملفات الموظفين</h2><p style="margin:0 0 8px">الموظفين ينضافون من تطبيق المرضى ← المزيد ← الموظفين، والرقم الوظيفي يتولد وحده. نفس الرقم اكتبه بجهاز البصمة.</p>${table(["","الموظف","الرقم الوظيفي","رقم البصمة","الهاتف",""],profs)}</div>
+    <div class="box"><h2>🗓️ جدول المناوبات</h2><div class="form"><label>الموظف<input id="shN" list="nmL"></label><label>اليوم<input id="shD" type="date" value="${today()}"></label><label>من<input id="shF" type="time" value="08:00"></label><label>إلى<input id="shT" type="time" value="16:00"></label><label>القسم<select id="shS">${opts(SECTIONS)}</select></label></div><div class="acts"><button class="btn" data-a="addShift">+ مناوبة</button></div>
       ${table(["اليوم","الموظف","الوقت","القسم",""],sh.map(x=>`<tr><td class="n" data-l="اليوم">${esc(x.date)} ${new Date(x.date).toLocaleDateString("ar-IQ",{weekday:"short"})}</td><td data-l="الموظف"><b>${esc(x.name)}</b></td><td class="n" data-l="الوقت">${esc(x.from)} – ${esc(x.to)}</td><td data-l="القسم">${esc(x.section)}</td><td data-l=""><button class="btn sm red" data-a="delM" data-c="m_shifts" data-id="${esc(x.id)}">حذف</button></td></tr>`))}</div>
     <div class="box"><h2>🌴 الإجازات</h2><div class="form"><label>الموظف<input id="lvN" list="nmL"></label><label>من<input id="lvF" type="date" value="${today()}"></label><label>إلى<input id="lvT" type="date" value="${today()}"></label><label>السبب<input id="lvR"></label></div><div class="acts"><button class="btn" data-a="addLeave">+ طلب إجازة</button></div>
       ${table(["الموظف","من","إلى","السبب","الحالة",""],lv.map(x=>`<tr><td data-l="الموظف"><b>${esc(x.name)}</b></td><td class="n" data-l="من">${esc(x.from)}</td><td class="n" data-l="إلى">${esc(x.to)}</td><td data-l="السبب">${esc(x.reason)}</td><td data-l="الحالة">${x.status==="ok"?'<span class="tag">موافق</span>':x.status==="no"?'<span class="tag low">مرفوض</span>':'<span class="tag low">بالانتظار</span>'}</td>
@@ -804,6 +838,14 @@ const A = {
 const RO_OK=["close","goStock","showPatient","print","csv","backup","dailyWa","suggest","sendSuggest"];
 A.suggest=()=>openModal(`<h2>💡 اقترح ميزة للتطبيق</h2><p>اكتب الفكرة، وتوصل لصاحب المجمع مباشرة.</p><div class="form"><label class="full">الفكرة<textarea id="sgT" rows="5" placeholder="مثال: أريد زر يطبع وصل الدفع"></textarea></label></div><div class="acts"><button class="btn sec" data-a="close">إلغاء</button><button class="btn" data-a="sendSuggest">إرسال</button></div>`);
 A.sendSuggest=()=>{ const t=val("sgT"); if(t.length<4) return toast("اكتب الفكرة"); _addDoc(collection(db,"complaints"),{uid:user.uid,type:"💡 اقتراح ميزة للتطبيق",section:"تطبيق الإدارة",text:t,name:(isViewer?"منار":realOwner?"المالك":"السكرتارية"),phone:"",email:user.email||"",ms:Date.now()}).then(()=>{ toast("وصل اقتراحك، شكراً 🌷"); closeModal(); }).catch(e=>toast("ما انرسل: "+e.code)); };
+A.empProf=d=>{ const e=(EMP.list||[]).find(x=>x.email===d.e)||{}, P=S.m_emp.find(x=>x.id===d.e)||{}; window.__empPhoto=P.photo||"";
+  openModal(`<h2>ملف ${esc(e.name)}</h2><div class="form"><label>الرقم الوظيفي<input value="${esc(e.empId||"")}" disabled></label><label>رقم البصمة (بجهاز البصمة)<input id="epFp" dir="ltr" value="${esc(P.fpId||e.empId||"")}"></label>
+    <label>الهاتف<input id="epPh" dir="ltr" inputmode="tel" value="${esc(P.phone||e.phone||"")}"></label><label>تاريخ المباشرة<input id="epSt" type="date" value="${esc(P.start||"")}"></label>
+    <label class="full">العنوان<input id="epAd" value="${esc(P.address||"")}"></label><label class="full">ملاحظات<input id="epNo" value="${esc(P.note||"")}"></label>
+    <label class="full">الصورة<input id="epImg" type="file" accept="image/*"></label></div><div id="epPrev">${P.photo?`<img src="${P.photo}" style="width:90px;height:90px;border-radius:50%;object-fit:cover">`:""}</div>
+    <div class="acts"><button class="btn sec" data-a="close">إلغاء</button><button class="btn" data-a="empProfSave" data-e="${esc(d.e)}">حفظ</button></div>`);
+  $("epImg").onchange=()=>{ const f=$("epImg").files[0]; if(!f) return; const im=new Image(), url=URL.createObjectURL(f); im.onload=()=>{ const c=document.createElement("canvas"), S2=260, k=Math.max(S2/im.width,S2/im.height); c.width=c.height=S2; c.getContext("2d").drawImage(im,(S2-im.width*k)/2,(S2-im.height*k)/2,im.width*k,im.height*k); window.__empPhoto=c.toDataURL("image/jpeg",.82); URL.revokeObjectURL(url); $("epPrev").innerHTML=`<img src="${window.__empPhoto}" style="width:90px;height:90px;border-radius:50%;object-fit:cover">`; }; im.src=url; }; };
+A.empProfSave=d=>{ const e=(EMP.list||[]).find(x=>x.email===d.e)||{}; setDoc(doc(db,"m_emp",d.e),{email:d.e,name:e.name||"",empId:e.empId||"",fpId:val("epFp"),phone:val("epPh").replace(/\D/g,""),start:val("epSt"),address:val("epAd"),note:val("epNo"),photo:window.__empPhoto||"",ms:Date.now()},{merge:true}).then(()=>{ audit("تعديل",{path:"m_emp/"+d.e},{name:e.name}); toast("انحفظ ✔"); closeModal(); }).catch(x=>toast("ما انحفظ: "+x.code)); };
 const mAdd=(c,d)=>addDoc(collection(db,c),{...d,by:user.email,ms:Date.now()}).then(()=>toast("انحفظ ✔")).catch(e=>toast("ما انحفظ: "+e.code));
 A.saveOrder=()=>{ const sup=val("oSup"), it=val("oItems")||$("oItems").placeholder; if(!sup||!it) return toast("اكتب المورد والمواد"); mAdd("m_orders",{supplier:sup,phone:val("oPh").replace(/\D/g,""),items:it,date:today(),status:"wait"}); };
 A.orderDone=d=>updateDoc(doc(db,"m_orders",d.id),{status:"done"}).catch(e=>toast(e.code));
@@ -811,10 +853,11 @@ A.addFixed=()=>{ const n=val("fxN"), a=num("fxA"); if(!n||!a) return toast("اك
 A.delFixed=d=>{ if(confirm("تحذفه؟")) deleteDoc(doc(db,"m_fixed",d.id)).catch(e=>toast(e.code)); };
 A.saveTarget=()=>setDoc(doc(db,"m_settings","main"),{target:num("tgA")},{merge:true}).then(()=>{ audit("تعديل",{path:"m_settings/main"},{target:num("tgA")}); toast("انحفظ الهدف"); }).catch(e=>toast(e.code));
 A.saveShare=()=>{ const sh={}; document.querySelectorAll("[data-share]").forEach(i=>{ const v=+String(i.value).replace(/\D/g,""); if(v>0&&v<=100) sh[i.dataset.share]=v; }); setDoc(doc(db,"m_settings","main"),{share:sh},{merge:true}).then(()=>{ audit("تعديل",{path:"m_settings/main"},{share:JSON.stringify(sh)}); toast("انحفظت النسب"); }).catch(e=>toast(e.code)); };
-A.addShift=()=>{ if(!val("shN")) return toast("اكتب اسم الموظف"); mAdd("m_shifts",{name:val("shN"),date:val("shD"),from:val("shF"),to:val("shT"),section:val("shS")}); };
-A.addLeave=()=>{ if(!val("lvN")) return toast("اكتب اسم الموظف"); mAdd("m_leaves",{name:val("lvN"),from:val("lvF"),to:val("lvT"),date:val("lvF"),reason:val("lvR"),status:""}); };
+const empEmail = n => ((EMP.list||[]).find(e=>e.name===n)||{}).email||"";
+A.addShift=()=>{ if(!val("shN")) return toast("اكتب اسم الموظف"); mAdd("m_shifts",{name:val("shN"),email:empEmail(val("shN")),date:val("shD"),from:val("shF"),to:val("shT"),section:val("shS")}); };
+A.addLeave=()=>{ if(!val("lvN")) return toast("اكتب اسم الموظف"); mAdd("m_leaves",{name:val("lvN"),email:empEmail(val("lvN")),from:val("lvF"),to:val("lvT"),date:val("lvF"),reason:val("lvR"),status:""}); };
 A.leaveSt=d=>updateDoc(doc(db,"m_leaves",d.id),{status:d.v}).catch(e=>toast(e.code));
-A.addAdv=()=>{ if(!val("avN")||!num("avA")) return toast("اكتب الاسم والمبلغ"); mAdd("m_advances",{name:val("avN"),amount:num("avA"),date:val("avD"),note:val("avR"),repaid:false}); };
+A.addAdv=()=>{ if(!val("avN")||!num("avA")) return toast("اكتب الاسم والمبلغ"); mAdd("m_advances",{name:val("avN"),email:empEmail(val("avN")),amount:num("avA"),date:val("avD"),note:val("avR"),repaid:false}); };
 A.advPaid=d=>updateDoc(doc(db,"m_advances",d.id),{repaid:true}).catch(e=>toast(e.code));
 A.delM=d=>{ if(confirm("تحذفه؟")) deleteDoc(doc(db,d.c,d.id)).catch(e=>toast(e.code)); };
 A.dailyWa=d=>{ const day=d.d||today(), vis=S.visits.filter(v=>v.date===day), pays=S.payments.filter(p=>p.date===day), exps=S.expenses.filter(e=>e.date===day), inc=sum(pays,p=>p.amount), out=sum(exps,e=>e.amount);
