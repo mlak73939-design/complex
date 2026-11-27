@@ -151,7 +151,7 @@ tr.click{cursor:pointer}tr.click:hover{background:var(--pri2)}
   </header>
   <nav id="nav"></nav>
   <main><div id="ctrl"></div><div id="body"></div></main>
-  <div class="credit">صانع التطبيق: الدكتور محمد جاسم الشيخلي · 07880001013 · mlak73939@gmail.com</div>
+  <div class="credit">صانع التطبيق: الدكتور محمد جاسم الشيخلي · 07880001013 · mlak73939@gmail.com<br>الإصدار 1.7</div>
 </div>
 
 <div id="intro" class="hide" aria-label="مقدمة التطبيق">
@@ -281,23 +281,32 @@ function introSound(owner){
     [15.5,()=>whoosh(ctx.currentTime,.5)],
     [15.6,()=>pad([N.C3,N.C4,N.E4,N.G4,N.D5],ctx.currentTime,3.2)],[15.65,()=>boom(ctx.currentTime)],
     ...[N.C5,N.E5,N.G5,N.C6].map((f,i)=>[15.7+i*.12,()=>chime(f,ctx.currentTime,.09)])
-  ] : [
-    [0,()=>pad([N.C3,N.G3,N.C4,N.E4],ctx.currentTime,4.8,"triangle",.07)],
-    ...[N.C5,N.E5,N.G5,N.C6,N.G5,N.E5].map((f,i)=>[.3+i*.33,()=>chime(f,ctx.currentTime,.045)]),
-    [2.3,()=>whoosh(ctx.currentTime,.5)],
-    ...[N.E6,N.G6,N.C7].map((f,i)=>[2.65+i*.07,()=>chime(f,ctx.currentTime,.05)]),
-    [2.7,()=>chime(N.C5,ctx.currentTime,.09)],
-    [4.6,()=>pad([N.A2,N.E3,N.A3,N.C4],ctx.currentTime,4.6,"triangle",.07)],
-    ...[N.A5,N.C6,N.E6,N.A5*2].map((f,i)=>[4.7+i*.08,()=>chime(f,ctx.currentTime,.035)]),
-    ...[N.A4,N.C5,N.E5,N.A5,N.E5,N.C5].map((f,i)=>[6.6+i*.3,()=>chime(f,ctx.currentTime,.05)]),
-    [9.2,()=>pad([N.F2*2,N.C3*2,N.A3,N.C4],ctx.currentTime,4.6,"triangle",.07)],
-    ...[N.C5,N.D5,N.E5,N.G5,N.A5,N.C6].map((f,i)=>[11.3+i*.55,()=>chime(f,ctx.currentTime,.05)]),
-    [13.8,()=>pad([N.G2*2,N.G3,N.B3,N.D4],ctx.currentTime,2.2,"triangle",.07)],
-    [15.5,()=>whoosh(ctx.currentTime,.4)],
-    [15.6,()=>pad([N.C3,N.C4,N.E4,N.G4],ctx.currentTime,3.2,"triangle",.08)],
-    ...[N.G5,N.C6,N.E6,N.G6,N.C7].map((f,i)=>[15.65+i*.1,()=>chime(f,ctx.currentTime,.05)]),
-    [16.4,()=>chime(N.C5,ctx.currentTime,.08)]
-  ];
+  ] : secEvents();
+  function secEvents(){
+    wet.gain.value=.18;
+    const now=()=>ctx.currentTime, b=60/112, ev=[];
+    const pluck=(f,t,v=.09,dec=.35)=>{ const f1=ctx.createBiquadFilter(); f1.type="lowpass"; f1.frequency.setValueAtTime(5200,t); f1.frequency.exponentialRampToValueAtTime(700,t+dec);
+      const g=ctx.createGain(); f1.connect(g); g.connect(bus); ["square","triangle"].forEach((w,k)=>{ const o=ctx.createOscillator(); o.type=w; o.frequency.value=f*(k?2:1); o.connect(f1); o.start(t); o.stop(t+dec+.2); });
+      g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(v,t+.004); g.gain.exponentialRampToValueAtTime(.0001,t+dec); };
+    const bass=(f,t)=>{ const o=ctx.createOscillator(), g=ctx.createGain(); o.type="sine"; o.frequency.value=f; o.connect(g); g.connect(master); env(g,t,.01,.22,.12,.3); o.start(t); o.stop(t+.6); };
+    const kick=t=>{ const o=ctx.createOscillator(), g=ctx.createGain(); o.frequency.setValueAtTime(140,t); o.frequency.exponentialRampToValueAtTime(45,t+.18); o.connect(g); g.connect(master); env(g,t,.003,.28,0,.22); o.start(t); o.stop(t+.3); };
+    const shaker=(t,v=.05)=>{ const n=ctx.createBuffer(1,Math.floor(ctx.sampleRate*.06),ctx.sampleRate), d=n.getChannelData(0); for(let i=0;i<d.length;i++) d[i]=Math.random()*2-1;
+      const src=ctx.createBufferSource(); src.buffer=n; const hp=ctx.createBiquadFilter(); hp.type="highpass"; hp.frequency.value=6500; const g=ctx.createGain(); src.connect(hp); hp.connect(g); g.connect(master); env(g,t,.003,v,0,.05); src.start(t); };
+    const add=(t,fn)=>ev.push([t,fn]);
+    const D=[146.83,185,220,293.66], Bm=[123.47,146.83,185,246.94], G=[98,123.47,146.83,196], A=[110,138.59,164.81,220];
+    const prog=[D,Bm,G,A,D,Bm,G,A];
+    prog.forEach((ch,c)=>{ const t0=c*4*b;
+      [0,2].forEach(k=>add(t0+k*b,()=>bass(ch[0]/2,now())));
+      for(let e=0;e<8;e++){ const nt=ch[[0,1,2,3,2,1,2,3][e]]*2; add(t0+e*b/2,()=>pluck(nt,now(),c<1?.045:.06,.28)); }
+      if(c>=1){ [0,2].forEach(k=>add(t0+k*b,()=>kick(now()))); for(let e=0;e<8;e++) add(t0+e*b/2+b/4,()=>shaker(now(),e%2?.035:.05)); }
+    });
+    const mel=[[0,587.33],[1,659.25],[1.5,739.99],[2,880],[3,739.99],[4,659.25],[5,587.33],[5.5,659.25],[6,739.99],[8,880],[9,987.77],[10,880],[11,739.99],[12,659.25],[14,739.99],[15,587.33]];
+    mel.forEach(([bt,f])=>add(6.6+bt*b,()=>pluck(f*2,now(),.08,.5)));
+    const end=8*4*b;
+    add(end,()=>{ bass(73.42,now()); kick(now()); [293.66,369.99,440,587.33,739.99].forEach(f=>pluck(f*2,now(),.07,1.2)); });
+    [587.33,739.99,880,1174.66,1479.98,1760].forEach((f,k)=>add(end+.15+k*.06,()=>pluck(f*2,now(),.04,.6)));
+    return ev;
+  }
   const t0=performance.now(), timers=[]; let started=false, stopped=false;
   const start=()=>{ if(started||stopped) return; started=true; const el=(performance.now()-t0)/1000;
     master.gain.setValueAtTime(0,ctx.currentTime); master.gain.linearRampToValueAtTime(muted?0:.85,ctx.currentTime+.4);
