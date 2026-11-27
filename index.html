@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>نظام مجمع آرتو حكمت الطبي</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f3f6f9;--card:#fff;--ink:#14212e;--mut:#5d6b78;--line:#dde4ea;--pri:#1e5a8c;--pri2:#e7f0f8;--acc:#c0392b;--ok:#1f7a52;--warn:#b7791f}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans Arabic",Tahoma,sans-serif}
+button,input,select,textarea{font:inherit}
+.hide{display:none!important}
+header{background:var(--pri);color:#fff;padding:14px max(4vw,14px);display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header h1{font-size:20px;margin:0;flex:1}
+header small{opacity:.85;font-size:13px}
+.hbtn{background:rgba(255,255,255,.15);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:8px;padding:6px 12px;cursor:pointer}
+nav{background:#fff;border-bottom:1px solid var(--line);display:flex;gap:4px;overflow-x:auto;padding:6px max(4vw,10px);position:sticky;top:0;z-index:5}
+nav button{flex:none;border:0;background:none;padding:10px 14px;border-radius:8px;cursor:pointer;color:var(--mut);font-weight:500;min-height:44px}
+nav button.on{background:var(--pri2);color:var(--pri)}
+main{max-width:1200px;margin:0 auto;padding:18px max(4vw,12px) 60px}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin-bottom:16px}
+.bar label{display:flex;flex-direction:column;font-size:13px;color:var(--mut);gap:4px}
+input,select,textarea{border:1px solid var(--line);border-radius:8px;padding:9px 11px;background:#fff;color:var(--ink);min-height:44px;font-size:16px}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--pri);outline-offset:1px}
+.btn{background:var(--pri);color:#fff;border:0;border-radius:8px;padding:10px 16px;cursor:pointer;min-height:44px;font-weight:500}
+.btn.sec{background:var(--pri2);color:var(--pri)}
+.btn.red{background:#fbeaea;color:var(--acc)}
+.btn.sm{padding:5px 10px;min-height:34px;font-size:14px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.card b{display:block;font-size:clamp(20px,3vw,26px);white-space:nowrap}
+.card span{color:var(--mut);font-size:14px}
+.card.in b{color:var(--ok)}.card.out b{color:var(--acc)}.card.debt b{color:var(--warn)}
+.box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:18px}
+.box h2{font-size:17px;margin:0 0 10px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:start;color:var(--mut);font-weight:500;font-size:13px;border-bottom:1px solid var(--line);padding:8px 6px}
+td{border-bottom:1px solid var(--line);padding:9px 6px;vertical-align:middle}
+td.n{white-space:nowrap}
+tr.click{cursor:pointer}tr.click:hover{background:var(--pri2)}
+.empty{color:var(--mut);text-align:center;padding:24px}
+.tag{display:inline-block;padding:2px 8px;border-radius:20px;font-size:12px;background:var(--pri2);color:var(--pri)}
+.tag.low{background:#fdf1dc;color:var(--warn)}
+#login{min-height:100vh;display:grid;place-items:center;padding:16px;background:linear-gradient(160deg,#1e5a8c,#123a5c)}
+.lcard{background:#fff;border-radius:16px;padding:28px;width:min(400px,100%);display:grid;gap:12px}
+.lcard h1{margin:0;font-size:22px;color:var(--pri);text-align:center}
+.lcard p{margin:0;text-align:center;color:var(--mut);font-size:14px}
+.err{color:var(--acc);font-size:14px;min-height:20px}
+.link{background:none;border:0;color:var(--pri);cursor:pointer;font-size:14px}
+#modal{position:fixed;inset:0;background:rgba(10,20,30,.45);display:grid;place-items:center;padding:12px;z-index:20}
+.mbox{background:#fff;border-radius:14px;padding:20px;width:min(560px,100%);max-height:92vh;overflow:auto}
+.mbox h2{margin:0 0 14px;font-size:19px}
+.form{display:grid;gap:10px;grid-template-columns:1fr 1fr}
+.form label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mut)}
+.form .full{grid-column:1/-1}
+.acts{display:flex;gap:8px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap}
+#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#14212e;color:#fff;padding:10px 18px;border-radius:10px;z-index:30;font-size:15px}
+.credit{text-align:center;color:var(--mut);font-size:13px;padding:20px}
+.scroll{overflow-x:auto}
+@media(max-width:600px){header h1{flex-basis:100%;font-size:18px}.form{grid-template-columns:1fr}table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;color:var(--mut);font-size:13px}.stack td:empty{display:none}}
+@media print{header,nav,.bar,.btn,.credit{display:none!important}body{background:#fff}.box,.card{border-color:#999}}
+</style>
+</head>
+<body>
+
+<div id="login">
+  <form class="lcard" id="lform">
+    <h1>مجمع آرتو حكمت الطبي</h1>
+    <p>نظام إدارة المجمع – سجّل دخولك</p>
+    <input id="lemail" type="email" placeholder="البريد الإلكتروني" autocomplete="username" required dir="ltr">
+    <input id="lpass" type="password" placeholder="كلمة المرور" autocomplete="current-password" required dir="ltr">
+    <div class="err" id="lerr"></div>
+    <button class="btn" type="submit" id="lbtn">دخول</button>
+    <button class="link" type="button" id="forgot">نسيت كلمة المرور؟</button>
+    <p style="font-size:12px">صانع التطبيق: الدكتور محمد جاسم الشيخلي – 07880001013</p>
+  </form>
+</div>
+
+<div id="appv" class="hide">
+  <header>
+    <h1>مجمع آرتو حكمت الطبي</h1>
+    <small id="who"></small>
+    <span id="net" class="tag" style="background:rgba(255,255,255,.2);color:#fff"></span>
+    <button class="hbtn" id="logout">خروج</button>
+  </header>
+  <nav id="nav"></nav>
+  <main><div id="ctrl"></div><div id="body"></div></main>
+  <div class="credit">صانع التطبيق: الدكتور محمد جاسم الشيخلي · 07880001013 · mlak73939@gmail.com</div>
+</div>
+
+<div id="modal" class="hide"><div class="mbox" id="mbox"></div></div>
+<div id="toast" class="hide"></div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut, sendPasswordResetEmail } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, onSnapshot, serverTimestamp, increment, writeBatch, addDoc, updateDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyBNiFCa27T8CdmzEcRyCZ903z7FPLRtG_o",
+  authDomain: "arto-hikmat-complex.firebaseapp.com",
+  projectId: "arto-hikmat-complex",
+  storageBucket: "arto-hikmat-complex.firebasestorage.app",
+  messagingSenderId: "362065503238",
+  appId: "1:362065503238:web:f9ef6aeecd94a003020f87"
+};
+const OWNER = "mlak73939@gmail.com";
+const SECTIONS = ["عيادة التجميل","الورشة التدريبية","المختبر الطبي","العيادة التمريضية","عيادة د. فليح حسن طخاخ","عيادة د. أشواق (النسائية)"];
+const EXP_CATS = ["رواتب","إيجار","كهرباء ومولدة","مواد ومستلزمات","صيانة","أخرى"];
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+let db;
+try { db = initializeFirestore(app,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})}); }
+catch(e){ db = initializeFirestore(app,{}); }
+
+const S = {patients:[],visits:[],payments:[],expenses:[],stock:[],stockMoves:[]};
+let unsubs=[], isOwner=false, tab="home", user=null;
+
+/* ---------- helpers ---------- */
+const $ = id => document.getElementById(id);
+const today = () => new Date().toLocaleDateString("en-CA");
+const thisMonth = () => today().slice(0,7);
+const money = n => Math.round(+n||0).toLocaleString("en-US")+" د.ع";
+const esc = s => String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const sum = (a,f) => a.reduce((t,x)=>t+(+f(x)||0),0);
+const debtOf = v => Math.max(0,(+v.amount||0)-(+v.paid||0));
+const val = id => ($(id)?.value ?? "").trim();
+const num = id => { const s=val(id).replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/[,،\s]/g,""); return Math.max(0, +s || 0); };
+const byDate = (a,b) => (b.date||"").localeCompare(a.date||"") || ((b.createdAt?.seconds||0)-(a.createdAt?.seconds||0));
+const pat = id => S.patients.find(p=>p.id===id);
+const opts = (arr,sel) => arr.map(x=>`<option ${x===sel?"selected":""}>${esc(x)}</option>`).join("");
+function toast(t){ const el=$("toast"); el.textContent=t; el.classList.remove("hide"); clearTimeout(toast.t); toast.t=setTimeout(()=>el.classList.add("hide"),2600); }
+function openModal(html){ $("mbox").innerHTML=html; $("modal").classList.remove("hide"); }
+function closeModal(){ $("modal").classList.add("hide"); $("mbox").innerHTML=""; }
+$("modal").addEventListener("click",e=>{ if(e.target.id==="modal") closeModal(); });
+async function run(fn,okMsg){ try{ await fn(); if(okMsg) toast(okMsg); return true; }catch(e){ console.error(e); toast("صار خطأ: "+(e.code||e.message)); return false; } }
+function table(heads,rows,cls="stack"){ if(!rows.length) return `<div class="empty">ماكو بيانات</div>`; return `<div class="scroll"><table class="${cls}"><thead><tr>${heads.map(h=>`<th>${h}</th>`).join("")}</tr></thead><tbody>${rows.join("")}</tbody></table></div>`; }
+function download(name,text,type){ const b=new Blob([text],{type}); const a=document.createElement("a"); a.href=URL.createObjectURL(b); a.download=name; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500); }
+const updNet=()=>{$("net").textContent=navigator.onLine?"متصل":"بدون انترنت – يحفظ ويرفع بعدين";};
+addEventListener("online",updNet); addEventListener("offline",updNet);
+
+/* ---------- auth ---------- */
+const authMsg = c => ({"auth/invalid-credential":"الإيميل أو كلمة المرور غلط","auth/wrong-password":"كلمة المرور غلط","auth/user-not-found":"هذا الحساب غير موجود","auth/invalid-email":"الإيميل مكتوب غلط","auth/too-many-requests":"محاولات كثيرة، انتظر شوية","auth/network-request-failed":"ماكو انترنت"}[c]||("خطأ: "+c));
+$("lform").addEventListener("submit",async e=>{ e.preventDefault(); $("lerr").textContent=""; $("lbtn").disabled=true;
+  try{ await signInWithEmailAndPassword(auth,val("lemail"),$("lpass").value); }catch(err){ $("lerr").textContent=authMsg(err.code); }
+  $("lbtn").disabled=false; });
+$("forgot").addEventListener("click",async()=>{ const em=val("lemail"); if(!em){ $("lerr").textContent="اكتب الإيميل أولاً"; return; }
+  try{ await sendPasswordResetEmail(auth,em); $("lerr").textContent="انرسل رابط تغيير كلمة المرور للإيميل"; }catch(err){ $("lerr").textContent=authMsg(err.code); } });
+$("logout").addEventListener("click",()=>signOut(auth));
+
+onAuthStateChanged(auth,u=>{
+  unsubs.forEach(f=>f()); unsubs=[];
+  user=u;
+  if(!u){ $("login").classList.remove("hide"); $("appv").classList.add("hide"); return; }
+  isOwner = (u.email||"").toLowerCase()===OWNER;
+  $("login").classList.add("hide"); $("appv").classList.remove("hide");
+  $("who").textContent = (isOwner?"المالك":"السكرتارية")+" · "+u.email; updNet();
+  const cols = isOwner ? Object.keys(S) : ["patients","visits","payments"];
+  cols.forEach(c=>unsubs.push(onSnapshot(collection(db,c),snap=>{ S[c]=snap.docs.map(d=>({id:d.id,...d.data()})); refresh(); },err=>toast("خطأ بالقراءة: "+err.code))));
+  go("home");
+});
+
+/* ---------- navigation ---------- */
+const TABS = [["home","الرئيسية"],["patients","المرضى"],["visits","الزيارات"],["debts","الديون"],["expenses","المصاريف",1],["stock","المخزن",1],["reports","التقارير",1]];
+function go(t){ tab=t; $("nav").innerHTML=TABS.filter(x=>!x[2]||isOwner).map(([k,n])=>`<button data-t="${k}" class="${k===t?"on":""}">${n}</button>`).join(""); $("ctrl").innerHTML=V[t].ctrl(); refresh(); }
+$("nav").addEventListener("click",e=>{ const b=e.target.closest("button[data-t]"); if(b) go(b.dataset.t); });
+function refresh(){ if(user && V[tab]) $("body").innerHTML=V[tab].body(); }
+$("ctrl").addEventListener("input",refresh);
+$("ctrl").addEventListener("change",refresh);
+
+/* ---------- views ---------- */
+const V = {};
+V.home = {
+  ctrl:()=>`<div class="bar"><label>اليوم<input type="date" id="hDate" value="${today()}"></label>
+    <button class="btn" data-a="newPatient">+ مريض جديد</button><button class="btn sec" data-a="newVisit">+ زيارة جديدة</button></div>`,
+  body:()=>{
+    const d=val("hDate")||today();
+    const vis=S.visits.filter(v=>v.date===d).sort(byDate);
+    const visRows=vis.map(v=>`<tr><td data-l="المريض">${esc(v.patientName)}</td><td data-l="القسم">${esc(v.section)}</td><td data-l="الخدمة">${esc(v.service)}</td><td class="n" data-l="المبلغ">${money(v.amount)}</td><td class="n" data-l="الباقي">${debtOf(v)?money(debtOf(v)):"—"}</td></tr>`);
+    const visTable=`<div class="box"><h2>زيارات اليوم (${vis.length})</h2>${table(["المريض","القسم","الخدمة","المبلغ","الباقي"],visRows)}</div>`;
+    if(!isOwner) return `<div class="cards"><div class="card"><span>زيارات اليوم</span><b>${vis.length}</b></div><div class="card in"><span>المقبوض اليوم</span><b>${money(sum(S.payments.filter(p=>p.date===d),p=>p.amount))}</b></div></div>`+visTable;
+    const pays=S.payments.filter(p=>p.date===d), exps=S.expenses.filter(e=>e.date===d);
+    const inc=sum(pays,p=>p.amount), out=sum(exps,e=>e.amount);
+    const secRows=SECTIONS.map(s=>{ const sv=vis.filter(v=>v.section===s); return `<tr><td data-l="القسم">${esc(s)}</td><td class="n" data-l="الزيارات">${sv.length}</td><td class="n" data-l="المقبوض">${money(sum(pays.filter(p=>p.section===s),p=>p.amount))}</td></tr>`; });
+    const low=S.stock.filter(i=>(+i.qty||0)<=(+i.minQty||0));
+    return `<div class="cards">
+      <div class="card in"><span>دخل اليوم</span><b>${money(inc)}</b></div>
+      <div class="card out"><span>مصاريف اليوم</span><b>${money(out)}</b></div>
+      <div class="card"><span>الصافي</span><b>${money(inc-out)}</b></div>
+      <div class="card"><span>زيارات اليوم</span><b>${vis.length}</b></div>
+      <div class="card debt"><span>مجموع الديون الكلي</span><b>${money(sum(S.visits,debtOf))}</b></div></div>
+      <div class="box"><h2>الأقسام اليوم</h2>${table(["القسم","الزيارات","المقبوض"],secRows)}</div>
+      ${low.length?`<div class="box"><h2>مواد قاربت تخلص</h2>${low.map(i=>`<span class="tag low">${esc(i.name)}: ${+i.qty||0} ${esc(i.unit)}</span> `).join("")}</div>`:""}
+      ${visTable}`;
+  }
+};
+V.patients = {
+  ctrl:()=>`<div class="bar"><label>بحث بالاسم أو الرقم<input id="pq" placeholder="اكتب للبحث"></label><button class="btn" data-a="newPatient">+ مريض جديد</button></div>`,
+  body:()=>{
+    const q=val("pq").toLowerCase();
+    const list=S.patients.filter(p=>!q||(p.name||"").toLowerCase().includes(q)||(p.phone||"").includes(q)).sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0));
+    const rows=list.slice(0,300).map(p=>{ const pv=S.visits.filter(v=>v.patientId===p.id); const d=sum(pv,debtOf);
+      return `<tr class="click" data-a="showPatient" data-id="${esc(p.id)}"><td data-l="الاسم"><b>${esc(p.name)}</b></td><td class="n" data-l="الهاتف">${esc(p.phone)}</td><td data-l="العمر">${esc(p.age)}</td><td class="n" data-l="الزيارات">${pv.length}</td><td class="n" data-l="الدين">${d?`<span class="tag low">${money(d)}</span>`:"—"}</td></tr>`; });
+    return `<div class="box"><h2>المرضى (${list.length})</h2>${table(["الاسم","الهاتف","العمر","الزيارات","الدين"],rows)}</div>`;
+  }
+};
+V.visits = {
+  ctrl:()=>`<div class="bar"><label>التاريخ<input type="date" id="vDate" value="${today()}"></label>
+    <label>الشهر كله<select id="vAll"><option value="">لا – اليوم المحدد</option><option value="1">نعم – شهر هذا التاريخ</option></select></label>
+    <label>القسم<select id="vSec"><option value="">كل الأقسام</option>${opts(SECTIONS)}</select></label>
+    <button class="btn" data-a="newVisit">+ زيارة جديدة</button></div>`,
+  body:()=>{
+    const d=val("vDate")||today(), all=val("vAll"), sec=val("vSec");
+    const list=S.visits.filter(v=>(all?(v.date||"").startsWith(d.slice(0,7)):v.date===d)&&(!sec||v.section===sec)).sort(byDate);
+    const rows=list.map(v=>`<tr><td class="n" data-l="التاريخ">${esc(v.date)}</td><td data-l="المريض">${esc(v.patientName)}</td><td data-l="القسم">${esc(v.section)}</td><td data-l="الخدمة">${esc(v.service)}</td><td class="n" data-l="المبلغ">${money(v.amount)}</td><td class="n" data-l="المدفوع">${money(v.paid)}</td><td class="n" data-l="الباقي">${debtOf(v)?money(debtOf(v)):"—"}</td><td data-l="">${debtOf(v)?`<button class="btn sm sec" data-a="pay" data-id="${esc(v.id)}">تسديد</button> `:""}${isOwner?`<button class="btn sm red" data-a="delVisit" data-id="${esc(v.id)}">حذف</button>`:""}</td></tr>`);
+    return `<div class="cards"><div class="card"><span>عدد الزيارات</span><b>${list.length}</b></div><div class="card"><span>مجموع المبالغ</span><b>${money(sum(list,v=>v.amount))}</b></div><div class="card debt"><span>الباقي عليهم</span><b>${money(sum(list,debtOf))}</b></div></div>
+      <div class="box"><h2>الزيارات</h2>${table(["التاريخ","المريض","القسم","الخدمة","المبلغ","المدفوع","الباقي",""],rows)}</div>`;
+  }
+};
+V.debts = {
+  ctrl:()=>`<div class="bar"><label>بحث<input id="dq" placeholder="اسم المريض"></label></div>`,
+  body:()=>{
+    const q=val("dq").toLowerCase();
+    const list=S.visits.filter(v=>debtOf(v)>0&&(!q||(v.patientName||"").toLowerCase().includes(q))).sort(byDate);
+    const rows=list.map(v=>`<tr><td data-l="المريض"><b>${esc(v.patientName)}</b></td><td class="n" data-l="الهاتف">${esc(pat(v.patientId)?.phone)}</td><td class="n" data-l="التاريخ">${esc(v.date)}</td><td data-l="القسم">${esc(v.section)}</td><td class="n" data-l="الباقي"><b>${money(debtOf(v))}</b></td><td data-l=""><button class="btn sm" data-a="pay" data-id="${esc(v.id)}">تسديد</button></td></tr>`);
+    return `<div class="cards"><div class="card debt"><span>مجموع الديون</span><b>${money(sum(list,debtOf))}</b></div><div class="card"><span>عدد الزيارات غير المسددة</span><b>${list.length}</b></div></div>
+      <div class="box"><h2>الديون</h2>${table(["المريض","الهاتف","التاريخ","القسم","الباقي",""],rows)}</div>`;
+  }
+};
+V.expenses = {
+  ctrl:()=>`<div class="bar"><label>الشهر<input type="month" id="eMonth" value="${thisMonth()}"></label><button class="btn" data-a="newExpense">+ مصروف جديد</button></div>`,
+  body:()=>{
+    const m=val("eMonth")||thisMonth();
+    const list=S.expenses.filter(e=>(e.date||"").startsWith(m)).sort(byDate);
+    const cats=EXP_CATS.map(c=>[c,sum(list.filter(e=>e.category===c),e=>e.amount)]).filter(x=>x[1]);
+    const rows=list.map(e=>`<tr><td class="n" data-l="التاريخ">${esc(e.date)}</td><td data-l="النوع">${esc(e.category)}</td><td data-l="التفاصيل">${esc(e.description)}</td><td class="n" data-l="المبلغ">${money(e.amount)}</td><td data-l=""><button class="btn sm red" data-a="delExpense" data-id="${esc(e.id)}">حذف</button></td></tr>`);
+    return `<div class="cards"><div class="card out"><span>مصاريف الشهر</span><b>${money(sum(list,e=>e.amount))}</b></div>${cats.map(([c,t])=>`<div class="card"><span>${esc(c)}</span><b>${money(t)}</b></div>`).join("")}</div>
+      <div class="box"><h2>المصاريف</h2>${table(["التاريخ","النوع","التفاصيل","المبلغ",""],rows)}</div>`;
+  }
+};
+V.stock = {
+  ctrl:()=>`<div class="bar"><label>بحث<input id="sq" placeholder="اسم المادة"></label><label>القسم<select id="sSec"><option value="">كل الأقسام</option>${opts(SECTIONS)}</select></label><button class="btn" data-a="newItem">+ مادة جديدة</button></div>`,
+  body:()=>{
+    const q=val("sq").toLowerCase(), sec=val("sSec");
+    const list=S.stock.filter(i=>(!q||(i.name||"").toLowerCase().includes(q))&&(!sec||i.section===sec)).sort((a,b)=>(a.name||"").localeCompare(b.name||"","ar"));
+    const rows=list.map(i=>{ const low=(+i.qty||0)<=(+i.minQty||0);
+      return `<tr><td data-l="المادة"><b>${esc(i.name)}</b> ${low?'<span class="tag low">قليل</span>':""}</td><td data-l="القسم">${esc(i.section)}</td><td class="n" data-l="الموجود">${+i.qty||0} ${esc(i.unit)}</td><td class="n" data-l="التالف">${+i.damaged||0}</td><td class="n" data-l="الحد الأدنى">${+i.minQty||0}</td>
+      <td data-l=""><button class="btn sm" data-a="move" data-t="in" data-id="${esc(i.id)}">إدخال</button> <button class="btn sm sec" data-a="move" data-t="out" data-id="${esc(i.id)}">صرف</button> <button class="btn sm red" data-a="move" data-t="damaged" data-id="${esc(i.id)}">تالف</button> <button class="btn sm red" data-a="delItem" data-id="${esc(i.id)}">حذف</button></td></tr>`; });
+    const TN={in:"إدخال",out:"صرف",damaged:"تالف"};
+    const mv=[...S.stockMoves].sort(byDate).slice(0,40).map(m=>`<tr><td class="n" data-l="التاريخ">${esc(m.date)}</td><td data-l="المادة">${esc(m.itemName)}</td><td data-l="الحركة">${TN[m.type]||""}</td><td class="n" data-l="الكمية">${+m.qty||0}</td><td data-l="ملاحظة">${esc(m.note)}</td></tr>`);
+    return `<div class="box"><h2>المخزن (${list.length})</h2>${table(["المادة","القسم","الموجود","التالف","الحد الأدنى",""],rows)}</div>
+      <div class="box"><h2>آخر الحركات</h2>${table(["التاريخ","المادة","الحركة","الكمية","ملاحظة"],mv)}</div>`;
+  }
+};
+V.reports = {
+  ctrl:()=>`<div class="bar"><label>الشهر<input type="month" id="rMonth" value="${thisMonth()}"></label>
+    <button class="btn" data-a="backup">تنزيل نسخة احتياطية كاملة</button><button class="btn sec" data-a="csv">تنزيل زيارات الشهر (Excel)</button><button class="btn sec" data-a="print">طباعة التقرير</button></div>`,
+  body:()=>{
+    const m=val("rMonth")||thisMonth(), inM=x=>(x.date||"").startsWith(m);
+    const vis=S.visits.filter(inM), pays=S.payments.filter(inM), exps=S.expenses.filter(inM), mv=S.stockMoves.filter(inM);
+    const inc=sum(pays,p=>p.amount), out=sum(exps,e=>e.amount);
+    const newP=S.patients.filter(p=>(p.createdDate||"").startsWith(m)).length;
+    const secRows=SECTIONS.map(s=>{ const sv=vis.filter(v=>v.section===s); return `<tr><td data-l="القسم">${esc(s)}</td><td class="n" data-l="الزيارات">${sv.length}</td><td class="n" data-l="المطلوب">${money(sum(sv,v=>v.amount))}</td><td class="n" data-l="المقبوض">${money(sum(pays.filter(p=>p.section===s),p=>p.amount))}</td><td class="n" data-l="الباقي">${money(sum(sv,debtOf))}</td></tr>`; });
+    const days=[...new Set([...pays,...exps].map(x=>x.date))].sort();
+    const dayRows=days.map(d=>{ const i=sum(pays.filter(p=>p.date===d),p=>p.amount), o=sum(exps.filter(e=>e.date===d),e=>e.amount); return `<tr><td class="n" data-l="اليوم">${esc(d)}</td><td class="n" data-l="الدخل">${money(i)}</td><td class="n" data-l="المصاريف">${money(o)}</td><td class="n" data-l="الصافي">${money(i-o)}</td></tr>`; });
+    const catRows=EXP_CATS.map(c=>[c,sum(exps.filter(e=>e.category===c),e=>e.amount)]).filter(x=>x[1]).map(([c,t])=>`<tr><td data-l="النوع">${esc(c)}</td><td class="n" data-l="المبلغ">${money(t)}</td></tr>`);
+    const dmg=mv.filter(x=>x.type==="damaged").map(x=>`<tr><td class="n" data-l="التاريخ">${esc(x.date)}</td><td data-l="المادة">${esc(x.itemName)}</td><td class="n" data-l="الكمية">${+x.qty||0}</td><td data-l="ملاحظة">${esc(x.note)}</td></tr>`);
+    return `<div class="cards"><div class="card in"><span>دخل الشهر</span><b>${money(inc)}</b></div><div class="card out"><span>مصاريف الشهر</span><b>${money(out)}</b></div><div class="card"><span>صافي الربح</span><b>${money(inc-out)}</b></div>
+      <div class="card"><span>الزيارات</span><b>${vis.length}</b></div><div class="card"><span>مرضى جدد</span><b>${newP}</b></div><div class="card debt"><span>ديون زيارات الشهر</span><b>${money(sum(vis,debtOf))}</b></div></div>
+      <div class="box"><h2>حسب القسم</h2>${table(["القسم","الزيارات","المطلوب","المقبوض","الباقي"],secRows)}</div>
+      <div class="box"><h2>حسب اليوم</h2>${table(["اليوم","الدخل","المصاريف","الصافي"],dayRows)}</div>
+      <div class="box"><h2>المصاريف حسب النوع</h2>${table(["النوع","المبلغ"],catRows)}</div>
+      <div class="box"><h2>المواد التالفة</h2>${table(["التاريخ","المادة","الكمية","ملاحظة"],dmg)}</div>`;
+  }
+};
+
+/* ---------- forms & actions ---------- */
+function patientForm(p){
+  openModal(`<h2>${p?"تعديل بيانات المريض":"مريض جديد"}</h2><div class="form">
+    <label class="full">الاسم الكامل *<input id="fName" value="${esc(p?.name)}"></label>
+    <label>رقم الهاتف<input id="fPhone" inputmode="tel" dir="ltr" value="${esc(p?.phone)}"></label>
+    <label>العمر<input id="fAge" inputmode="numeric" value="${esc(p?.age)}"></label>
+    <label>الجنس<select id="fGender">${opts(["أنثى","ذكر"],p?.gender)}</select></label>
+    <label>العنوان<input id="fAddr" value="${esc(p?.address)}"></label>
+    <label class="full">ملاحظات<textarea id="fNotes" rows="2">${esc(p?.notes)}</textarea></label></div>
+    <div class="acts"><button class="btn sec" data-a="close">إلغاء</button><button class="btn" data-a="savePatient" data-id="${esc(p?.id||"")}">حفظ</button></div>`);
+  $("fName").focus();
+}
+async function savePatient(id){
+  const data={name:val("fName"),phone:val("fPhone"),age:val("fAge"),gender:val("fGender"),address:val("fAddr"),notes:val("fNotes")};
+  if(!data.name) return toast("اكتب اسم المريض");
+  if(!id && data.phone && S.patients.some(p=>p.phone===data.phone)) toast("تنبيه: هذا الرقم مسجل لمريض ثاني");
+  if(id){ if(await run(()=>updateDoc(doc(db,"patients",id),data),"انحفظ التعديل")) closeModal(); return; }
+  const ref=doc(collection(db,"patients"));
+  const b=writeBatch(db); b.set(ref,{...data,createdDate:today(),createdAt:serverTimestamp(),by:user.email});
+  b.commit().catch(e=>toast("صار خطأ: "+e.code));
+  toast("انحفظ المريض"); visitForm(ref.id,data.name);
+}
+function showPatient(id){
+  const p=pat(id); if(!p) return;
+  const pv=S.visits.filter(v=>v.patientId===id).sort(byDate);
+  const rows=pv.map(v=>`<tr><td class="n" data-l="التاريخ">${esc(v.date)}</td><td data-l="القسم">${esc(v.section)}</td><td data-l="الخدمة">${esc(v.service)}</td><td class="n" data-l="المبلغ">${money(v.amount)}</td><td class="n" data-l="الباقي">${debtOf(v)?money(debtOf(v)):"—"}</td></tr>`);
+  openModal(`<h2>${esc(p.name)}</h2>
+    <p style="margin:0 0 10px;color:var(--mut)">${[p.phone,p.age&&("العمر "+p.age),p.gender,p.address].filter(Boolean).map(esc).join(" · ")}</p>
+    ${p.notes?`<p style="margin:0 0 10px">${esc(p.notes)}</p>`:""}
+    <div class="cards"><div class="card"><span>الزيارات</span><b>${pv.length}</b></div><div class="card debt"><span>الدين</span><b>${money(sum(pv,debtOf))}</b></div></div>
+    ${table(["التاريخ","القسم","الخدمة","المبلغ","الباقي"],rows)}
+    <div class="acts">${isOwner&&!pv.length?`<button class="btn red" data-a="delPatient" data-id="${esc(id)}">حذف المريض</button>`:""}<button class="btn sec" data-a="editPatient" data-id="${esc(id)}">تعديل</button><button class="btn" data-a="visitFor" data-id="${esc(id)}">+ زيارة جديدة</button><button class="btn sec" data-a="close">إغلاق</button></div>`);
+}
+function visitForm(pid,pname){
+  const p=pid?(pat(pid)||{id:pid,name:pname}):null;
+  openModal(`<h2>زيارة جديدة</h2><div class="form">
+    ${p?`<label class="full">المريض<input value="${esc(p.name)}" disabled><input type="hidden" id="fPid" value="${esc(p.id)}"></label>`
+      :`<label class="full">المريض * (اكتب الاسم واختار من القائمة)<input id="fPsel" list="plist" autocomplete="off"><datalist id="plist">${S.patients.map(x=>`<option value="${esc(x.name)} | ${esc(x.phone||"بدون رقم")} | ${esc(x.id.slice(0,5))}"></option>`).join("")}</datalist></label>`}
+    <label>القسم *<select id="fSec">${opts(SECTIONS)}</select></label>
+    <label>التاريخ<input type="date" id="fDate" value="${today()}"></label>
+    <label class="full">الخدمة / الفحص<input id="fServ" placeholder="مثال: تنظيف بشرة، تحليل CBC"></label>
+    <label>المبلغ الكلي (د.ع)<input id="fAmt" inputmode="numeric" dir="ltr"></label>
+    <label>المدفوع الآن (د.ع)<input id="fPaid" inputmode="numeric" dir="ltr" placeholder="إذا فارغ = دفع كامل"></label>
+    <label class="full">ملاحظات<textarea id="fNotes" rows="2"></textarea></label></div>
+    <div class="acts"><button class="btn sec" data-a="close">إلغاء</button><button class="btn" data-a="saveVisit">حفظ الزيارة</button></div>`);
+}
+function saveVisit(){
+  let p=null;
+  if($("fPid")) p=pat(val("fPid"))||{id:val("fPid"),name:$("mbox").querySelector("input[disabled]").value};
+  else { const s=val("fPsel"), short=s.split("|").pop().trim(); p=S.patients.find(x=>x.id.slice(0,5)===short&&s.startsWith(x.name)); }
+  if(!p) return toast("اختار المريض من القائمة، أو سجّله أول كمريض جديد");
+  const amount=num("fAmt"), paid=val("fPaid")===""?amount:num("fPaid");
+  if(paid>amount) return toast("المدفوع أكثر من المبلغ");
+  const b=writeBatch(db), vref=doc(collection(db,"visits")), date=val("fDate")||today(), section=val("fSec");
+  b.set(vref,{patientId:p.id,patientName:p.name,section,service:val("fServ"),date,amount,paid,notes:val("fNotes"),by:user.email,createdAt:serverTimestamp()});
+  if(paid>0) b.set(doc(collection(db,"payments")),{visitId:vref.id,patientId:p.id,patientName:p.name,section,amount:paid,date,kind:"زيارة",by:user.email,createdAt:serverTimestamp()});
+  b.commit().catch(e=>toast("صار خطأ: "+e.code));
+  toast("انحفظت الزيارة"); closeModal();
+}
+function payForm(id){
+  const v=S.visits.find(x=>x.id===id); if(!v) return;
+  openModal(`<h2>تسديد دين – ${esc(v.patientName)}</h2><p style="margin:0 0 10px;color:var(--mut)">${esc(v.section)} · ${esc(v.date)} · الباقي ${money(debtOf(v))}</p>
+    <div class="form"><label>المبلغ المسدد<input id="fPay" inputmode="numeric" dir="ltr" value="${debtOf(v)}"></label><label>التاريخ<input type="date" id="fDate" value="${today()}"></label></div>
+    <div class="acts"><button class="btn sec" data-a="close">إلغاء</button><button class="btn" data-a="savePay" data-id="${esc(id)}">تسديد</button></div>`);
+}
+function savePay(id){
+  const v=S.visits.find(x=>x.id===id), x=num("fPay"); if(!v) return;
+  if(!x) return toast("اكتب المبلغ"); if(x>debtOf(v)) return toast("المبلغ أكثر من الباقي");
+  const b=writeBatch(db);
+  b.update(doc(db,"visits",id),{paid:increment(x)});
+  b.set(doc(collection(db,"payments")),{visitId:id,patientId:v.patientId,patientName:v.patientName,section:v.section,amount:x,date:val("fDate")||today(),kind:"تسديد دين",by:user.email,createdAt:serverTimestamp()});
+  b.commit().catch(e=>toast("صار خطأ: "+e.code)); toast("انسجل التسديد"); closeModal();
+}
+function delVisit(id){
+  if(!confirm("تحذف هاي الزيارة ومدفوعاتها؟")) return;
+  const b=writeBatch(db); b.delete(doc(db,"visits",id)); S.payments.filter(p=>p.visitId===id).forEach(p=>b.delete(doc(db,"payments",p.id)));
+  b.commit().then(()=>toast("انحذفت")).catch(e=>toast("صار خطأ: "+e.code));
+}
+function expenseForm(){
+  openModal(`<h2>مصروف جديد</h2><div class="form">
+    <label>التاريخ<input type="date" id="fDate" value="${today()}"></label><label>النوع<select id="fCat">${opts(EXP_CATS)}</select></label>
+    <label class="full">التفاصيل<input id="fDesc" placeholder="مثال: راتب السكرتيرة، اشتراك مولدة"></label>
+    <label>المبلغ (د.ع) *<input id="fAmt" inputmode="numeric" dir="ltr"></label></div>
+    <div class="acts"><button class="btn sec" data-a="close">إلغاء</button><button class="btn" data-a="saveExpense">حفظ</button></div>`);
+}
+function saveExpense(){
+  const amount=num("fAmt"); if(!amount) return toast("اكتب المبلغ");
+  addDoc(collection(db,"expenses"),{date:val("fDate")||today(),category:val("fCat"),description:val("fDesc"),amount,by:user.email,createdAt:serverTimestamp()}).catch(e=>toast("صار خطأ: "+e.code));
+  toast("انحفظ المصروف"); closeModal();
+}
+function itemForm(){
+  openModal(`<h2>مادة جديدة بالمخزن</h2><div class="form">
+    <label class="full">اسم المادة *<input id="fName" placeholder="مثال: إبر 5 مل"></label>
+    <label>القسم<select id="fSec">${opts(SECTIONS)}</select></label><label>الوحدة<input id="fUnit" placeholder="قطعة، علبة، كارتون"></label>
+    <label>الكمية الحالية<input id="fQty" inputmode="numeric" dir="ltr" value="0"></label><label>الحد الأدنى للتنبيه<input id="fMin" inputmode="numeric" dir="ltr" value="0"></label></div>
+    <div class="acts"><button class="btn sec" data-a="close">إلغاء</button><button class="btn" data-a="saveItem">حفظ</button></div>`);
+}
+function saveItem(){
+  const name=val("fName"); if(!name) return toast("اكتب اسم المادة");
+  addDoc(collection(db,"stock"),{name,section:val("fSec"),unit:val("fUnit"),qty:num("fQty"),minQty:num("fMin"),damaged:0,createdAt:serverTimestamp()}).catch(e=>toast("صار خطأ: "+e.code));
+  toast("انضافت المادة"); closeModal();
+}
+function moveForm(id,type){
+  const i=S.stock.find(x=>x.id===id); if(!i) return;
+  const T={in:"إدخال كمية",out:"صرف كمية",damaged:"تسجيل تالف"}[type];
+  openModal(`<h2>${T} – ${esc(i.name)}</h2><p style="margin:0 0 10px;color:var(--mut)">الموجود: ${+i.qty||0} ${esc(i.unit)}</p><div class="form">
+    <label>الكمية<input id="fQty" inputmode="numeric" dir="ltr"></label><label>التاريخ<input type="date" id="fDate" value="${today()}"></label>
+    <label class="full">ملاحظة<input id="fNote" placeholder="${type==="damaged"?"سبب التلف":"اختياري"}"></label></div>
+    <div class="acts"><button class="btn sec" data-a="close">إلغاء</button><button class="btn" data-a="saveMove" data-id="${esc(id)}" data-t="${type}">حفظ</button></div>`);
+}
+function saveMove(id,type){
+  const i=S.stock.find(x=>x.id===id), q=num("fQty"); if(!i) return; if(!q) return toast("اكتب الكمية");
+  if(type!=="in" && q>(+i.qty||0)) return toast("الكمية أكثر من الموجود");
+  const b=writeBatch(db), upd={qty:increment(type==="in"?q:-q)}; if(type==="damaged") upd.damaged=increment(q);
+  b.update(doc(db,"stock",id),upd);
+  b.set(doc(collection(db,"stockMoves")),{itemId:id,itemName:i.name,type,qty:q,note:val("fNote"),date:val("fDate")||today(),by:user.email,createdAt:serverTimestamp()});
+  b.commit().catch(e=>toast("صار خطأ: "+e.code)); toast("انحفظت الحركة"); closeModal();
+}
+function backup(){
+  const clean=a=>a.map(x=>{ const o={...x}; if(o.createdAt?.seconds) o.createdAt=new Date(o.createdAt.seconds*1000).toISOString(); return o; });
+  const data={app:"Arto Hikmat Medical Complex",exportedAt:new Date().toISOString(),by:user.email};
+  Object.keys(S).forEach(k=>data[k]=clean(S[k]));
+  download(`نسخة-احتياطية-مجمع-آرتو-حكمت-${today()}.json`,JSON.stringify(data,null,1),"application/json");
+  toast("انحفظت النسخة الاحتياطية بالتنزيلات");
+}
+function csv(){
+  const m=val("rMonth")||thisMonth(), q=s=>`"${String(s??"").replace(/"/g,'""')}"`;
+  const rows=[["التاريخ","المريض","الهاتف","القسم","الخدمة","المبلغ","المدفوع","الباقي"]].concat(
+    S.visits.filter(v=>(v.date||"").startsWith(m)).sort((a,b)=>(a.date||"").localeCompare(b.date||"")).map(v=>[v.date,v.patientName,pat(v.patientId)?.phone,v.section,v.service,v.amount,v.paid,debtOf(v)]));
+  download(`زيارات-${m}.csv`,"﻿"+rows.map(r=>r.map(q).join(",")).join("\r\n"),"text/csv;charset=utf-8");
+}
+
+const A = {
+  close:closeModal, newPatient:()=>patientForm(), newVisit:()=>visitForm(), showPatient:d=>showPatient(d.id),
+  editPatient:d=>patientForm(pat(d.id)), savePatient:d=>savePatient(d.id), visitFor:d=>visitForm(d.id),
+  delPatient:d=>{ if(confirm("تحذف هذا المريض؟")){ deleteDoc(doc(db,"patients",d.id)).catch(e=>toast("صار خطأ: "+e.code)); closeModal(); toast("انحذف"); } },
+  saveVisit, pay:d=>payForm(d.id), savePay:d=>savePay(d.id), delVisit:d=>delVisit(d.id),
+  newExpense:expenseForm, saveExpense, delExpense:d=>{ if(confirm("تحذف هذا المصروف؟")) deleteDoc(doc(db,"expenses",d.id)).then(()=>toast("انحذف")).catch(e=>toast("صار خطأ: "+e.code)); },
+  newItem:itemForm, saveItem, move:d=>moveForm(d.id,d.t), saveMove:d=>saveMove(d.id,d.t),
+  delItem:d=>{ if(confirm("تحذف هاي المادة من المخزن؟")) deleteDoc(doc(db,"stock",d.id)).then(()=>toast("انحذفت")).catch(e=>toast("صار خطأ: "+e.code)); },
+  backup, csv, print:()=>window.print()
+};
+document.addEventListener("click",e=>{ const el=e.target.closest("[data-a]"); if(!el) return; const f=A[el.dataset.a]; if(f){ e.preventDefault(); f(el.dataset); } });
+</script>
+</body>
+</html>
