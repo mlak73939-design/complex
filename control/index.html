@@ -145,5 +145,41 @@ async function start(ro){
   sub("complaints",L=>{ K.complaints=L.length; });
 }
 </script>
+<!-- pull-to-refresh + update on refresh -->
+<style>
+html,body{overscroll-behavior-y:contain}
+#ptr{position:fixed;top:0;left:50%;z-index:400;width:44px;height:44px;margin-left:-22px;border-radius:50%;background:#fff;box-shadow:0 4px 16px rgba(0,0,0,.22);display:flex;align-items:center;justify-content:center;transform:translateY(-60px);opacity:0;pointer-events:none;transition:transform .2s,opacity .2s}
+#ptr svg{width:24px;height:24px;stroke:#1e4d7b;transition:transform .1s}
+#ptr.go svg{animation:ptrspin .8s linear infinite}
+#ptr.go{transform:translateY(calc(18px + env(safe-area-inset-top)))!important;opacity:1!important}
+#ptrMsg{position:fixed;top:calc(68px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:400;background:#1e4d7b;color:#fff;border-radius:20px;padding:6px 14px;font:700 13px "Cairo",Tahoma,sans-serif;display:none}
+@keyframes ptrspin{to{transform:rotate(360deg)}}
+</style>
+<div id="ptr" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4M21 3v6h-6"/></svg></div>
+<div id="ptrMsg">ديتحدّث التطبيق…</div>
+<script>
+(()=>{
+  const P=document.getElementById("ptr"), M=document.getElementById("ptrMsg"), SV=P.querySelector("svg"), LIM=90;
+  let y0=null, dy=0, busy=false;
+  const blocked=t=>{ if(!t||!t.closest) return false;
+    if(t.closest(".leaflet-container,canvas,input[type=range],#sheet:not(.hide),.modal:not(.hide),[data-noptr]")) return true;
+    for(let e=t;e&&e!==document.body;e=e.parentElement){ if(e.scrollTop>0) return true; } return false; };
+  const atTop=()=>(window.scrollY||document.documentElement.scrollTop||0)<=0;
+  addEventListener("touchstart",e=>{ if(busy||e.touches.length!==1||!atTop()||blocked(e.target)){ y0=null; return; } y0=e.touches[0].clientY; dy=0; },{passive:true});
+  addEventListener("touchmove",e=>{ if(y0===null) return; dy=e.touches[0].clientY-y0; if(dy<=0||!atTop()){ P.style.opacity=0; P.style.transform=""; return; }
+    const d=Math.min(dy*.5,LIM); P.style.transform=`translateY(${d-44}px)`; P.style.opacity=Math.min(1,d/LIM); SV.style.transform=`rotate(${d*4}deg)`; SV.style.stroke=dy*.5>=LIM?"#16a34a":"#1e4d7b"; },{passive:true});
+  addEventListener("touchend",()=>{ if(y0===null) return; const ok=dy*.5>=LIM; y0=null; P.style.transform=""; P.style.opacity=0; if(ok) refreshApp(); });
+  async function refreshApp(){ busy=true; P.classList.add("go"); M.style.display="block";
+    try{ const r=await navigator.serviceWorker?.getRegistration(); if(r){ await r.update(); } }catch(e){}
+    try{ if(window.caches){ const k=await caches.keys(); await Promise.all(k.map(x=>caches.delete(x))); } }catch(e){}
+    try{ await fetch(location.pathname+"?v="+Date.now(),{cache:"no-store"}); }catch(e){}
+    setTimeout(()=>location.reload(),250); }
+  window.refreshApp=refreshApp;
+  // desktop: F5 / Ctrl+R behave the same (clear cache first)
+  addEventListener("keydown",e=>{ if(e.key==="F5"||((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="r")){ e.preventDefault(); refreshApp(); } });
+  // a new version took over while the app was open → reload once
+  let rl=false; const had=!!navigator.serviceWorker?.controller; navigator.serviceWorker?.addEventListener("controllerchange",()=>{ if(rl||!had) return; rl=true; location.reload(); });
+})();
+</script>
 </body>
 </html>
