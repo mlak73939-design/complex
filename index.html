@@ -201,6 +201,7 @@ body.ro #appv::before{content:"👁️ وضع المشاهدة فقط – ما �
     <input id="lpass" type="password" placeholder="كلمة المرور" autocomplete="current-password" required dir="ltr">
     <div class="err" id="lerr"></div>
     <button class="btn" type="submit" id="lbtn">دخول</button>
+    <button class="btn" type="button" id="gbtn" style="background:#fff;color:#1d4e7e;border:1px solid #c9d6e3;margin-top:8px">الدخول بحساب Google (للي إيميله جيميل)</button>
     <button class="link" type="button" id="forgot">نسيت كلمة المرور؟</button>
     <p style="font-size:12px">صانع التطبيق: الدكتور محمد جاسم الشيخلي – 07880001013</p>
   </form>
@@ -216,7 +217,7 @@ body.ro #appv::before{content:"👁️ وضع المشاهدة فقط – ما �
   </header>
   <nav id="nav"></nav>
   <main><div id="ctrl"></div><div id="body"></div></main>
-  <div class="credit">صانع التطبيق: الدكتور محمد جاسم الشيخلي · 07880001013 · mlak73939@gmail.com<br>الإصدار 3.3</div>
+  <div class="credit">صانع التطبيق: الدكتور محمد جاسم الشيخلي · 07880001013 · mlak73939@gmail.com<br>الإصدار 3.4</div>
 </div>
 
 <div id="intro" class="hide" aria-label="مقدمة التطبيق">
@@ -243,7 +244,7 @@ body.ro #appv::before{content:"👁️ وضع المشاهدة فقط – ما �
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut, sendPasswordResetEmail } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut, sendPasswordResetEmail, GoogleAuthProvider, signInWithPopup, signInWithRedirect } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, onSnapshot, setDoc, serverTimestamp, increment, writeBatch, addDoc as _addDoc, updateDoc as _updateDoc, deleteDoc as _deleteDoc, getDoc, getDocs, query, where } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const firebaseConfig = {
@@ -332,6 +333,8 @@ $("lform").addEventListener("submit",async e=>{ e.preventDefault(); $("lerr").te
 $("forgot").addEventListener("click",async()=>{ const em=val("lemail"); if(!em){ $("lerr").textContent="اكتب الإيميل أولاً"; return; }
   try{ await sendPasswordResetEmail(auth,em); $("lerr").textContent="انرسل رابط تغيير كلمة المرور للإيميل"; }catch(err){ $("lerr").textContent=authMsg(err.code); } });
 $("logout").addEventListener("click",()=>signOut(auth));
+$("gbtn").addEventListener("click",async()=>{ $("lerr").textContent=""; const pr=new GoogleAuthProvider(); pr.setCustomParameters({prompt:"select_account"});
+  try{ await signInWithPopup(auth,pr); }catch(e){ if(["auth/popup-blocked","auth/operation-not-supported-in-this-environment"].includes(e.code)) signInWithRedirect(auth,pr); else if(e.code!=="auth/popup-closed-by-user") $("lerr").textContent="ما دخل: "+e.code; } });
 
 onAuthStateChanged(auth,async u=>{
   unsubs.forEach(f=>f()); unsubs=[];
@@ -340,7 +343,7 @@ onAuthStateChanged(auth,async u=>{
   const em=(u.email||"").toLowerCase(); realOwner = em===OWNER; isViewer = em===VIEWER; isOwner = realOwner||isViewer; isEmp=false; me=null;
   try{ const d=await getDoc(doc(db,"staffcfg","list")); EMP=d.exists()?d.data():{list:[]}; }catch(e){ EMP={list:[]}; }
   if(!isOwner && em!==SECRETARY){ me=(EMP.list||[]).find(x=>x.email===em);
-    if(!me){ await signOut(auth); $("lerr").textContent="هذا الحساب ما عنده صلاحية على تطبيق الإدارة."; return; }
+    if(!me){ await signOut(auth); $("lerr").textContent=`هذا الحساب (${em}) مو مضاف كموظف. خلّي صاحب المجمع يضيفه من تطبيق المرضى ← المزيد ← الموظفين، ويفتح التطبيق مرة، وبعدها جرّب.`; return; }
     isEmp=true; return startEmployee(u,em); }
   document.body.classList.toggle("ro",isViewer);
   $("login").classList.add("hide"); $("appv").classList.remove("hide");
