@@ -227,7 +227,7 @@ tr.exp td{background:#fbeaea}tr.soon td{background:#fdf6e6}
   </header>
   <nav id="nav"></nav>
   <main><div id="ctrl"></div><div id="body"></div></main>
-  <div class="credit">صانع التطبيق: الدكتور محمد جاسم الشيخلي · 07880001013 · mlak73939@gmail.com<br>الإصدار 4.0</div>
+  <div class="credit">صانع التطبيق: الدكتور محمد جاسم الشيخلي · 07880001013 · mlak73939@gmail.com<br>الإصدار 4.1</div>
 </div>
 
 <div id="intro" class="hide" aria-label="مقدمة التطبيق">
@@ -255,7 +255,7 @@ tr.exp td{background:#fbeaea}tr.soon td{background:#fdf6e6}
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut, sendPasswordResetEmail, GoogleAuthProvider, signInWithPopup, signInWithRedirect } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, onSnapshot, setDoc, serverTimestamp, increment, writeBatch, addDoc as _addDoc, updateDoc as _updateDoc, deleteDoc as _deleteDoc, getDoc, getDocs, query, where } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, onSnapshot, setDoc, serverTimestamp, increment, writeBatch, addDoc as _addDoc, updateDoc as _updateDoc, deleteDoc as _deleteDoc, getDoc, getDocs, query, where, runTransaction } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyBNiFCa27T8CdmzEcRyCZ903z7FPLRtG_o",
@@ -275,8 +275,8 @@ let db;
 try { db = initializeFirestore(app,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})}); }
 catch(e){ db = initializeFirestore(app,{}); }
 
-const S = {m_mat:[],m_pharm_stock:[],m_pharm_info:[],m_emp:[],patients:[],visits:[],payments:[],expenses:[],stock:[],stockMoves:[],m_shifts:[],m_leaves:[],m_advances:[],m_orders:[],m_fixed:[],m_settings:[],m_audit:[]};
-const COL_AR={patients:"المرضى",visits:"الزيارات",payments:"الدفعات",expenses:"المصاريف",stock:"المخزن",stockMoves:"حركات المخزن",m_shifts:"المناوبات",m_leaves:"الإجازات",m_advances:"السلف",m_orders:"طلبيات الموردين",m_fixed:"المصاريف الثابتة",m_settings:"الإعدادات"};
+const S = {m_mat:[],m_matreq:[],m_pharm_stock:[],m_pharm_info:[],m_emp:[],patients:[],visits:[],payments:[],expenses:[],stock:[],stockMoves:[],m_shifts:[],m_leaves:[],m_advances:[],m_orders:[],m_fixed:[],m_settings:[],m_audit:[]};
+const COL_AR={m_mat:"الجرد",m_matreq:"طلبات المواد",patients:"المرضى",visits:"الزيارات",payments:"الدفعات",expenses:"المصاريف",stock:"المخزن",stockMoves:"حركات المخزن",m_shifts:"المناوبات",m_leaves:"الإجازات",m_advances:"السلف",m_orders:"طلبيات الموردين",m_fixed:"المصاريف الثابتة",m_settings:"الإعدادات"};
 const pathOf = r => (r?.path||r?.id||String(r||"")); const colOf = r => { const x=r?.path?String(r.path).split("/"):[r?.id]; return x[0]; };
 function audit(action,ref,data){ try{ const c=colOf(ref); if(!user||c==="m_audit"||c==="sessions") return; const sum=data?Object.entries(data).filter(([k,v])=>typeof v!=="object"&&!/At$/.test(k)).slice(0,6).map(([k,v])=>k+": "+String(v).slice(0,40)).join(" · "):"";
   _addDoc(collection(db,"m_audit"),{who:user.email||"",action,col:c,docId:String(pathOf(ref)).split("/").pop()||"",summary:sum,ms:Date.now(),date:today()}).catch(()=>{}); }catch(e){} }
@@ -373,6 +373,7 @@ onAuthStateChanged(auth,async u=>{
   if(isOwner) unsubs.push(onSnapshot(doc(db,"camcfg","main"),d=>{ CAM=d.exists()?d.data():{}; if(tab==="cams") refresh(); },()=>{ CAM={}; }));
   if(isOwner) unsubs.push(onSnapshot(query(collection(db,"attendance"),where("dept","==","pharmacy")),snap=>{ PH.att=snap.docs.map(d=>({id:d.id,...d.data()})); if(tab==="pharm") refresh(); },()=>{}));
   go("home",true);
+  if(realOwner||em===SECRETARY) setTimeout(dailyJob,8000); if(realOwner) setTimeout(backfillDept,9000);
   $("hlogo").src = isOwner ? "icon-192.png" : "logo-secretary.png";
   playIntro(isOwner,(u.email||"").toLowerCase());
 });
@@ -392,6 +393,9 @@ function startEmployee(u,em){
   if(CAN.has("mat")||CAN.has("matAll")) unsubs.push(onSnapshot(CAN.has("matAll")?collection(db,"m_mat"):query(collection(db,"m_mat"),where("dept","==",me.dept||"")),snap=>{ S.m_mat=snap.docs.map(d=>({id:d.id,...d.data()})); refresh(); },err=>toast("الجرد: "+err.code)));
   if(CAN.has("cam")) unsubs.push(onSnapshot(doc(db,"camassign",em),d=>{ MY.cam=d.exists()?d.data():null; refresh(); },()=>{}));
   if(CAN.has("pharm")) ["m_pharm_stock","m_pharm_info"].forEach(c=>unsubs.push(onSnapshot(collection(db,c),snap=>{ S[c]=snap.docs.map(d=>({id:d.id,...d.data()})); refresh(); },err=>toast("الصيدلية: "+err.code))));
+  getDoc(doc(db,"config","app")).then(x=>{ CFG=x.exists()?x.data():{}; }).catch(()=>{});
+  if(CAN.has("matReq")) unsubs.push(onSnapshot(query(collection(db,"m_matreq"),where("dept","==",me.dept||"other")),snap=>{ S.m_matreq=snap.docs.map(d=>({id:d.id,...d.data()})); refresh(); },()=>{}));
+  if(CAN.has("deptShifts")) ["m_shifts","m_leaves"].forEach(c=>unsubs.push(onSnapshot(query(collection(db,c),where("dept","==",me.dept||"other")),snap=>{ PH["d_"+c]=snap.docs.map(d=>({id:d.id,...d.data()})); if(tab==="dshift") refresh(); },()=>{})));
   if(CAN.has("deptAtt")) unsubs.push(onSnapshot(query(collection(db,"attendance"),where("dept","==",me.dept||"other")),snap=>{ PH.att=snap.docs.map(d=>({id:d.id,...d.data()})); if(tab==="pharm"||tab==="datt") refresh(); },()=>{}));
   unsubs.push(onSnapshot(doc(db,"staffcfg","perms"),d=>{ const x=d.exists()?d.data():null, now=x&&x.map&&Array.isArray(x.map[em])?PK.filter(k=>x.map[em].includes(k)):legacyPerms(me,EMP);
     if(now.join()!==PK.filter(k=>CAN.has(k)).join()){ toast("تغيّرت صلاحياتك، ديتحدّث التطبيق…",3000); setTimeout(()=>location.reload(),1800); } },()=>{}));
@@ -412,7 +416,7 @@ function regMe(){ V.me = {
       ${MY.sal.length||MY.adv.length?`<div class="box"><h2>💵 راتبي وسلفي</h2>${table(["الشهر","الأساسي","مكافأة","خصم","الصافي"],MY.sal.sort((a,b)=>String(b.month).localeCompare(String(a.month))).map(x=>`<tr><td class="n" data-l="الشهر">${esc(x.month)}</td><td class="n" data-l="الأساسي">${money(x.base)}</td><td class="n" data-l="مكافأة">${money(x.bonus)}</td><td class="n" data-l="خصم">${money(x.deduct)}</td><td class="n" data-l="الصافي"><b>${money(x.net)}</b></td></tr>`))}
         ${MY.adv.length?`<p>السلف غير المسددة: <b>${money(MY.adv.filter(x=>!x.repaid).reduce((t,x)=>t+(+x.amount||0),0))}</b></p>`:""}</div>`:""}`; }
 };
-A.myLeave=()=>{ const r=val("mlR"); if(!r) return toast("اكتب السبب"); _addDoc(collection(db,"m_leaves"),{email:(user.email||"").toLowerCase(),name:me.name,from:val("mlF"),to:val("mlT"),date:val("mlF"),reason:r,status:"",ms:Date.now()}).then(()=>toast("انرسل طلب الإجازة ✔")).catch(e=>toast("ما انرسل: "+e.code)); }; }
+A.myLeave=()=>{ const r=val("mlR"); if(!r) return toast("اكتب السبب"); _addDoc(collection(db,"m_leaves"),{email:(user.email||"").toLowerCase(),name:me.name,dept:me.dept||"other",from:val("mlF"),to:val("mlT"),date:val("mlF"),reason:r,status:"",ms:Date.now()}).then(()=>toast("انرسل طلب الإجازة ✔")).catch(e=>toast("ما انرسل: "+e.code)); }; }
 
 /* ---------- intro ---------- */
 function introSound(owner){
@@ -554,7 +558,7 @@ function playIntroOld(owner,email){
   $("iskip").onclick=end;
 }
 /* ---------- navigation ---------- */
-const TABS = [["home","الرئيسية"],["patients","المرضى"],["visits","الزيارات"],["debts","الديون"],["expenses","المصاريف",1],["stock","المخزن",1],["reports","التقارير",1],["staffm","الكادر",1],["pharm","الصيدلية",1],["cams","📹 الكاميرات",1],["mat","📦 الجرد",1],["mgrs","🔐 صلاحيات الموظفين",1,"m"],["audit","سجل التعديلات",2,"m"],["devices","الأجهزة",2,"m"],["help","دليل الاستخدام",0,"m"]];
+const TABS = [["home","الرئيسية"],["patients","المرضى"],["visits","الزيارات"],["debts","الديون"],["expenses","المصاريف",1],["stock","المخزن",1],["reports","التقارير",1],["staffm","الكادر",1],["pharm","الصيدلية",1],["cams","📹 الكاميرات",1],["mat","📦 الجرد",1],["mreq","📝 طلبات المواد",1],["mgrs","🔐 صلاحيات الموظفين",1,"m"],["audit","سجل التعديلات",2,"m"],["devices","الأجهزة",2,"m"],["help","دليل الاستخدام",0,"m"]];
 let tabHist=[];
 window.addEventListener("popstate",()=>{ if(!$("modal").classList.contains("hide")){ closeModal(); try{ history.pushState({},""); }catch(e){} return; } const t=tabHist.pop(); if(t) go(t,true); });
 function go(t,noPush){ if(isEmp&&![...empTabs().map(x=>x[0]),"help"].includes(t)) t="me"; if(!noPush&&tab&&tab!==t&&user){ tabHist.push(tab); try{ history.pushState({},""); }catch(e){} } tab=t; $("nav").innerHTML=(tabHist.length?`<button data-back="1" style="font-weight:800">→ رجوع</button>`:"")+(isEmp?empTabs():TABS.filter(x=>!x[3]&&(!x[2]||(x[2]===1&&isOwner)||(x[2]===2&&realOwner)))).map(([k,n])=>`<button data-t="${k}" class="${k===t?"on":""}">${n}</button>`).join(""); $("ctrl").innerHTML=V[t].ctrl(); refresh(); }
@@ -581,7 +585,7 @@ V.home = {
     const pays=S.payments.filter(p=>p.date===d), exps=S.expenses.filter(e=>e.date===d);
     const inc=sum(pays,p=>p.amount), out=sum(exps,e=>e.amount);
     const secRows=SECTIONS.map(s=>{ const sv=vis.filter(v=>v.section===s); return `<tr><td data-l="القسم">${esc(s)}</td><td class="n" data-l="الزيارات">${sv.length}</td><td class="n" data-l="المقبوض">${money(sum(pays.filter(p=>p.section===s),p=>p.amount))}</td></tr>`; });
-    return lowBox+`<div class="cards">
+    return lowBox+dailyBox(d)+`<div class="cards">
       <div class="card in"><span>دخل اليوم</span><b>${money(inc)}</b></div>
       <div class="card out"><span>مصاريف اليوم</span><b>${money(out)}</b></div>
       <div class="card"><span>الصافي</span><b>${money(inc-out)}</b></div>
@@ -967,23 +971,28 @@ const PERMS=[
  {k:"mat",a:"m",ic:"📦",t:"جرد قسمه",d:"يشوف مواد قسمه ويضيف مواد ويعدّل الكميات",no:["pharmacy"]},
  {k:"matDel",a:"m",ic:"🗑️",t:"حذف مواد من جرد قسمه",d:"يكدر يحذف مادة من جرد قسمه",no:["pharmacy"]},
  {k:"matAll",a:"m",ic:"🗂️",t:"يشوف جرد كل الأقسام",d:"مشاهدة بس، والتعديل يبقى على قسمه"},
+ {k:"matReq",a:"m",ic:"📝",t:"يطلب مواد من المالك",d:"يرسل طلب مواد لقسمه، وإنت توافق أو ترفض، ولمن توصل تنضاف للجرد"},
  {k:"deptAtt",a:"m",ic:"🕒",t:"حضور موظفي قسمه",d:"يشوف منو حاضر اليوم، وأيام وساعات دوام موظفي قسمه"},
+ {k:"deptShifts",a:"m",ic:"🗓️",t:"مناوبات وإجازات قسمه",d:"يشوف جدول مناوبات موظفي قسمه وإجازاتهم (مشاهدة بس)"},
  {k:"cam",a:"m",ic:"📹",t:"كاميرا غرفته",d:"يشوف كاميرا غرفته اللي إنت تربطها إله"},
  {k:"pharm",a:"m",ic:"💊",t:"جرد الصيدلية وتفاصيلها",d:"الأدوية والكميات وتواريخ الانتهاء وتفاصيل الصيدلية",only:["pharmacy"]}
 ];
 const PK=PERMS.map(p=>p.k);
 const permFits=(p,dept)=>{ const d=dept||"other"; return !(p.only&&!p.only.includes(d))&&!(p.no&&p.no.includes(d)); };
-const MGR_SET=dept=>dept==="pharmacy"?["pharm","deptAtt","cam"]:["mat","deptAtt","cam"];
+const MGR_SET=dept=>dept==="pharmacy"?["pharm","matReq","deptAtt","deptShifts","cam"]:["mat","matReq","deptAtt","deptShifts","cam"];
+const DOC_SET=dept=>[...BASE_SET(dept),"files","queue"];
 const BASE_SET=dept=>PERMS.filter(p=>p.def&&permFits(p,dept)).map(p=>p.k);
 function legacyPerms(e,ed){ const d=e.dept||"other", s=new Set(BASE_SET(d));
-  if(d==="pharmacy"&&(e.mgr||(ed?.pharmMgrs||[]).includes(e.email))){ s.add("pharm"); s.add("deptAtt"); }
-  else if(e.mgr) MGR_SET(d).forEach(k=>s.add(k));
+  if(e.mgr||(d==="pharmacy"&&(ed?.pharmMgrs||[]).includes(e.email))) MGR_SET(d).forEach(k=>s.add(k));
   return PK.filter(k=>s.has(k)); }
 let PERM=null, CAN=new Set();
 const permsOf=e=>{ const m=PERM&&PERM.map; return m&&Array.isArray(m[e.email])?PK.filter(k=>m[e.email].includes(k)):legacyPerms(e,EMP); };
-const empTabs=()=>[...(CAN.has("pharm")?[["pharm","💊 الصيدلية"]]:[]),...((CAN.has("mat")||CAN.has("matAll"))?[["mat",CAN.has("matAll")?"📦 الجرد":"📦 جرد قسمي"]]:[]),...(CAN.has("deptAtt")?[["datt","🕒 حضور قسمي"]]:[]),...(CAN.has("cam")?[["mycam","📹 كاميرا غرفتي"]]:[]),["me","صفحتي"]];
-async function seedPerms(){ if(!realOwner) return; try{ const x=await getDoc(doc(db,"staffcfg","perms")); if(x.exists()) return; const L=(EMP.list||[]).filter(e=>e.email); if(!L.length) return;
-  await setDoc(doc(db,"staffcfg","perms"),{map:Object.fromEntries(L.map(e=>[e.email,legacyPerms(e,EMP)])),emails:L.map(e=>e.email),by:"auto",updatedMs:Date.now()}); }catch(e){} }
+const empTabs=()=>[...(CAN.has("pharm")?[["pharm","💊 الصيدلية"]]:[]),...((CAN.has("mat")||CAN.has("matAll"))?[["mat",CAN.has("matAll")?"📦 الجرد":"📦 جرد قسمي"]]:[]),...(CAN.has("matReq")?[["mreq","📝 طلبات المواد"]]:[]),...(CAN.has("deptAtt")?[["datt","🕒 حضور قسمي"]]:[]),...(CAN.has("deptShifts")?[["dshift","🗓️ مناوبات قسمي"]]:[]),...(CAN.has("cam")?[["mycam","📹 كاميرا غرفتي"]]:[]),["me","صفحتي"]];
+async function seedPerms(){ if(!realOwner) return; try{ const x=await getDoc(doc(db,"staffcfg","perms"));
+  if(x.exists()){ const P=x.data(); if((+P.v||0)>=2) return; const map={...(P.map||{})}; Object.keys(map).forEach(em=>{ const A0=map[em]||[]; if(A0.includes("mat")||A0.includes("pharm")) map[em]=PK.filter(k=>A0.includes(k)||k==="matReq"||k==="deptShifts"); });
+    await setDoc(doc(db,"staffcfg","perms"),{...P,map,v:2,updatedMs:Date.now()}); return; }
+  const L=(EMP.list||[]).filter(e=>e.email); if(!L.length) return;
+  await setDoc(doc(db,"staffcfg","perms"),{map:Object.fromEntries(L.map(e=>[e.email,legacyPerms(e,EMP)])),emails:L.map(e=>e.email),v:2,by:"auto",updatedMs:Date.now()}); }catch(e){} }
 function attHtml(E,ALL,m,title,emptyMsg){ const A=ALL.filter(a=>(a.date||"").startsWith(m)).sort((a,b)=>a.ms-b.ms), tm=ms=>new Date(ms).toLocaleTimeString("ar-IQ",{hour:"2-digit",minute:"2-digit"});
   const sum=e=>{ const X=A.filter(a=>a.email===e.email); let mins=0,open=null; const days=new Set(); X.forEach(a=>{ days.add(a.date); if(a.type==="in") open=a.ms; else if(open){ mins+=Math.min(960,(a.ms-open)/60000); open=null; } }); const td=ALL.filter(a=>a.email===e.email&&a.date===today()).sort((a,b)=>a.ms-b.ms).at(-1); return {days:days.size,h:Math.round(mins/60),td}; };
   return `<div class="box"><h2>${title} (${esc(m)})</h2>${E.length?table(["الموظف","اليوم","أيام الدوام","الساعات"],E.map(e=>{ const r=sum(e); return `<tr><td data-l="الموظف"><b>${esc(e.name)}</b><br><small>${esc(e.job||"")}</small></td><td data-l="اليوم">${r.td?(r.td.type==="in"?`<span class="tag">✅ حاضر من ${tm(r.td.ms)}</span>`:`<span class="tag low">انصرف</span>`):`<span class="tag low">ما سجّل</span>`}</td><td class="n" data-l="أيام">${r.days}</td><td class="n" data-l="ساعات">${r.h}</td></tr>`; })):`<div class="empty">${emptyMsg}</div>`}</div>
@@ -1006,7 +1015,7 @@ V.mat = {
     const L=all.filter(x=>(!D||x.dept===D)&&(!Q||String(x.name||"").includes(Q))).sort((a,b)=>String(a.dept).localeCompare(String(b.dept))||String(a.name||"").localeCompare(String(b.name||""),"ar"));
     const low=L.filter(x=>(+x.minQty||0)>0&&(+x.qty||0)<=(+x.minQty||0)), soon=L.filter(x=>x.expiry&&daysTo(x.expiry)>=0&&daysTo(x.expiry)<=60), gone=L.filter(x=>x.expiry&&daysTo(x.expiry)<0);
     return `<div class="cards"><div class="card"><span>عدد المواد</span><b>${L.length}</b></div><div class="card"><span>ناقصة (تحت الحد)</span><b style="color:var(--warn)">${low.length}</b></div><div class="card"><span>تنتهي خلال شهرين</span><b style="color:var(--warn)">${soon.length}</b></div><div class="card"><span>منتهية</span><b style="color:var(--acc)">${gone.length}</b></div></div>
-    <div class="box"><h2>📦 الجرد${D?" – "+esc(DEPTS[D]||""):""}</h2>${table(["القسم","المادة","الكمية","الحد الأدنى","الصلاحية",""],L.map(x=>{ const ce=matEdit(x), cd=matDelOk(x); return `<tr><td data-l="القسم">${esc(DEPTS[x.dept]||x.dept||"")}</td><td data-l="المادة"><b>${esc(x.name||"")}</b>${x.note?`<br><small style="color:var(--mut)">${esc(x.note)}</small>`:""}</td><td class="n" data-l="الكمية">${ce?`<button class="btn sm sec" data-a="matQty" data-id="${esc(x.id)}" data-n="-1">−</button> `:""}<b>${+x.qty||0}</b>${x.unit?` <small>${esc(x.unit)}</small>`:""}${ce?` <button class="btn sm sec" data-a="matQty" data-id="${esc(x.id)}" data-n="1">+</button>`:""}</td><td class="n" data-l="الحد الأدنى">${+x.minQty||0}</td><td data-l="الصلاحية">${x.expiry?expTag(x.expiry):"—"}</td><td>${ce?`<button class="btn sm sec" data-a="matItem" data-id="${esc(x.id)}">تعديل</button>`:""}${cd?` <button class="btn sm red" data-a="matDel" data-id="${esc(x.id)}">حذف</button>`:""}</td></tr>`; }))}</div>`; } };
+    <div class="box"><h2>📦 الجرد${D?" – "+esc(DEPTS[D]||""):""}</h2>${table(["القسم","المادة","الكمية","الحد الأدنى","الصلاحية",""],L.map(x=>{ const ce=matEdit(x), cd=matDelOk(x); return `<tr><td data-l="القسم">${esc(DEPTS[x.dept]||x.dept||"")}</td><td data-l="المادة"><b>${esc(x.name||"")}</b>${x.note?`<br><small style="color:var(--mut)">${esc(x.note)}</small>`:""}</td><td class="n" data-l="الكمية">${ce?`<button class="btn sm sec" data-a="matQty" data-id="${esc(x.id)}" data-n="-1">−</button> `:""}<b>${+x.qty||0}</b>${x.unit?` <small>${esc(x.unit)}</small>`:""}${ce?` <button class="btn sm sec" data-a="matQty" data-id="${esc(x.id)}" data-n="1">+</button>`:""}</td><td class="n" data-l="الحد الأدنى">${+x.minQty||0}</td><td data-l="الصلاحية">${x.expiry?expTag(x.expiry):"—"}</td><td>${ce?`<button class="btn sm sec" data-a="matItem" data-id="${esc(x.id)}">تعديل</button>`:""}${isEmp&&CAN.has("matReq")&&x.dept===(me?.dept||"")?` <button class="btn sm" data-a="mrNew" data-id="${esc(x.id)}">📝 اطلب</button>`:""}${cd?` <button class="btn sm red" data-a="matDel" data-id="${esc(x.id)}">حذف</button>`:""}</td></tr>`; }))}</div>`; } };
 A.matItem=d=>{ const x=(S.m_mat||[]).find(y=>y.id===d.id)||{}; if(isViewer) return; if(isEmp&&(!CAN.has("mat")||(x.id&&x.dept!==(me?.dept||"")))) return toast("تكدر تعدّل بس مواد قسمك");
   const dep=isEmp?(me?.dept||""):(x.dept||""), f=(k,l,t="text",ex="")=>`<label>${l}<input id="mt_${k}" type="${t}" value="${esc(String(x[k]??""))}" ${ex}></label>`;
   openModal(`<h2>${x.id?"تعديل مادة":"مادة جديدة"}</h2><div class="form">${f("name","اسم المادة *")}${isEmp?`<label>القسم<input value="${esc(DEPTS[dep]||"")}" disabled></label>`:`<label>القسم *<select id="mt_dept">${DEPT_OPTS(dep,MAT_DEPTS)}</select></label>`}${f("unit","الوحدة (علبة، قنينة، كيس…)")}${f("qty","الكمية","number",'min="0"')}${f("minQty","الحد الأدنى (للتنبيه)","number",'min="0"')}${f("expiry","تاريخ الانتهاء (إذا فيه)","date")}${f("note","ملاحظة")}</div>
@@ -1014,8 +1023,8 @@ A.matItem=d=>{ const x=(S.m_mat||[]).find(y=>y.id===d.id)||{}; if(isViewer) retu
 A.matSave=async d=>{ if(isViewer||(isEmp&&!CAN.has("mat"))) return; const g=k=>(document.getElementById("mt_"+k)?.value||"").trim(), dept=isEmp?(me?.dept||""):g("dept");
   const data={name:g("name"),dept,unit:g("unit"),qty:Math.max(0,+g("qty")||0),minQty:Math.max(0,+g("minQty")||0),expiry:g("expiry"),note:g("note"),updBy:(user.email||"").toLowerCase(),updMs:Date.now()};
   if(!data.name) return toast("اكتب اسم المادة"); if(!data.dept) return toast("اختار القسم");
-  try{ const W=phW(); if(d.id) await W.u(doc(db,"m_mat",d.id),data); else await W.a(collection(db,"m_mat"),{...data,createdMs:Date.now()}); closeModal(); toast("انحفظ ✔"); }catch(e){ toast("ما انحفظ: "+e.code); } };
-A.matQty=d=>{ const x=(S.m_mat||[]).find(y=>y.id===d.id); if(!x||!matEdit(x)) return; const q=Math.max(0,(+x.qty||0)+(+d.n)); phW().u(doc(db,"m_mat",d.id),{qty:q,updBy:(user.email||"").toLowerCase(),updMs:Date.now()}).catch(e=>toast("ما انحفظ: "+e.code)); };
+  try{ const W=phW(); const old=d.id?(S.m_mat||[]).find(y=>y.id===d.id):null; if(d.id) await W.u(doc(db,"m_mat",d.id),data); else await W.a(collection(db,"m_mat"),{...data,createdMs:Date.now()}); closeModal(); toast("انحفظ ✔"); matAlert(old?{...data,qty:old.qty}:{...data,qty:undefined},data.qty); }catch(e){ toast("ما انحفظ: "+e.code); } };
+A.matQty=d=>{ const x=(S.m_mat||[]).find(y=>y.id===d.id); if(!x||!matEdit(x)) return; const q=Math.max(0,(+x.qty||0)+(+d.n)); phW().u(doc(db,"m_mat",d.id),{qty:q,updBy:(user.email||"").toLowerCase(),updMs:Date.now()}).then(()=>matAlert(x,q)).catch(e=>toast("ما انحفظ: "+e.code)); };
 A.matDel=async d=>{ const x=(S.m_mat||[]).find(y=>y.id===d.id); if(!x||!matDelOk(x)) return; if(!confirm("تحذف هاي المادة من الجرد؟")) return; try{ await phW().d(doc(db,"m_mat",d.id)); closeModal(); toast("انحذفت"); }catch(e){ toast("ما انحذفت: "+e.code); } };
 
 /* صفحة صلاحيات الموظفين (للمالك، ومنار تشوفها بس) */
@@ -1031,7 +1040,7 @@ V.mgrs = {
       return `<details class="box pcard" data-em="${esc(em)}" ${PDO.has(em)?"open":""}><summary><b>${esc(e.name||em)}</b> <small>${esc(DEPTS[d.dept]||"عام")}${d.job?" · "+esc(d.job):""}</small> <span class="tag">${d.perms.length} صلاحية</span>${mg?` <span class="tag">👔 مدير</span>`:""}</summary>
       <p style="font-size:13px;color:var(--mut);margin:6px 0" dir="ltr">${esc(em)}</p>
       <div class="form"><label>العمل<input data-f="job" value="${esc(d.job)}"></label><label>القسم<select data-f="dept">${DEPT_OPTS(d.dept)}</select></label><label>كاميرا غرفته (تحتاج صلاحية 📹)<select data-f="cam"><option value="">بدون</option>${cams.map(x=>`<option value="${x.n}" ${(+d.cam===x.n)?"selected":""}>CAM${String(x.n).padStart(2,"0")} ${esc(x.name||"")}</option>`).join("")}</select></label></div>
-      <div class="acts" style="justify-content:flex-start"><button class="btn sm sec" data-a="pmSet" data-em="${esc(em)}" data-p="mgr">👔 مدير قسم</button><button class="btn sm sec" data-a="pmSet" data-em="${esc(em)}" data-p="base">👤 موظف عادي</button><button class="btn sm sec" data-a="pmSet" data-em="${esc(em)}" data-p="all">✅ الكل</button><button class="btn sm red" data-a="pmSet" data-em="${esc(em)}" data-p="none">⛔ ولا شي</button></div>
+      <div class="acts" style="justify-content:flex-start"><button class="btn sm sec" data-a="pmSet" data-em="${esc(em)}" data-p="mgr">👔 مدير قسم</button><button class="btn sm sec" data-a="pmSet" data-em="${esc(em)}" data-p="doc">🩺 طبيب</button><button class="btn sm sec" data-a="pmSet" data-em="${esc(em)}" data-p="base">👤 موظف عادي</button><button class="btn sm sec" data-a="pmSet" data-em="${esc(em)}" data-p="all">✅ الكل</button><button class="btn sm red" data-a="pmSet" data-em="${esc(em)}" data-p="none">⛔ ولا شي</button></div>
       ${grp(em,d,"p","📱 بتطبيق الكادر (نفس تطبيق المرضى)")}${grp(em,d,"m","🖥️ بتطبيق الإدارة")}
       ${rec?"":`<p style="font-size:13px;color:var(--warn)">هذا الموظف بعده على الصلاحيات الافتراضية. اضغط حفظ حتى تثبت.</p>`}</details>`; }).join("")}
     <div class="acts"><button class="btn" data-a="mgrSave">💾 حفظ الصلاحيات</button></div>`; } };
@@ -1040,12 +1049,12 @@ const pdEdit=e=>{ const t=e.target; if(tab!=="mgrs"||!t.closest) return; const b
   else if(t.dataset.f){ d[t.dataset.f]=t.value; PDX=true; if(e.type==="change"&&t.dataset.f!=="job") refresh(); } };
 document.addEventListener("input",pdEdit); document.addEventListener("change",pdEdit);
 document.addEventListener("toggle",e=>{ const x=e.target; if(x&&x.dataset&&x.dataset.em) x.open?PDO.add(x.dataset.em):PDO.delete(x.dataset.em); },true);
-A.pmSet=d=>{ const x=pdOf(d.em), dep=x.dept||"other"; x.perms=d.p==="none"?[]:d.p==="all"?PERMS.filter(p=>permFits(p,dep)).map(p=>p.k):d.p==="mgr"?PK.filter(k=>BASE_SET(dep).includes(k)||MGR_SET(dep).includes(k)):BASE_SET(dep); PDX=true; PDO.add(d.em); refresh(); };
+A.pmSet=d=>{ const x=pdOf(d.em), dep=x.dept||"other"; x.perms=d.p==="none"?[]:d.p==="all"?PERMS.filter(p=>permFits(p,dep)).map(p=>p.k):d.p==="mgr"?PK.filter(k=>BASE_SET(dep).includes(k)||MGR_SET(dep).includes(k)):d.p==="doc"?PK.filter(k=>DOC_SET(dep).includes(k)):BASE_SET(dep); PDX=true; PDO.add(d.em); refresh(); };
 A.mgrSave=async()=>{ if(!realOwner) return; const L0=(EMP.list||[]).filter(e=>e.email); if(!L0.length) return;
   const L=L0.map(e=>{ const d=pdOf(e.email), P=PK.filter(k=>d.perms.includes(k)); return {...e,job:(d.job||"").trim()||e.job||"",dept:d.dept||e.dept||"other",mgr:P.some(k=>["mat","pharm","deptAtt","cam"].includes(k)),_p:P,_c:P.includes("cam")?(+d.cam||0):0}; });
   const list=L.map(({_p,_c,...e})=>e), emails=list.map(e=>e.email);
   try{ await setDoc(doc(db,"staffcfg","list"),{...EMP,list,pharmMgrs:L.filter(e=>e.dept==="pharmacy"&&e._p.includes("pharm")).map(e=>e.email),mgrs:L.filter(e=>e._p.includes("mat")).map(e=>e.email),emails,depts:Object.fromEntries(list.map(e=>[e.email,e.dept||"other"])),updatedMs:Date.now()});
-    await setDoc(doc(db,"staffcfg","perms"),{map:Object.fromEntries(L.map(e=>[e.email,e._p])),emails,by:(user.email||"").toLowerCase(),updatedMs:Date.now()});
+    await setDoc(doc(db,"staffcfg","perms"),{map:Object.fromEntries(L.map(e=>[e.email,e._p])),emails,v:2,by:(user.email||"").toLowerCase(),updatedMs:Date.now()});
     const cams=camList(), jobs=[];
     L.forEach(e=>{ const want=e._c, have=CAS[e.email];
       if(want&&(!have||+have.ch!==want)){ const cam=cams.find(c=>c.n===want)||{}; jobs.push(setDoc(doc(db,"camassign",e.email),{email:e.email,ch:want,name:cam.name||("CAM"+String(want).padStart(2,"0")),ms:Date.now(),by:(user.email||"").toLowerCase()})); }
@@ -1063,6 +1072,86 @@ V.mycam = {
 
 A.viewerCode=()=>openModal(`<h2>🔔 كود إشعارات منار</h2><p>منار تنزّل تطبيق <b>ntfy</b> المجاني، وتضغط + وتكتب هذا الكود بالضبط، وبيوصلها كل طلب جديد من المرضى:</p><div class="code" dir="ltr" style="font-size:17px;letter-spacing:1px">${esc(CFG.ntfyViewer||"…ديتجهز، افتح تطبيق المرضى مرة كمالك")}</div><div class="acts"><button class="btn" data-a="copyTopic" data-t="${esc(CFG.ntfyViewer||"")}">📋 نسخ الكود</button><button class="btn sec" data-a="close">إغلاق</button></div>`);
 A.copyTopic=d=>{ if(!d.t) return toast("ما فيه كود بعد"); navigator.clipboard?.writeText(d.t).then(()=>toast("انسخ ✔")).catch(()=>toast(d.t,6000)); };
+
+/* ---------- إشعارات ntfy من تطبيق الإدارة ---------- */
+const APPU=location.origin+location.pathname;
+const ntfyPost=(topic,title,message,prio=3,tags="package")=>{ if(!topic) return; try{ fetch("https://ntfy.sh/",{method:"POST",body:JSON.stringify({topic,title,message,priority:prio,tags:[tags],click:APPU})}).catch(()=>{}); }catch(e){} };
+const deptTopics=(dept,perm,except)=>(EMP.list||[]).filter(e=>(e.dept||"other")===dept&&e.ntfy&&e.email!==except&&permsOf(e).includes(perm)).map(e=>e.ntfy);
+const empTopic=em=>((EMP.list||[]).find(e=>e.email===em)||{}).ntfy||"";
+const empDeptOf=em=>em?((EMP.depts||{})[em]||((EMP.list||[]).find(e=>e.email===em)||{}).dept||""):"";
+/* تنبيه لمن مادة تنزل للحد الأدنى */
+function matAlert(x,q){ const mn=+x.minQty||0, old=x.qty===undefined?Infinity:(+x.qty||0); if(!mn||q>mn||old<=mn) return; const me0=(user.email||"").toLowerCase();
+  const t="📦 "+(x.name||"مادة")+" قربت تخلص", m=`قسم ${DEPTS[x.dept]||x.dept||""}: باقي ${q} ${x.unit||""} (الحد ${mn}). افتح تطبيق الإدارة ← الجرد`;
+  [...new Set([...deptTopics(x.dept,"mat",me0),...(me0!==OWNER?[CFG.ntfyStaff]:[])])].forEach(tp=>ntfyPost(tp,t,m,4)); }
+
+/* ---------- طلبات المواد: المدير يطلب، المالك يوافق، ولمن توصل تنضاف للجرد ---------- */
+const MR_ST={new:["⏳","بالانتظار","low"],ok:["✅","موافق عليه",""],no:["❌","مرفوض","low"],got:["📥","وصل",""],cancel:["🚫","ملغي","low"]};
+const mrBtns=x=>{ if(isViewer) return ""; const id=esc(x.id);
+  if(!isEmp) return !realOwner?"":x.status==="new"?`<button class="btn sm" data-a="mrSt" data-id="${id}" data-v="ok">موافقة</button> <button class="btn sm red" data-a="mrSt" data-id="${id}" data-v="no">رفض</button>`:x.status==="ok"?`<button class="btn sm sec" data-a="mrGot" data-id="${id}">📥 وصلت</button>`:"";
+  if(!CAN.has("matReq")||x.dept!==(me?.dept||"")) return ""; return x.status==="new"?`<button class="btn sm red" data-a="mrCancel" data-id="${id}">إلغاء</button>`:x.status==="ok"?`<button class="btn sm sec" data-a="mrGot" data-id="${id}">📥 وصلت</button>`:""; };
+V.mreq = {
+  ctrl:()=>`<div class="bar">${isEmp?`<span class="tag">قسمك: ${esc(DEPTS[me?.dept]||"")}</span>`:`<label>القسم<select id="mrD"><option value="">كل الأقسام</option>${DEPT_OPTS("")}</select></label>`}<label>الحالة<select id="mrS"><option value="open">المفتوحة</option><option value="all">الكل</option>${Object.entries(MR_ST).map(([k,v])=>`<option value="${k}">${v[0]} ${v[1]}</option>`).join("")}</select></label>${isEmp&&CAN.has("matReq")?`<button class="btn" data-a="mrNew">+ طلب مواد</button>`:""}</div>`,
+  body:()=>{ const D=isEmp?(me?.dept||""):($("mrD")?.value||""), F=$("mrS")?.value||"open", A0=(S.m_matreq||[]).filter(x=>!D||x.dept===D);
+    const L=A0.filter(x=>F==="open"?["new","ok"].includes(x.status):F==="all"||x.status===F).sort((a,b)=>(b.ms||0)-(a.ms||0));
+    return `<div class="cards"><div class="card"><span>تنتظر موافقة المالك</span><b style="color:var(--warn)">${A0.filter(x=>x.status==="new").length}</b></div><div class="card"><span>موافق عليها وما وصلت</span><b>${A0.filter(x=>x.status==="ok").length}</b></div></div>
+    <div class="box"><h2>📝 طلبات المواد</h2>${table(["التاريخ","القسم","المادة","الكمية","من","الحالة",""],L.map(x=>{ const st=MR_ST[x.status]||MR_ST.new; return `<tr><td class="n" data-l="التاريخ">${new Date(x.ms||0).toLocaleDateString("ar-IQ",{day:"numeric",month:"short"})}</td><td data-l="القسم">${esc(DEPTS[x.dept]||x.dept||"")}</td><td data-l="المادة"><b>${esc(x.name||"")}</b>${x.note?`<br><small style="color:var(--mut)">${esc(x.note)}</small>`:""}${x.reply?`<br><small>💬 ${esc(x.reply)}</small>`:""}</td><td class="n" data-l="الكمية">${+x.qty||0} ${esc(x.unit||"")}</td><td data-l="من">${esc(x.byName||x.by||"")}</td><td data-l="الحالة"><span class="tag ${st[2]}">${st[0]} ${st[1]}</span></td><td>${mrBtns(x)}</td></tr>`; }))}</div>`; } };
+A.mrNew=d=>{ if(!isEmp||!CAN.has("matReq")) return; const pre=(S.m_mat||[]).find(x=>x.id===d.id)||{}, names=(S.m_mat||[]).filter(x=>x.dept===me?.dept).map(x=>x.name);
+  openModal(`<h2>📝 طلب مواد من المالك</h2><div class="form"><label>المادة *<input id="mr_name" list="mrL" value="${esc(pre.name||"")}"><datalist id="mrL">${names.map(n=>`<option>${esc(n)}</option>`).join("")}</datalist></label><label>الكمية *<input id="mr_qty" type="number" min="1" value="${pre.id?Math.max(1,(+pre.minQty||0)*2-(+pre.qty||0)):""}"></label><label>الوحدة<input id="mr_unit" value="${esc(pre.unit||"")}"></label><label>ملاحظة<input id="mr_note" placeholder="مثال: نحتاجها هذا الأسبوع"></label></div><div class="acts"><button class="btn" data-a="mrSave">إرسال الطلب</button><button class="btn sec" data-a="close">إلغاء</button></div>`); };
+A.mrSave=async()=>{ if(!isEmp||!CAN.has("matReq")) return; const g=k=>(document.getElementById("mr_"+k)?.value||"").trim(), name=g("name"), qty=Math.max(0,+g("qty")||0); if(!name) return toast("اكتب اسم المادة"); if(!qty) return toast("اكتب الكمية");
+  const em=(user.email||"").toLowerCase(), it=(S.m_mat||[]).find(x=>x.dept===me.dept&&x.name===name);
+  const data={dept:me.dept||"other",name,qty,unit:g("unit")||it?.unit||"",note:g("note"),matId:it?.id||"",status:"new",by:em,byName:me.name||em,ms:Date.now()};
+  try{ await _addDoc(collection(db,"m_matreq"),data); closeModal(); toast("انرسل الطلب للمالك ✔"); ntfyPost(CFG.ntfyStaff,"📝 طلب مواد: "+name+" × "+qty,`قسم ${DEPTS[data.dept]||""} · من ${data.byName}. افتح تطبيق الإدارة ← طلبات المواد`,4,"memo"); }catch(e){ toast("ما انرسل: "+e.code); } };
+A.mrSt=d=>{ if(!realOwner) return; const x=(S.m_matreq||[]).find(y=>y.id===d.id); if(!x) return; const ok=d.v==="ok";
+  openModal(`<h2>${ok?"✅ موافقة":"❌ رفض"}: ${esc(x.name)} × ${+x.qty||0}</h2><p style="color:var(--mut)">قسم ${esc(DEPTS[x.dept]||"")} · من ${esc(x.byName||x.by||"")}</p><label style="display:block">${ok?"ملاحظة للمدير (اختياري)":"سبب الرفض (اختياري)"}<input id="mr_reply" style="width:100%"></label><div class="acts"><button class="btn ${ok?"":"red"}" data-a="mrStGo" data-id="${esc(x.id)}" data-v="${ok?"ok":"no"}">تأكيد</button><button class="btn sec" data-a="close">رجوع</button></div>`); };
+A.mrStGo=async d=>{ if(!realOwner) return; const x=(S.m_matreq||[]).find(y=>y.id===d.id); if(!x) return; const reply=($("mr_reply")?.value||"").trim();
+  try{ await updateDoc(doc(db,"m_matreq",x.id),{status:d.v,reply,decBy:(user.email||"").toLowerCase(),decMs:Date.now(),updMs:Date.now()}); closeModal(); toast("انحفظ ✔ وانبلّغ المدير");
+    ntfyPost(empTopic(x.by),d.v==="ok"?"✅ وافق المالك على طلبك":"❌ المالك رفض طلبك",`${x.name} × ${+x.qty||0}${reply?" · "+reply:""}`,4,"memo"); }catch(e){ toast("ما انحفظ: "+e.code); } };
+A.mrGot=async d=>{ const x=(S.m_matreq||[]).find(y=>y.id===d.id); if(!x||x.status!=="ok"||isViewer) return; if(isEmp&&(!CAN.has("matReq")||x.dept!==(me?.dept||""))) return;
+  const toStock=x.dept!=="pharmacy"&&(!isEmp||CAN.has("mat")); if(!confirm(`وصلت ${x.name} × ${+x.qty||0}؟${toStock?" راح تنضاف للجرد.":""}`)) return;
+  try{ const em=(user.email||"").toLowerCase(), W=phW(); await W.u(doc(db,"m_matreq",x.id),{status:"got",gotBy:em,gotMs:Date.now(),updMs:Date.now()});
+    if(toStock){ const it=(S.m_mat||[]).find(y=>(x.matId&&y.id===x.matId)||(y.dept===x.dept&&y.name===x.name));
+      if(it) await W.u(doc(db,"m_mat",it.id),{qty:(+it.qty||0)+(+x.qty||0),updBy:em,updMs:Date.now()}); else await W.a(collection(db,"m_mat"),{name:x.name,dept:x.dept,unit:x.unit||"",qty:+x.qty||0,minQty:0,expiry:"",note:"",updBy:em,updMs:Date.now(),createdMs:Date.now()}); }
+    toast(toStock?"📥 انضافت للجرد ✔":"📥 انسجّلت إنها وصلت"); }catch(e){ toast("ما تم: "+e.code); } };
+A.mrCancel=async d=>{ const x=(S.m_matreq||[]).find(y=>y.id===d.id); if(!x||x.status!=="new"||!isEmp) return; try{ await _updateDoc(doc(db,"m_matreq",x.id),{status:"cancel",updMs:Date.now()}); toast("انلغى الطلب"); }catch(e){ toast("ما تم: "+e.code); } };
+
+/* ---------- مناوبات وإجازات القسم لمديره ---------- */
+V.dshift = {
+  ctrl:()=>`<div class="bar"><label>الشهر<input type="month" id="dsM" value="${thisMonth()}"></label></div>`,
+  body:()=>{ const m=val("dsM")||thisMonth(), sh=(PH.d_m_shifts||[]).filter(x=>(x.date||"").startsWith(m)).sort((a,b)=>((a.date||"")+(a.from||"")).localeCompare((b.date||"")+(b.from||"")));
+    const lv=(PH.d_m_leaves||[]).filter(x=>(x.from||x.date||"").startsWith(m)||(x.to||"").startsWith(m)).sort(byDate), T=today();
+    return `<div class="cards"><div class="card"><span>مناوبات اليوم</span><b>${sh.filter(x=>x.date===T).length}</b></div><div class="card"><span>إجازات تنتظر</span><b style="color:var(--warn)">${lv.filter(x=>!x.status).length}</b></div></div>
+    <div class="box"><h2>🗓️ مناوبات ${esc(DEPTS[me?.dept]||"قسمك")} (${esc(m)})</h2>${table(["اليوم","الموظف","الوقت"],sh.map(x=>`<tr${x.date===T?' style="background:var(--pri2)"':""}><td class="n" data-l="اليوم">${esc(x.date)} ${x.date?new Date(x.date).toLocaleDateString("ar-IQ",{weekday:"short"}):""}</td><td data-l="الموظف"><b>${esc(x.name)}</b></td><td class="n" data-l="الوقت">${esc(x.from)} – ${esc(x.to)}</td></tr>`))}</div>
+    <div class="box"><h2>🌴 إجازات القسم</h2>${table(["الموظف","من","إلى","السبب","الحالة"],lv.map(x=>`<tr><td data-l="الموظف"><b>${esc(x.name)}</b></td><td class="n" data-l="من">${esc(x.from)}</td><td class="n" data-l="إلى">${esc(x.to)}</td><td data-l="السبب">${esc(x.reason||"")}</td><td data-l="الحالة">${x.status==="ok"?'<span class="tag">موافق</span>':x.status==="no"?'<span class="tag low">مرفوض</span>':'<span class="tag low">بالانتظار</span>'}</td></tr>`))}</div><p style="font-size:13px;color:var(--mut)">المناوبات والإجازات يحددها صاحب المجمع من «الكادر».</p>`; } };
+let bfDone=false; function backfillDept(){ if(!realOwner||bfDone) return; bfDone=true; ["m_shifts","m_leaves"].forEach(c=>(S[c]||[]).forEach(x=>{ const em=x.email||empEmail(x.name), dp=empDeptOf(em); if(!x.dept&&dp) _updateDoc(doc(db,c,x.id),{dept:dp,...(x.email?{}:{email:em})}).catch(()=>{}); })); }
+
+/* ---------- التقرير اليومي ---------- */
+const DAS={}, DAP={};
+const ydayStr=()=>{ const d=new Date(); d.setDate(d.getDate()-1); return d.toLocaleDateString("en-CA"); };
+function dailyAsync(day,force){ const c=DAS[day]; if(c&&!force&&(day!==today()||Date.now()-c.at<120000)) return Promise.resolve(c); if(DAP[day]) return DAP[day];
+  DAP[day]=(async()=>{ const t0=new Date(day+"T00:00:00").getTime(), t1=t0+864e5;
+    const rng=async(c,f)=>{ try{ return (await getDocs(query(collection(db,c),where(f,">=",t0),where(f,"<",t1)))).docs.map(x=>x.data()); }catch(e){ return null; } };
+    const [req,asks]=await Promise.all([rng("requests","createdMs"),rng("o_asks","ms")]);
+    let att=null; try{ att=(await getDocs(query(collection(db,"attendance"),where("date","==",day)))).docs.map(x=>x.data()); }catch(e){}
+    let mats=null, mr=null; if(!isOwner){ mats=await getDocs(collection(db,"m_mat")).then(q=>q.docs.map(x=>x.data())).catch(()=>[]); mr=await getDocs(collection(db,"m_matreq")).then(q=>q.docs.map(x=>x.data())).catch(()=>[]); }
+    const r={at:Date.now(),req,asks,att,mats,mr}; DAS[day]=r; delete DAP[day]; return r; })();
+  return DAP[day]; }
+function dailyStats(day){ const c=DAS[day]||{}, mats=isOwner?(S.m_mat||[]):(c.mats||[]), mr=isOwner?(S.m_matreq||[]):(c.mr||[]);
+  return {day,visits:S.visits.filter(v=>v.date===day).length,newPat:S.patients.filter(p=>p.createdDate===day).length,req:c.req?c.req.length:null,reqDone:c.req?c.req.filter(x=>x.status==="done").length:null,asks:c.asks?c.asks.length:null,
+    att:c.att?new Set(c.att.filter(a=>a.type==="in").map(a=>a.email)).size:null,staff:(EMP.list||[]).length,low:mats.filter(x=>(+x.minQty||0)>0&&(+x.qty||0)<=(+x.minQty||0)).length,exp:mats.filter(x=>x.expiry&&daysTo(x.expiry)<=30).length,mreq:mr.filter(x=>x.status==="new").length}; }
+const dailyText=r=>[`🧑‍⚕️ زيارات بالمجمع: ${r.visits}`,`🆕 مرضى جدد: ${r.newPat}`,r.req!==null?`🏠 طلبات من تطبيق المرضى: ${r.req} (خلصت ${r.reqDone})`:"",r.asks!==null?`🛍️ طلبات صيدلية ومتجر: ${r.asks}`:"",r.att!==null?`🕘 الحضور: ${r.att} من ${r.staff} موظف`:"",`📦 الجرد: ${r.low} ناقصة · ${r.exp} تنتهي خلال شهر`,r.mreq?`📝 طلبات مواد تنتظر موافقتك: ${r.mreq}`:""].filter(Boolean).join("\n");
+function dailyBox(d){ const c=DAS[d]; if(!c||(d===today()&&Date.now()-c.at>120000)) dailyAsync(d).then(()=>{ if(tab==="home") refresh(); });
+  return `<div class="box"><h2>📊 ملخص ${esc(d)}</h2><p style="margin:0;white-space:pre-line">${esc(dailyText(dailyStats(d)))}</p>${c?"":`<small style="color:var(--mut)">ديحسب الطلبات والحضور…</small>`}</div>`; }
+async function dailyJob(){ if(isEmp||!user) return; const em=(user.email||"").toLowerCase(); if(!(realOwner||em===SECRETARY)||new Date().getHours()<6) return;
+  const day=ydayStr(), key="ahDaily"+day; try{ if(localStorage.getItem(key)) return; }catch(e){}
+  try{ const ref=doc(db,"m_daily",day); const won=await runTransaction(db,async tx=>{ const x=await tx.get(ref); if(x.exists()) return false; tx.set(ref,{day,ms:Date.now(),by:em}); return true; });
+    try{ localStorage.setItem(key,"1"); }catch(e){} if(!won) return;
+    await dailyAsync(day,true); const r=dailyStats(day), txt=dailyText(r)+"\n\nالمبالغ بتطبيق الإدارة ← الرئيسية (اختار تاريخ "+day+")";
+    [CFG.ntfyStaff,CFG.ntfyViewer].forEach(tp=>ntfyPost(tp,"📊 تقرير يوم "+day,txt,3,"bar_chart"));
+    const mats=isOwner?(S.m_mat||[]):((DAS[day]||{}).mats||[]);
+    MAT_DEPTS.forEach(([k,n])=>{ const L=mats.filter(x=>x.dept===k), lo=L.filter(x=>(+x.minQty||0)>0&&(+x.qty||0)<=(+x.minQty||0)), ex=L.filter(x=>x.expiry&&daysTo(x.expiry)<=30); if(!lo.length&&!ex.length) return;
+      const m=[lo.length?`ناقصة: ${lo.slice(0,6).map(x=>x.name).join("، ")}`:"",ex.length?`تنتهي خلال شهر أو منتهية: ${ex.slice(0,6).map(x=>x.name).join("، ")}`:""].filter(Boolean).join("\n");
+      deptTopics(k,"mat").forEach(tp=>ntfyPost(tp,"📦 جرد "+n,m,3)); });
+  }catch(e){} }
 
 /* ---------- pharmacy: stock, expiry, details, staff attendance ---------- */
 const PH_FORMS=["حبوب","كبسول","شراب","حقن","مرهم / كريم","قطرة","بخاخ","مستلزمات","أخرى"];
@@ -1120,8 +1209,8 @@ A.saveTarget=()=>setDoc(doc(db,"m_settings","main"),{target:num("tgA")},{merge:t
 A.saveShare=()=>{ const sh={}; document.querySelectorAll("[data-share]").forEach(i=>{ const v=+String(i.value).replace(/\D/g,""); if(v>0&&v<=100) sh[i.dataset.share]=v; }); setDoc(doc(db,"m_settings","main"),{share:sh},{merge:true}).then(()=>{ audit("تعديل",{path:"m_settings/main"},{share:JSON.stringify(sh)}); toast("انحفظت النسب"); }).catch(e=>toast(e.code)); };
 let EMPU=null; const loadEmpU=()=>getDocs(query(collection(db,"users"),where("empProfile","==",true))).then(q=>{ EMPU={}; q.docs.forEach(d=>{ const x=d.data(); if(x.email) EMPU[x.email]=x; }); refresh(); }).catch(()=>{ EMPU={}; });
 const empEmail = n => ((EMP.list||[]).find(e=>e.name===n)||{}).email||"";
-A.addShift=()=>{ if(!val("shN")) return toast("اكتب اسم الموظف"); mAdd("m_shifts",{name:val("shN"),email:empEmail(val("shN")),date:val("shD"),from:val("shF"),to:val("shT"),section:val("shS")}); };
-A.addLeave=()=>{ if(!val("lvN")) return toast("اكتب اسم الموظف"); mAdd("m_leaves",{name:val("lvN"),email:empEmail(val("lvN")),from:val("lvF"),to:val("lvT"),date:val("lvF"),reason:val("lvR"),status:""}); };
+A.addShift=()=>{ if(!val("shN")) return toast("اكتب اسم الموظف"); mAdd("m_shifts",{name:val("shN"),email:empEmail(val("shN")),dept:empDeptOf(empEmail(val("shN"))),date:val("shD"),from:val("shF"),to:val("shT"),section:val("shS")}); };
+A.addLeave=()=>{ if(!val("lvN")) return toast("اكتب اسم الموظف"); mAdd("m_leaves",{name:val("lvN"),email:empEmail(val("lvN")),dept:empDeptOf(empEmail(val("lvN"))),from:val("lvF"),to:val("lvT"),date:val("lvF"),reason:val("lvR"),status:""}); };
 A.leaveSt=d=>updateDoc(doc(db,"m_leaves",d.id),{status:d.v}).catch(e=>toast(e.code));
 A.addAdv=()=>{ if(!val("avN")||!num("avA")) return toast("اكتب الاسم والمبلغ"); mAdd("m_advances",{name:val("avN"),email:empEmail(val("avN")),amount:num("avA"),date:val("avD"),note:val("avR"),repaid:false}); };
 A.advPaid=d=>updateDoc(doc(db,"m_advances",d.id),{repaid:true}).catch(e=>toast(e.code));
