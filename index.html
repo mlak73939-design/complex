@@ -48,7 +48,7 @@ tr.click{cursor:pointer}tr.click:hover{background:var(--pri2)}
 .empty{color:var(--mut);text-align:center;padding:24px}
 .tag{display:inline-block;padding:2px 8px;border-radius:20px;font-size:12px;background:var(--pri2);color:var(--pri)}
 .btn.wa{background:#25d366;color:#fff;border-color:#25d366;text-decoration:none}
-body.ro [data-a]:not([data-a=close]):not([data-a=goStock]):not([data-a=showPatient]):not([data-a=print]):not([data-a=csv]):not([data-a=backup]):not([data-a=suggest]):not([data-a=sendSuggest]):not([data-a=dailyWa]){display:none!important}
+body.ro [data-a]:not([data-a=close]):not([data-a=pmGo]):not([data-a=appRefresh]):not([data-a=logoutA]):not([data-a=devContact]):not([data-a=phCsv]):not([data-a=goStock]):not([data-a=showPatient]):not([data-a=print]):not([data-a=csv]):not([data-a=backup]):not([data-a=suggest]):not([data-a=sendSuggest]):not([data-a=dailyWa]){display:none!important}
 body.ro #appv::before{content:"👁️ وضع المشاهدة فقط – ما تكدر تعدّل أي شي";display:block;text-align:center;background:#fff6e0;color:#7a5a17;font-weight:700;padding:6px;font-size:14px}
 .tag.low{background:#fdf1dc;color:var(--warn)}
 #login{min-height:100vh;display:grid;place-items:center;padding:16px;background:linear-gradient(160deg,#1e5a8c,#123a5c)}
@@ -71,7 +71,10 @@ body.ro #appv::before{content:"👁️ وضع المشاهدة فقط – ما �
 @media print{header,nav,.bar,.btn,.credit{display:none!important}body{background:#fff}.box,.card{border-color:#999}}
 
 /* ---------- intro ---------- */
-#hlogo{width:38px;height:38px;border-radius:50%;background:#fff;object-fit:cover;flex:none}
+#hlogo{width:42px;height:42px;border-radius:50%;background:#fff;object-fit:cover;flex:none;cursor:pointer;border:2px solid var(--gold,#c9a24e);box-shadow:0 0 0 3px rgba(255,255,255,.18)}
+.pml{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:10px 0}.pmi{display:flex;align-items:center;gap:12px;background:var(--card);border:0;border-bottom:1px solid var(--line);padding:12px 14px;font:inherit;font-weight:700;text-align:start;cursor:pointer;color:inherit;text-decoration:none}.pmi:last-child{border-bottom:0}.pmi span{font-size:20px;width:26px;text-align:center}.pmi:hover{background:var(--pri2)}
+.pmh{display:flex;align-items:center;gap:12px}.pmh img{width:58px;height:58px;border-radius:50%;object-fit:cover;border:3px solid var(--gold,#c9a24e);background:#fff}.pmh small{display:block;color:var(--mut)}
+tr.exp td{background:#fbeaea}tr.soon td{background:#fdf6e6}
 #intro{position:fixed;inset:0;z-index:60;display:grid;place-items:center;overflow:hidden;color:#fff;
   background:radial-gradient(ellipse at 50% 38%,#1b3a5c 0%,#0b1b2c 55%,#04090f 100%);font-family:"Cairo",Tahoma,sans-serif;transition:opacity .9s}
 #intro.out{opacity:0;pointer-events:none}
@@ -213,11 +216,11 @@ body.ro #appv::before{content:"👁️ وضع المشاهدة فقط – ما �
     <h1>مجمع آرتو حكمت الطبي</h1>
     <small id="who"></small>
     <span id="net" class="tag" style="background:rgba(255,255,255,.2);color:#fff"></span>
-    <button class="hbtn" id="logout">خروج</button>
+    <button class="hbtn" id="logout" style="display:none">خروج</button>
   </header>
   <nav id="nav"></nav>
   <main><div id="ctrl"></div><div id="body"></div></main>
-  <div class="credit">صانع التطبيق: الدكتور محمد جاسم الشيخلي · 07880001013 · mlak73939@gmail.com<br>الإصدار 3.5</div>
+  <div class="credit">صانع التطبيق: الدكتور محمد جاسم الشيخلي · 07880001013 · mlak73939@gmail.com<br>الإصدار 3.6</div>
 </div>
 
 <div id="intro" class="hide" aria-label="مقدمة التطبيق">
@@ -265,7 +268,7 @@ let db;
 try { db = initializeFirestore(app,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})}); }
 catch(e){ db = initializeFirestore(app,{}); }
 
-const S = {m_emp:[],patients:[],visits:[],payments:[],expenses:[],stock:[],stockMoves:[],m_shifts:[],m_leaves:[],m_advances:[],m_orders:[],m_fixed:[],m_settings:[],m_audit:[]};
+const S = {m_pharm_stock:[],m_pharm_info:[],m_emp:[],patients:[],visits:[],payments:[],expenses:[],stock:[],stockMoves:[],m_shifts:[],m_leaves:[],m_advances:[],m_orders:[],m_fixed:[],m_settings:[],m_audit:[]};
 const COL_AR={patients:"المرضى",visits:"الزيارات",payments:"الدفعات",expenses:"المصاريف",stock:"المخزن",stockMoves:"حركات المخزن",m_shifts:"المناوبات",m_leaves:"الإجازات",m_advances:"السلف",m_orders:"طلبيات الموردين",m_fixed:"المصاريف الثابتة",m_settings:"الإعدادات"};
 const pathOf = r => (r?.path||r?.id||String(r||"")); const colOf = r => { const x=r?.path?String(r.path).split("/"):[r?.id]; return x[0]; };
 function audit(action,ref,data){ try{ const c=colOf(ref); if(!user||c==="m_audit"||c==="sessions") return; const sum=data?Object.entries(data).filter(([k,v])=>typeof v!=="object"&&!/At$/.test(k)).slice(0,6).map(([k,v])=>k+": "+String(v).slice(0,40)).join(" · "):"";
@@ -273,7 +276,7 @@ function audit(action,ref,data){ try{ const c=colOf(ref); if(!user||c==="m_audit
 const addDoc=(c,d)=>_addDoc(c,d).then(r=>{ audit("إضافة",r,d); return r; });
 const updateDoc=(r,d)=>_updateDoc(r,d).then(x=>{ audit("تعديل",r,d); return x; });
 const deleteDoc=r=>_deleteDoc(r).then(x=>{ audit("حذف",r,null); return x; });
-let unsubs=[], isOwner=false, isViewer=false, realOwner=false, isEmp=false, me=null, EMP={list:[]}, MY={att:[],shifts:[],leaves:[],adv:[],sal:[],prof:null}, sessions=[], tab="home", user=null;
+let isPharmMgr=false, PH={att:[]}; let unsubs=[], isOwner=false, isViewer=false, realOwner=false, isEmp=false, me=null, EMP={list:[]}, MY={att:[],shifts:[],leaves:[],adv:[],sal:[],prof:null}, sessions=[], tab="home", user=null;
 
 /* ---------- helpers ---------- */
 const $ = id => document.getElementById(id);
@@ -340,11 +343,11 @@ onAuthStateChanged(auth,async u=>{
   unsubs.forEach(f=>f()); unsubs=[];
   user=u; tabHist=[];
   if(!u){ $("login").classList.remove("hide"); $("appv").classList.add("hide"); return; }
-  const em=(u.email||"").toLowerCase(); realOwner = em===OWNER; isViewer = em===VIEWER; isOwner = realOwner||isViewer; isEmp=false; me=null;
+  const em=(u.email||"").toLowerCase(); realOwner = em===OWNER; isViewer = em===VIEWER; isOwner = realOwner||isViewer; isEmp=false; me=null; isPharmMgr=false; PH={att:[]};
   try{ const d=await getDoc(doc(db,"staffcfg","list")); EMP=d.exists()?d.data():{list:[]}; }catch(e){ EMP={list:[]}; }
   if(!isOwner && em!==SECRETARY){ me=(EMP.list||[]).find(x=>x.email===em);
     if(!me){ await signOut(auth); $("lerr").textContent=`هذا الحساب (${em}) مو مضاف كموظف. خلّي صاحب المجمع يضيفه من تطبيق المرضى ← المزيد ← الموظفين، ويفتح التطبيق مرة، وبعدها جرّب.`; return; }
-    isEmp=true; return startEmployee(u,em); }
+    isEmp=true; isPharmMgr=(EMP.pharmMgrs||[]).includes(em); return startEmployee(u,em); }
   document.body.classList.toggle("ro",isViewer);
   $("login").classList.add("hide"); $("appv").classList.remove("hide");
   $("who").textContent = (realOwner?"المالك":isViewer?"منار · مشاهدة فقط":"السكرتارية")+" · "+u.email; updNet();
@@ -352,6 +355,7 @@ onAuthStateChanged(auth,async u=>{
   if(realOwner) unsubs.push(onSnapshot(collection(db,"sessions"),snap=>{ sessions=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.lastMs||0)-(a.lastMs||0)); if(tab==="devices") refresh(); },()=>{}));
   const cols = isOwner ? Object.keys(S).filter(c=>c!=="m_audit"||realOwner||isViewer) : ["patients","visits","payments","m_shifts","m_leaves"];
   cols.forEach(c=>unsubs.push(onSnapshot(collection(db,c),snap=>{ S[c]=snap.docs.map(d=>({id:d.id,...d.data()})); refresh(); },err=>toast("خطأ بالقراءة: "+err.code))));
+  if(isOwner) unsubs.push(onSnapshot(query(collection(db,"attendance"),where("dept","==","pharmacy")),snap=>{ PH.att=snap.docs.map(d=>({id:d.id,...d.data()})); if(tab==="pharm") refresh(); },()=>{}));
   go("home",true);
   $("hlogo").src = isOwner ? "icon-192.png" : "logo-secretary.png";
   playIntro(isOwner,(u.email||"").toLowerCase());
@@ -369,7 +373,9 @@ function startEmployee(u,em){
   sub("attendance","att",query(collection(db,"attendance"),where("uid","==",u.uid))); sub("m_shifts","shifts"); sub("m_leaves","leaves"); sub("m_advances","adv"); sub("salaries","sal");
   unsubs.push(onSnapshot(doc(db,"m_emp",em),d=>{ MY.prof={...(MY.prof||{}),...(d.exists()?d.data():{})}; refresh(); },()=>{}));
   unsubs.push(onSnapshot(doc(db,"users",u.uid),d=>{ if(d.exists()){ const x=d.data(); MY.prof={...(MY.prof||{}),photo:(MY.prof||{}).photo||x.photo,phone:(MY.prof||{}).phone||x.phone,dob:x.dob}; refresh(); } },()=>{}));
-  $("hlogo").src="logo-secretary.png"; go("me",true); }
+  if(isPharmMgr){ ["m_pharm_stock","m_pharm_info"].forEach(c=>unsubs.push(onSnapshot(collection(db,c),snap=>{ S[c]=snap.docs.map(d=>({id:d.id,...d.data()})); refresh(); },err=>toast("الصيدلية: "+err.code))));
+    unsubs.push(onSnapshot(query(collection(db,"attendance"),where("dept","==","pharmacy")),snap=>{ PH.att=snap.docs.map(d=>({id:d.id,...d.data()})); if(tab==="pharm") refresh(); },()=>{})); }
+  $("hlogo").src=MY.prof?.photo||"logo-secretary.png"; go(isPharmMgr?"pharm":"me",true); }
 function regMe(){ V.me = {
   ctrl:()=>`<div class="bar"><label>الشهر<input type="month" id="meM" value="${thisMonth()}"></label></div>`,
   body:()=>{ if(!me) return ""; const m=val("meM")||thisMonth(), P=MY.prof||{}, A=[...MY.att].sort((a,b)=>a.ms-b.ms), Am=A.filter(a=>(a.date||"").startsWith(m));
@@ -518,10 +524,10 @@ function playIntro(owner,email){
   $("iskip").onclick=end;
 }
 /* ---------- navigation ---------- */
-const TABS = [["home","الرئيسية"],["patients","المرضى"],["visits","الزيارات"],["debts","الديون"],["expenses","المصاريف",1],["stock","المخزن",1],["reports","التقارير",1],["staffm","الكادر",1],["audit","سجل التعديلات",2],["devices","الأجهزة",2],["help","دليل الاستخدام"]];
+const TABS = [["home","الرئيسية"],["patients","المرضى"],["visits","الزيارات"],["debts","الديون"],["expenses","المصاريف",1],["stock","المخزن",1],["reports","التقارير",1],["staffm","الكادر",1],["pharm","الصيدلية",1],["audit","سجل التعديلات",2,"m"],["devices","الأجهزة",2,"m"],["help","دليل الاستخدام",0,"m"]];
 let tabHist=[];
 window.addEventListener("popstate",()=>{ if(!$("modal").classList.contains("hide")){ closeModal(); try{ history.pushState({},""); }catch(e){} return; } const t=tabHist.pop(); if(t) go(t,true); });
-function go(t,noPush){ if(isEmp&&t!=="me") t="me"; if(!noPush&&tab&&tab!==t&&user){ tabHist.push(tab); try{ history.pushState({},""); }catch(e){} } tab=t; $("nav").innerHTML=(tabHist.length?`<button data-back="1" style="font-weight:800">→ رجوع</button>`:"")+(isEmp?[["me","صفحتي"]]:TABS.filter(x=>!x[2]||(x[2]===1&&isOwner)||(x[2]===2&&realOwner))).map(([k,n])=>`<button data-t="${k}" class="${k===t?"on":""}">${n}</button>`).join(""); $("ctrl").innerHTML=V[t].ctrl(); refresh(); }
+function go(t,noPush){ if(isEmp&&!["me","help",...(isPharmMgr?["pharm"]:[])].includes(t)) t="me"; if(!noPush&&tab&&tab!==t&&user){ tabHist.push(tab); try{ history.pushState({},""); }catch(e){} } tab=t; $("nav").innerHTML=(tabHist.length?`<button data-back="1" style="font-weight:800">→ رجوع</button>`:"")+(isEmp?[...(isPharmMgr?[["pharm","💊 الصيدلية"]]:[]),["me","صفحتي"]]:TABS.filter(x=>!x[3]&&(!x[2]||(x[2]===1&&isOwner)||(x[2]===2&&realOwner)))).map(([k,n])=>`<button data-t="${k}" class="${k===t?"on":""}">${n}</button>`).join(""); $("ctrl").innerHTML=V[t].ctrl(); refresh(); }
 $("nav").addEventListener("click",e=>{ if(e.target.closest("button[data-back]")){ history.back(); return; } const b=e.target.closest("button[data-t]"); if(b) go(b.dataset.t); });
 function refresh(){ if(user && V[tab]) $("body").innerHTML=V[tab].body(); }
 $("ctrl").addEventListener("input",refresh);
@@ -840,7 +846,62 @@ const A = {
   delItem:d=>{ if(confirm("تحذف هاي المادة من المخزن؟")) deleteDoc(doc(db,"stock",d.id)).then(()=>toast("انحذفت")).catch(e=>toast("صار خطأ: "+e.code)); },
   backup, csv, print:()=>window.print()
 };
-const RO_OK=["close","goStock","showPatient","print","csv","backup","dailyWa","suggest","sendSuggest"];
+const RO_OK=["close","goStock","showPatient","print","csv","backup","dailyWa","suggest","sendSuggest","pmGo","appRefresh","logoutA","devContact","phCsv"];
+/* ---------- profile menu (tap the logo) ---------- */
+const DEV={name:"الدكتور محمد جاسم الشيخلي",phone:"07880001013",email:"mlak73939@gmail.com"};
+$("hlogo").addEventListener("click",()=>{ if(!user) return; const it=(ic,t,a,x="")=>`<button type="button" class="pmi" data-a="${a}" ${x}><span>${ic}</span>${t}</button>`;
+  const role=isEmp?(me?.job||"موظف"):realOwner?"المالك":isViewer?"منار · مشاهدة فقط":"السكرتارية";
+  openModal(`<div class="pmh"><img src="${esc($("hlogo").src)}" alt=""><div><b>${esc(isEmp?me?.name:user.email)}</b><small>${esc(role)}</small></div></div>
+  <div class="pml">${isEmp?it("👤","صفحتي (الحضور، الإجازات، الراتب)","pmGo",'data-t="me"'):""}${isPharmMgr||isOwner?it("💊","الصيدلية: الجرد والانتهاء والحضور","pmGo",'data-t="pharm"'):""}
+  ${isOwner?it("👥","الكادر وملفاتهم","pmGo",'data-t="staffm"'):""}${realOwner||isViewer?it("🧾","سجل التعديلات","pmGo",'data-t="audit"'):""}${realOwner?it("📱","الأجهزة المسجّلة","pmGo",'data-t="devices"'):""}
+  ${it("📘","دليل الاستخدام","pmGo",'data-t="help"')}${it("💡","اقترح ميزة للتطبيق","suggest")}${it("👨‍💻","التواصل مع المطوّر","devContact")}${it("🔄","تحديث التطبيق لآخر إصدار","appRefresh")}${it("🚪","تسجيل الخروج","logoutA")}</div>
+  <p style="text-align:center;font-size:12px;color:var(--mut)">${$("who").textContent} · ${document.querySelector(".credit")?.textContent.match(/الإصدار [\d.]+/)?.[0]||""}</p><div class="acts"><button class="btn sec" data-a="close">إغلاق</button></div>`); });
+A.pmGo=d=>{ closeModal(); go(d.t); };
+A.appRefresh=()=>{ closeModal(); if(window.refreshApp) window.refreshApp(); else location.reload(); };
+A.logoutA=()=>{ closeModal(); signOut(auth); };
+A.devContact=()=>openModal(`<h2>👨‍💻 التواصل مع المطوّر</h2><div class="pmh"><img src="icon-192.png" alt=""><div><b>${DEV.name}</b><small>صانع التطبيق</small></div></div>
+  <div class="pml"><a class="pmi" href="tel:${DEV.phone}"><span>📞</span>اتصال ${DEV.phone}</a><a class="pmi" href="https://wa.me/964${DEV.phone.slice(1)}?text=${encodeURIComponent("مرحبًا دكتور، بخصوص تطبيق إدارة مجمع آرتو حكمت:")}" target="_blank" rel="noopener"><span>💬</span>واتساب</a><a class="pmi" href="mailto:${DEV.email}"><span>✉️</span>${DEV.email}</a></div><div class="acts"><button class="btn sec" data-a="close">رجوع</button></div>`);
+
+/* ---------- pharmacy: stock, expiry, details, staff attendance ---------- */
+const PH_FORMS=["حبوب","كبسول","شراب","حقن","مرهم / كريم","قطرة","بخاخ","مستلزمات","أخرى"];
+const phW = () => isEmp?{a:_addDoc,u:_updateDoc,d:_deleteDoc}:{a:addDoc,u:updateDoc,d:deleteDoc};
+const daysTo = d => d?Math.ceil((new Date(d).getTime()-new Date(today()).getTime())/864e5):9999;
+const expTag = d => { const n=daysTo(d); return !d?"":n<0?`<span class="tag" style="background:#fbeaea;color:var(--acc)">منتهي من ${-n} يوم</span>`:n<=30?`<span class="tag low">باقي ${n} يوم</span>`:n<=90?`<span class="tag low">باقي ${Math.round(n/30)} شهر</span>`:`<span class="tag">${esc(d)}</span>`; };
+const phInfo = () => S.m_pharm_info.find(x=>x.id==="main")||{};
+V.pharm = {
+  ctrl:()=>`<div class="bar"><label>القسم<select id="phSec"><option value="stock">📦 الجرد (المواد)</option><option value="exp">⏳ تواريخ الانتهاء</option><option value="att">🕒 حضور موظفي الصيدلية</option><option value="info">🏥 تفاصيل الصيدلية</option></select></label>
+    <label>بحث<input id="phQ" placeholder="اسم المادة أو الباجة"></label><label>الشهر (للحضور)<input type="month" id="phM" value="${thisMonth()}"></label>
+    ${isViewer?"":`<button class="btn" data-a="phItem">+ مادة جديدة</button>`}<button class="btn sec" data-a="phCsv">⬇️ تصدير الجرد</button></div>`,
+  body:()=>{ const sec=val("phSec")||"stock", q=(val("phQ")||"").trim().toLowerCase(), L=S.m_pharm_stock.filter(x=>!q||[x.name,x.batch,x.supplier,x.form].join(" ").toLowerCase().includes(q));
+    const exp=S.m_pharm_stock.filter(x=>x.expiry&&daysTo(x.expiry)<0), soon=S.m_pharm_stock.filter(x=>x.expiry&&daysTo(x.expiry)>=0&&daysTo(x.expiry)<=90), low=S.m_pharm_stock.filter(x=>(+x.qty||0)<=(+x.minQty||0));
+    const value=S.m_pharm_stock.reduce((t,x)=>t+(+x.qty||0)*(+x.buy||0),0);
+    const head=`<div class="cards"><div class="card"><span>عدد المواد</span><b>${S.m_pharm_stock.length}</b></div><div class="card"><span>منتهية الصلاحية</span><b style="color:var(--acc)">${exp.length}</b></div><div class="card"><span>تنتهي خلال 3 أشهر</span><b style="color:var(--warn)">${soon.length}</b></div><div class="card"><span>ناقصة (تحت الحد)</span><b style="color:var(--warn)">${low.length}</b></div>${isOwner||isPharmMgr?`<div class="card"><span>قيمة المخزون (شراء)</span><b>${money(value)}</b></div>`:""}</div>`;
+    if(sec==="info"){ const I=phInfo(), f=(k,l,t="text")=>`<label>${l}<input id="pi_${k}" type="${t}" value="${esc(I[k]||"")}" ${isViewer?"disabled":""}></label>`;
+      return head+`<div class="box"><h2>🏥 تفاصيل الصيدلية</h2><div class="form">${f("name","اسم الصيدلية")}${f("pharmacist","الصيدلاني المسؤول")}${f("license","رقم الإجازة")}${f("licenseExp","تاريخ انتهاء الإجازة","date")}${f("phone","هاتف الصيدلية","tel")}${f("hours","أوقات الدوام")}${f("suppliers","المذاخر / الموردين")}${f("notes","ملاحظات")}</div>
+        ${I.licenseExp&&daysTo(I.licenseExp)<=60?`<p style="color:var(--acc);font-weight:700">⚠️ إجازة الصيدلية ${daysTo(I.licenseExp)<0?"منتهية":"تنتهي خلال "+daysTo(I.licenseExp)+" يوم"}</p>`:""}
+        ${isViewer?"":`<div class="acts"><button class="btn" data-a="phInfoSave">حفظ</button></div>`}${I.updBy?`<p style="font-size:12px;color:var(--mut)">آخر تعديل: ${esc(I.updBy)}</p>`:""}</div>`; }
+    if(sec==="att"){ const m=val("phM")||thisMonth(), E=(EMP.list||[]).filter(e=>e.dept==="pharmacy"), A=PH.att.filter(a=>(a.date||"").startsWith(m)).sort((a,b)=>a.ms-b.ms);
+      const sum=e=>{ const X=A.filter(a=>a.email===e.email); let mins=0,open=null; const days=new Set(); X.forEach(a=>{ days.add(a.date); if(a.type==="in") open=a.ms; else if(open){ mins+=Math.min(960,(a.ms-open)/60000); open=null; } }); const td=PH.att.filter(a=>a.email===e.email&&a.date===today()).sort((a,b)=>a.ms-b.ms).at(-1); return {days:days.size,h:Math.round(mins/60),td}; };
+      return head+`<div class="box"><h2>🕒 حضور موظفي الصيدلية (${esc(m)})</h2>${E.length?table(["الموظف","اليوم","أيام الدوام","الساعات"],E.map(e=>{ const r=sum(e); return `<tr><td data-l="الموظف"><b>${esc(e.name)}</b><br><small>${esc(e.job||"")}</small></td><td data-l="اليوم">${r.td?(r.td.type==="in"?`<span class="tag">✅ حاضر من ${new Date(r.td.ms).toLocaleTimeString("ar-IQ",{hour:"2-digit",minute:"2-digit"})}</span>`:`<span class="tag low">انصرف</span>`):`<span class="tag low">ما سجّل</span>`}</td><td class="n" data-l="أيام">${r.days}</td><td class="n" data-l="ساعات">${r.h}</td></tr>`; })):`<div class="empty">ماكو موظفين بقسم الصيدلية. صاحب المجمع يضيفهم من تطبيق المرضى ← الموظفين ← القسم: الصيدلية.</div>`}</div>
+        <div class="box"><h2>السجل</h2>${table(["اليوم","الموظف","النوع","الوقت"],A.slice().reverse().slice(0,120).map(a=>`<tr><td class="n" data-l="اليوم">${esc(a.date)}</td><td data-l="الموظف">${esc(a.name||a.email)}</td><td data-l="النوع">${a.type==="in"?"حضور":"انصراف"}${a.auto?" (تلقائي)":""}</td><td class="n" data-l="الوقت">${new Date(a.ms).toLocaleTimeString("ar-IQ",{hour:"2-digit",minute:"2-digit"})}</td></tr>`))}</div>`; }
+    const rows = (sec==="exp"?L.filter(x=>x.expiry).sort((a,b)=>a.expiry.localeCompare(b.expiry)):L.slice().sort((a,b)=>String(a.name).localeCompare(String(b.name),"ar")));
+    return head+`<div class="box"><h2>${sec==="exp"?"⏳ المواد حسب تاريخ الانتهاء":"📦 جرد الصيدلية"}</h2>${table(["المادة","الكمية","الانتهاء","السعر",""],rows.map(x=>{ const n=daysTo(x.expiry);
+      return `<tr class="${x.expiry&&n<0?"exp":x.expiry&&n<=90?"soon":""}"><td data-l="المادة"><b>${esc(x.name)}</b><br><small>${esc([x.form,x.strength,x.batch?"باجة "+x.batch:"",x.place].filter(Boolean).join(" · "))}</small></td>
+        <td class="n" data-l="الكمية">${isViewer?"":`<button class="btn sm sec" data-a="phQty" data-id="${x.id}" data-n="-1">−</button> `}<b>${+x.qty||0}</b>${isViewer?"":` <button class="btn sm sec" data-a="phQty" data-id="${x.id}" data-n="1">+</button>`}${(+x.qty||0)<=(+x.minQty||0)?' <span class="tag low">ناقص</span>':""}</td>
+        <td data-l="الانتهاء">${expTag(x.expiry)}</td><td class="n" data-l="السعر">${x.sell?money(x.sell):"—"}</td>
+        <td>${isViewer?"":`<button class="btn sm sec" data-a="phItem" data-id="${x.id}">تعديل</button>`}</td></tr>`; }))}</div>`; }
+};
+A.phItem=d=>{ const x=S.m_pharm_stock.find(y=>y.id===d.id)||{}, f=(k,l,t="text",ex="")=>`<label>${l}<input id="pf_${k}" type="${t}" value="${esc(x[k]??"")}" ${ex}></label>`;
+  openModal(`<h2>${x.id?"تعديل مادة":"مادة جديدة"}</h2><div class="form">${f("name","اسم المادة *")}<label>الشكل<select id="pf_form">${PH_FORMS.map(o=>`<option ${x.form===o?"selected":""}>${o}</option>`).join("")}</select></label>${f("strength","التركيز (مثال 500 ملغ)")}${f("batch","رقم الباجة")}${f("qty","الكمية","number",'min="0"')}${f("minQty","الحد الأدنى (للتنبيه)","number",'min="0"')}${f("expiry","تاريخ الانتهاء","date")}${f("buy","سعر الشراء","number")}${f("sell","سعر البيع","number")}${f("supplier","المذخر / المورد")}${f("place","مكانها (الرف)")}</div>
+  <div class="acts"><button class="btn" data-a="phSave" data-id="${x.id||""}">حفظ</button>${x.id?`<button class="btn red" data-a="phDel" data-id="${x.id}">حذف</button>`:""}<button class="btn sec" data-a="close">إلغاء</button></div>`); };
+A.phSave=async d=>{ const g=k=>val("pf_"+k), data={name:g("name"),form:$("pf_form").value,strength:g("strength"),batch:g("batch"),qty:+g("qty")||0,minQty:+g("minQty")||0,expiry:g("expiry"),buy:+g("buy")||0,sell:+g("sell")||0,supplier:g("supplier"),place:g("place"),updBy:(user.email||"").toLowerCase(),updMs:Date.now()};
+  if(!data.name) return toast("اكتب اسم المادة"); try{ if(d.id) await phW().u(doc(db,"m_pharm_stock",d.id),data); else await phW().a(collection(db,"m_pharm_stock"),{...data,createdMs:Date.now()}); closeModal(); toast("انحفظ ✔"); }catch(e){ toast("ما انحفظ: "+e.code); } };
+A.phDel=async d=>{ if(!confirm("تحذف هاي المادة من الجرد؟")) return; try{ await phW().d(doc(db,"m_pharm_stock",d.id)); closeModal(); toast("انحذفت"); }catch(e){ toast("ما انحذفت: "+e.code); } };
+A.phQty=d=>{ const x=S.m_pharm_stock.find(y=>y.id===d.id); if(!x) return; const q=Math.max(0,(+x.qty||0)+(+d.n)); phW().u(doc(db,"m_pharm_stock",d.id),{qty:q,updBy:(user.email||"").toLowerCase(),updMs:Date.now()}).catch(e=>toast("ما تم: "+e.code)); };
+A.phInfoSave=async()=>{ const k=["name","pharmacist","license","licenseExp","phone","hours","suppliers","notes"], data=Object.fromEntries(k.map(x=>[x,val("pi_"+x)])); try{ await setDoc(doc(db,"m_pharm_info","main"),{...data,updBy:(user.email||"").toLowerCase(),updMs:Date.now()},{merge:true}); toast("انحفظت ✔"); }catch(e){ toast("ما انحفظت: "+e.code); } };
+A.phCsv=()=>{ const H=["المادة","الشكل","التركيز","الباجة","الكمية","الحد الأدنى","الانتهاء","سعر الشراء","سعر البيع","المورد","المكان"], R=S.m_pharm_stock.map(x=>[x.name,x.form,x.strength,x.batch,x.qty,x.minQty,x.expiry,x.buy,x.sell,x.supplier,x.place]);
+  const csv="\ufeff"+[H,...R].map(r=>r.map(v=>`"${String(v??"").replace(/"/g,'""')}"`).join(",")).join("\n"), a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"})); a.download=`جرد-الصيدلية-${today()}.csv`; a.click(); };
+
 A.suggest=()=>openModal(`<h2>💡 اقترح ميزة للتطبيق</h2><p>اكتب الفكرة، وتوصل لصاحب المجمع مباشرة.</p><div class="form"><label class="full">الفكرة<textarea id="sgT" rows="5" placeholder="مثال: أريد زر يطبع وصل الدفع"></textarea></label></div><div class="acts"><button class="btn sec" data-a="close">إلغاء</button><button class="btn" data-a="sendSuggest">إرسال</button></div>`);
 A.sendSuggest=()=>{ const t=val("sgT"); if(t.length<4) return toast("اكتب الفكرة"); _addDoc(collection(db,"complaints"),{uid:user.uid,type:"💡 اقتراح ميزة للتطبيق",section:"تطبيق الإدارة",text:t,name:(isViewer?"منار":realOwner?"المالك":"السكرتارية"),phone:"",email:user.email||"",ms:Date.now()}).then(()=>{ toast("وصل اقتراحك، شكراً 🌷"); closeModal(); }).catch(e=>toast("ما انرسل: "+e.code)); };
 A.empProf=d=>{ const e=(EMP.list||[]).find(x=>x.email===d.e)||{}, P=S.m_emp.find(x=>x.id===d.e)||{}; window.__empPhoto=P.photo||"";
