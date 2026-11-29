@@ -48,7 +48,7 @@ tr.click{cursor:pointer}tr.click:hover{background:var(--pri2)}
 .empty{color:var(--mut);text-align:center;padding:24px}
 .tag{display:inline-block;padding:2px 8px;border-radius:20px;font-size:12px;background:var(--pri2);color:var(--pri)}
 .btn.wa{background:#25d366;color:#fff;border-color:#25d366;text-decoration:none}
-body.ro [data-a]:not([data-a=close]):not([data-a=viewerCode]):not([data-a=copyTopic]):not([data-a=pmGo]):not([data-a=appRefresh]):not([data-a=logoutA]):not([data-a=devContact]):not([data-a=phCsv]):not([data-a=camApp]):not([data-a=camGuide]):not([data-a=goStock]):not([data-a=showPatient]):not([data-a=print]):not([data-a=csv]):not([data-a=backup]):not([data-a=suggest]):not([data-a=sendSuggest]):not([data-a=dailyWa]){display:none!important}
+body.ro [data-a]:not([data-a=close]):not([data-a=prtVisit]):not([data-a=prtGo]):not([data-a=prTest]):not([data-a=viewerCode]):not([data-a=copyTopic]):not([data-a=pmGo]):not([data-a=appRefresh]):not([data-a=logoutA]):not([data-a=devContact]):not([data-a=phCsv]):not([data-a=camApp]):not([data-a=camGuide]):not([data-a=goStock]):not([data-a=showPatient]):not([data-a=print]):not([data-a=csv]):not([data-a=backup]):not([data-a=suggest]):not([data-a=sendSuggest]):not([data-a=dailyWa]){display:none!important}
 body.ro #appv::before{content:"👁️ وضع المشاهدة فقط – ما تكدر تعدّل أي شي";display:block;text-align:center;background:#fff6e0;color:#7a5a17;font-weight:700;padding:6px;font-size:14px}
 .tag.low{background:#fdf1dc;color:var(--warn)}
 details.pcard>summary,details.pref>summary{cursor:pointer;font-weight:700;padding:4px 0;list-style-position:inside}
@@ -58,6 +58,12 @@ details.pcard>summary small{color:var(--mut);font-weight:500}
 .pchk input{min-height:auto;width:22px;height:22px;flex:none;margin-top:2px}
 .pchk small{display:block;color:var(--mut);font-size:13px}
 .pchk.off{opacity:.6}
+.ctlg{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.ctlb{display:flex;flex-direction:column;align-items:center;gap:6px;background:var(--pri2);color:var(--pri);border:0;border-radius:12px;padding:14px 8px;font:inherit;font-weight:700;cursor:pointer;text-align:center;min-height:88px}
+.ctlb span{font-size:26px}
+.ctls{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:6px}
+.ddrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px}.ddrow input:not([type=checkbox]){flex:1 1 180px}.ddrow select{flex:0 1 170px}
+.ddck{display:inline-flex;gap:6px;align-items:center;font-size:14px}.ddck input{min-height:auto;width:20px;height:20px}
 #login{min-height:100vh;display:grid;place-items:center;padding:16px;background:linear-gradient(160deg,#1e5a8c,#123a5c)}
 .lcard{background:#fff;border-radius:16px;padding:28px;width:min(400px,100%);display:grid;gap:12px}
 .lcard h1{margin:0;font-size:22px;color:var(--pri);text-align:center}
@@ -227,7 +233,7 @@ tr.exp td{background:#fbeaea}tr.soon td{background:#fdf6e6}
   </header>
   <nav id="nav"></nav>
   <main><div id="ctrl"></div><div id="body"></div></main>
-  <div class="credit">صانع التطبيق: الدكتور محمد جاسم الشيخلي · 07880001013 · mlak73939@gmail.com<br>الإصدار 4.1</div>
+  <div class="credit">صانع التطبيق: الدكتور محمد جاسم الشيخلي · 07880001013 · mlak73939@gmail.com<br>الإصدار 4.2</div>
 </div>
 
 <div id="intro" class="hide" aria-label="مقدمة التطبيق">
@@ -350,7 +356,7 @@ onAuthStateChanged(auth,async u=>{
   unsubs.forEach(f=>f()); unsubs=[];
   user=u; tabHist=[];
   if(!u){ $("login").classList.remove("hide"); $("appv").classList.add("hide"); return; }
-  const em=(u.email||"").toLowerCase(); realOwner = em===OWNER; isViewer = em===VIEWER; isOwner = realOwner||isViewer; isEmp=false; me=null; isPharmMgr=false; isDeptMgr=false; PH={att:[]}; PERM=null; CAN=new Set(); PD=null; PDX=false;
+  const em=(u.email||"").toLowerCase(); realOwner = em===OWNER; isViewer = em===VIEWER; isOwner = realOwner||isViewer; isEmp=false; me=null; isPharmMgr=false; isDeptMgr=false; PH={att:[]}; PERM=null; CAN=new Set(); PD=null; PDX=false; DD=null; DDX=false;
   try{ const d=await getDoc(doc(db,"staffcfg","list")); EMP=d.exists()?d.data():{list:[]}; }catch(e){ EMP={list:[]}; }
   if(!isOwner && em!==SECRETARY){ me=(EMP.list||[]).find(x=>x.email===em);
     if(!me){ await signOut(auth); $("lerr").textContent=`هذا الحساب (${em}) مو مضاف كموظف. خلّي صاحب المجمع يضيفه من تطبيق المرضى ← المزيد ← الموظفين، ويفتح التطبيق مرة، وبعدها جرّب.`; return; }
@@ -366,7 +372,7 @@ onAuthStateChanged(auth,async u=>{
     unsubs.push(onSnapshot(collection(db,"camassign"),snap=>{ CAS={}; snap.docs.forEach(d=>CAS[d.id]=d.data()); if(tab==="mgrs") refresh(); },()=>{}));
     unsubs.push(onSnapshot(doc(db,"staffcfg","perms"),s=>{ PERM=s.exists()?s.data():null; if(tab==="mgrs"&&!PDX) refresh(); },()=>{}));
   }
-  unsubs.push(onSnapshot(doc(db,"config","app"),s=>{ CFG=s.exists()?s.data():{}; },()=>{}));
+  unsubs.push(onSnapshot(doc(db,"config","app"),s=>{ CFG=s.exists()?s.data():{}; applyDepts(); if(tab==="ctl"||(tab==="depts"&&!DDX)) refresh(); },()=>{}));
   if(realOwner) unsubs.push(onSnapshot(collection(db,"sessions"),snap=>{ sessions=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.lastMs||0)-(a.lastMs||0)); if(tab==="devices") refresh(); },()=>{}));
   const cols = isOwner ? Object.keys(S).filter(c=>c!=="m_audit"||realOwner||isViewer) : ["patients","visits","payments","m_shifts","m_leaves"];
   cols.forEach(c=>unsubs.push(onSnapshot(collection(db,c),snap=>{ S[c]=snap.docs.map(d=>({id:d.id,...d.data()})); refresh(); },err=>toast("خطأ بالقراءة: "+err.code))));
@@ -393,7 +399,7 @@ function startEmployee(u,em){
   if(CAN.has("mat")||CAN.has("matAll")) unsubs.push(onSnapshot(CAN.has("matAll")?collection(db,"m_mat"):query(collection(db,"m_mat"),where("dept","==",me.dept||"")),snap=>{ S.m_mat=snap.docs.map(d=>({id:d.id,...d.data()})); refresh(); },err=>toast("الجرد: "+err.code)));
   if(CAN.has("cam")) unsubs.push(onSnapshot(doc(db,"camassign",em),d=>{ MY.cam=d.exists()?d.data():null; refresh(); },()=>{}));
   if(CAN.has("pharm")) ["m_pharm_stock","m_pharm_info"].forEach(c=>unsubs.push(onSnapshot(collection(db,c),snap=>{ S[c]=snap.docs.map(d=>({id:d.id,...d.data()})); refresh(); },err=>toast("الصيدلية: "+err.code))));
-  getDoc(doc(db,"config","app")).then(x=>{ CFG=x.exists()?x.data():{}; }).catch(()=>{});
+  getDoc(doc(db,"config","app")).then(x=>{ CFG=x.exists()?x.data():{}; applyDepts(); refresh(); }).catch(()=>{});
   if(CAN.has("matReq")) unsubs.push(onSnapshot(query(collection(db,"m_matreq"),where("dept","==",me.dept||"other")),snap=>{ S.m_matreq=snap.docs.map(d=>({id:d.id,...d.data()})); refresh(); },()=>{}));
   if(CAN.has("deptShifts")) ["m_shifts","m_leaves"].forEach(c=>unsubs.push(onSnapshot(query(collection(db,c),where("dept","==",me.dept||"other")),snap=>{ PH["d_"+c]=snap.docs.map(d=>({id:d.id,...d.data()})); if(tab==="dshift") refresh(); },()=>{})));
   if(CAN.has("deptAtt")) unsubs.push(onSnapshot(query(collection(db,"attendance"),where("dept","==",me.dept||"other")),snap=>{ PH.att=snap.docs.map(d=>({id:d.id,...d.data()})); if(tab==="pharm"||tab==="datt") refresh(); },()=>{}));
@@ -558,12 +564,12 @@ function playIntroOld(owner,email){
   $("iskip").onclick=end;
 }
 /* ---------- navigation ---------- */
-const TABS = [["home","الرئيسية"],["patients","المرضى"],["visits","الزيارات"],["debts","الديون"],["expenses","المصاريف",1],["stock","المخزن",1],["reports","التقارير",1],["staffm","الكادر",1],["pharm","الصيدلية",1],["cams","📹 الكاميرات",1],["mat","📦 الجرد",1],["mreq","📝 طلبات المواد",1],["mgrs","🔐 صلاحيات الموظفين",1,"m"],["audit","سجل التعديلات",2,"m"],["devices","الأجهزة",2,"m"],["help","دليل الاستخدام",0,"m"]];
+const TABS = [["home","الرئيسية"],["ctl","⚙️ لوحة التحكم",1],["depts","🏥 الأقسام",1,"m"],["patients","المرضى"],["visits","الزيارات"],["debts","الديون"],["expenses","المصاريف",1],["stock","المخزن",1],["reports","التقارير",1],["staffm","الكادر",1],["pharm","الصيدلية",1],["cams","📹 الكاميرات",1],["mat","📦 الجرد",1],["mreq","📝 طلبات المواد",1],["mgrs","🔐 صلاحيات الموظفين",1,"m"],["audit","سجل التعديلات",2,"m"],["devices","الأجهزة",2,"m"],["help","دليل الاستخدام",0,"m"]];
 let tabHist=[];
 window.addEventListener("popstate",()=>{ if(!$("modal").classList.contains("hide")){ closeModal(); try{ history.pushState({},""); }catch(e){} return; } const t=tabHist.pop(); if(t) go(t,true); });
 function go(t,noPush){ if(isEmp&&![...empTabs().map(x=>x[0]),"help"].includes(t)) t="me"; if(!noPush&&tab&&tab!==t&&user){ tabHist.push(tab); try{ history.pushState({},""); }catch(e){} } tab=t; $("nav").innerHTML=(tabHist.length?`<button data-back="1" style="font-weight:800">→ رجوع</button>`:"")+(isEmp?empTabs():TABS.filter(x=>!x[3]&&(!x[2]||(x[2]===1&&isOwner)||(x[2]===2&&realOwner)))).map(([k,n])=>`<button data-t="${k}" class="${k===t?"on":""}">${n}</button>`).join(""); $("ctrl").innerHTML=V[t].ctrl(); refresh(); }
 $("nav").addEventListener("click",e=>{ if(e.target.closest("button[data-back]")){ history.back(); return; } const b=e.target.closest("button[data-t]"); if(b) go(b.dataset.t); });
-let rfT=0; function refresh(){ if(!user||!V[tab]) return; clearTimeout(rfT); rfT=setTimeout(()=>{ if(user&&V[tab]) $("body").innerHTML=V[tab].body(); },60); }
+let rfT=0; function refresh(){ if(!user||!V[tab]) return; clearTimeout(rfT); rfT=setTimeout(function run(){ if(!user||!V[tab]) return; const a=document.activeElement; if(a&&a.closest&&a.closest("#body")&&/^(INPUT|TEXTAREA)$/.test(a.tagName)&&!/^(checkbox|radio|button)$/.test(a.type)){ rfT=setTimeout(run,700); return; } $("body").innerHTML=V[tab].body(); },60); }
 $("ctrl").addEventListener("input",refresh);
 $("ctrl").addEventListener("change",refresh);
 
@@ -613,7 +619,7 @@ V.visits = {
   body:()=>{
     const d=val("vDate")||today(), all=val("vAll"), sec=val("vSec");
     const list=S.visits.filter(v=>(all?(v.date||"").startsWith(d.slice(0,7)):v.date===d)&&(!sec||v.section===sec)).sort(byDate);
-    const rows=list.map(v=>`<tr><td class="n" data-l="التاريخ">${esc(v.date)}</td><td data-l="المريض">${esc(v.patientName)}</td><td data-l="القسم">${esc(v.section)}</td><td data-l="الخدمة">${esc(v.service)}</td><td class="n" data-l="المبلغ">${money(v.amount)}</td><td class="n" data-l="المدفوع">${money(v.paid)}</td><td class="n" data-l="الباقي">${debtOf(v)?money(debtOf(v)):"—"}</td><td data-l="">${debtOf(v)?`<button class="btn sm sec" data-a="pay" data-id="${esc(v.id)}">تسديد</button> `:""}${isOwner?`<button class="btn sm red" data-a="delVisit" data-id="${esc(v.id)}">حذف</button>`:""}</td></tr>`);
+    const rows=list.map(v=>`<tr><td class="n" data-l="التاريخ">${esc(v.date)}</td><td data-l="المريض">${esc(v.patientName)}</td><td data-l="القسم">${esc(v.section)}</td><td data-l="الخدمة">${esc(v.service)}</td><td class="n" data-l="المبلغ">${money(v.amount)}</td><td class="n" data-l="المدفوع">${money(v.paid)}</td><td class="n" data-l="الباقي">${debtOf(v)?money(debtOf(v)):"—"}</td><td data-l=""><button class="btn sm sec" data-a="prtVisit" data-id="${esc(v.id)}" title="اطبع الوصل">🖨️</button> ${debtOf(v)?`<button class="btn sm sec" data-a="pay" data-id="${esc(v.id)}">تسديد</button> `:""}${isOwner?`<button class="btn sm red" data-a="delVisit" data-id="${esc(v.id)}">حذف</button>`:""}</td></tr>`);
     return `<div class="cards"><div class="card"><span>عدد الزيارات</span><b>${list.length}</b></div><div class="card"><span>مجموع المبالغ</span><b>${money(sum(list,v=>v.amount))}</b></div><div class="card debt"><span>الباقي عليهم</span><b>${money(sum(list,debtOf))}</b></div></div>
       <div class="box"><h2>الزيارات</h2>${table(["التاريخ","المريض","القسم","الخدمة","المبلغ","المدفوع","الباقي",""],rows)}</div>`;
   }
@@ -626,7 +632,7 @@ V.debts = {
   body:()=>{
     const q=val("dq").toLowerCase();
     const list=S.visits.filter(v=>debtOf(v)>0&&(!q||(v.patientName||"").toLowerCase().includes(q))).sort(byDate);
-    const rows=list.map(v=>`<tr><td data-l="المريض"><b>${esc(v.patientName)}</b></td><td class="n" data-l="الهاتف">${esc(pat(v.patientId)?.phone)}</td><td class="n" data-l="التاريخ">${esc(v.date)}</td><td data-l="القسم">${esc(v.section)}</td><td class="n" data-l="الباقي"><b>${money(debtOf(v))}</b></td><td data-l=""><button class="btn sm" data-a="pay" data-id="${esc(v.id)}">تسديد</button> ${pat(v.patientId)?.phone?`<a class="btn sm wa" target="_blank" rel="noopener" href="${esc(debtWa(v))}">واتساب تذكير</a>`:""}</td></tr>`);
+    const rows=list.map(v=>`<tr><td data-l="المريض"><b>${esc(v.patientName)}</b></td><td class="n" data-l="الهاتف">${esc(pat(v.patientId)?.phone)}</td><td class="n" data-l="التاريخ">${esc(v.date)}</td><td data-l="القسم">${esc(v.section)}</td><td class="n" data-l="الباقي"><b>${money(debtOf(v))}</b></td><td data-l=""><button class="btn sm" data-a="pay" data-id="${esc(v.id)}">تسديد</button> <button class="btn sm sec" data-a="prtVisit" data-id="${esc(v.id)}" title="اطبع الوصل">🖨️</button> ${pat(v.patientId)?.phone?`<a class="btn sm wa" target="_blank" rel="noopener" href="${esc(debtWa(v))}">واتساب تذكير</a>`:""}</td></tr>`);
     return `<div class="cards"><div class="card debt"><span>مجموع الديون</span><b>${money(sum(list,debtOf))}</b></div><div class="card"><span>عدد الزيارات غير المسددة</span><b>${list.length}</b></div></div>
       <div class="box"><h2>الديون</h2>${table(["المريض","الهاتف","التاريخ","القسم","الباقي",""],rows)}</div>`;
   }
@@ -794,7 +800,8 @@ function saveVisit(){
   b.set(vref,{patientId:p.id,patientName:p.name,section,service:val("fServ"),date,amount,paid,notes:val("fNotes"),by:user.email,createdAt:serverTimestamp()});
   if(paid>0) b.set(doc(collection(db,"payments")),{visitId:vref.id,patientId:p.id,patientName:p.name,section,amount:paid,date,kind:"زيارة",by:user.email,createdAt:serverTimestamp()});
   b.commit().catch(e=>toast("صار خطأ: "+e.code));
-  toast("انحفظت الزيارة"); closeModal();
+  const rc=visitRc({id:vref.id,patientId:p.id,patientName:p.name,section,service:val("fServ"),date,amount,paid});
+  toast("انحفظت الزيارة"); closeModal(); if(prtAfter()) setTimeout(()=>printPreview(rc),200);
 }
 function payForm(id){
   const v=S.visits.find(x=>x.id===id); if(!v) return;
@@ -807,8 +814,9 @@ function savePay(id){
   if(!x) return toast("اكتب المبلغ"); if(x>debtOf(v)) return toast("المبلغ أكثر من الباقي");
   const b=writeBatch(db);
   b.update(doc(db,"visits",id),{paid:increment(x)});
-  b.set(doc(collection(db,"payments")),{visitId:id,patientId:v.patientId,patientName:v.patientName,section:v.section,amount:x,date:val("fDate")||today(),kind:"تسديد دين",by:user.email,createdAt:serverTimestamp()});
-  b.commit().catch(e=>toast("صار خطأ: "+e.code)); toast("انسجل التسديد"); closeModal();
+  const pref=doc(collection(db,"payments")); b.set(pref,{visitId:id,patientId:v.patientId,patientName:v.patientName,section:v.section,amount:x,date:val("fDate")||today(),kind:"تسديد دين",by:user.email,createdAt:serverTimestamp()});
+  b.commit().catch(e=>toast("صار خطأ: "+e.code)); const rest=Math.max(0,debtOf(v)-x), rc={title:"وصل تسديد",no:"P-"+pref.id.slice(0,6).toUpperCase(),when:val("fDate")||today(),rows:[["المريض",v.patientName],["القسم",v.section],["الخدمة",v.service],["تاريخ الزيارة",v.date]],sums:[["المسدد الآن",money(x)],["الباقي بعدها",money(rest)]]};
+  toast("انسجل التسديد"); closeModal(); if(prtAfter()) setTimeout(()=>printPreview(rc),200);
 }
 function delVisit(id){
   if(!confirm("تحذف هاي الزيارة ومدفوعاتها؟")) return;
@@ -880,14 +888,14 @@ const A = {
   delItem:d=>{ if(confirm("تحذف هاي المادة من المخزن؟")) deleteDoc(doc(db,"stock",d.id)).then(()=>toast("انحذفت")).catch(e=>toast("صار خطأ: "+e.code)); },
   backup, csv, print:()=>window.print()
 };
-const RO_OK=["viewerCode","copyTopic","close","goStock","showPatient","print","csv","backup","dailyWa","suggest","sendSuggest","pmGo","appRefresh","logoutA","devContact","phCsv","camApp","camGuide"];
+const RO_OK=["prtVisit","prtGo","prTest","viewerCode","copyTopic","close","goStock","showPatient","print","csv","backup","dailyWa","suggest","sendSuggest","pmGo","appRefresh","logoutA","devContact","phCsv","camApp","camGuide"];
 /* ---------- profile menu (tap the logo) ---------- */
 const DEV={name:"الدكتور محمد جاسم الشيخلي",phone:"07880001013",email:"mlak73939@gmail.com"};
 $("hlogo").addEventListener("click",()=>{ if(!user) return; const it=(ic,t,a,x="")=>`<button type="button" class="pmi" data-a="${a}" ${x}><span>${ic}</span>${t}</button>`;
   const role=isEmp?(me?.job||"موظف"):realOwner?"المالك":isViewer?"منار · مشاهدة فقط":"السكرتارية";
   openModal(`<div class="pmh"><img src="${esc($("hlogo").src)}" alt=""><div><b>${esc(isEmp?me?.name:user.email)}</b><small>${esc(role)}</small></div></div>
   <div class="pml">${isEmp?it("👤","صفحتي (الحضور، الإجازات، الراتب)","pmGo",'data-t="me"'):""}${isPharmMgr||isOwner?it("💊","الصيدلية: الجرد والانتهاء والحضور","pmGo",'data-t="pharm"'):""}
-  ${isOwner?it("📹","كاميرات المجمع","pmGo",'data-t="cams"')+it("👥","الكادر وملفاتهم","pmGo",'data-t="staffm"'):""}${isOwner?it("🔐","صلاحيات الموظفين والكاميرات","pmGo",'data-t="mgrs"'):""}${(realOwner||isViewer)?it("🔔","كود إشعارات منار","viewerCode"):""}${realOwner||isViewer?it("🧾","سجل التعديلات","pmGo",'data-t="audit"'):""}${realOwner?it("📱","الأجهزة المسجّلة","pmGo",'data-t="devices"'):""}
+  ${isOwner?it("📹","كاميرات المجمع","pmGo",'data-t="cams"')+it("👥","الكادر وملفاتهم","pmGo",'data-t="staffm"'):""}${isOwner?it("⚙️","لوحة التحكم","pmGo",'data-t="ctl"')+it("🏥","الأقسام","pmGo",'data-t="depts"')+it("🔐","صلاحيات الموظفين والكاميرات","pmGo",'data-t="mgrs"'):""}${(realOwner||isViewer)?it("🔔","كود إشعارات منار","viewerCode"):""}${realOwner||isViewer?it("🧾","سجل التعديلات","pmGo",'data-t="audit"'):""}${realOwner?it("📱","الأجهزة المسجّلة","pmGo",'data-t="devices"'):""}
   ${it("📘","دليل الاستخدام","pmGo",'data-t="help"')}${it("💡","اقترح ميزة للتطبيق","suggest")}${it("👨‍💻","التواصل مع المطوّر","devContact")}${it("🔄","تحديث التطبيق لآخر إصدار","appRefresh")}${it("🚪","تسجيل الخروج","logoutA")}</div>
   <p style="text-align:center;font-size:12px;color:var(--mut)">${$("who").textContent} · ${document.querySelector(".credit")?.textContent.match(/الإصدار [\d.]+/)?.[0]||""}</p><div class="acts"><button class="btn sec" data-a="close">إغلاق</button></div>`); });
 A.pmGo=d=>{ closeModal(); go(d.t); };
@@ -1072,6 +1080,90 @@ V.mycam = {
 
 A.viewerCode=()=>openModal(`<h2>🔔 كود إشعارات منار</h2><p>منار تنزّل تطبيق <b>ntfy</b> المجاني، وتضغط + وتكتب هذا الكود بالضبط، وبيوصلها كل طلب جديد من المرضى:</p><div class="code" dir="ltr" style="font-size:17px;letter-spacing:1px">${esc(CFG.ntfyViewer||"…ديتجهز، افتح تطبيق المرضى مرة كمالك")}</div><div class="acts"><button class="btn" data-a="copyTopic" data-t="${esc(CFG.ntfyViewer||"")}">📋 نسخ الكود</button><button class="btn sec" data-a="close">إغلاق</button></div>`);
 A.copyTopic=d=>{ if(!d.t) return toast("ما فيه كود بعد"); navigator.clipboard?.writeText(d.t).then(()=>toast("انسخ ✔")).catch(()=>toast(d.t,6000)); };
+
+const PRT_CFG=()=>((CFG||{}).print)||{}, PRT_OPEN=h=>openModal(h);
+/* ---------- طباعة الوصل: تشتغل ويا أي طابعة يختارها التلفون (إيصالات حرارية أو عادية) ---------- */
+const PRT_SIZES=[["58","إيصال صغير 58 ملم"],["80","إيصال 80 ملم"],["a5","ورقة A5"],["a4","ورقة A4"]];
+const prtSize=()=>{ let v=""; try{ v=localStorage.getItem("ahPrtSize")||""; }catch(e){} return v||PRT_CFG().size||"80"; };
+const prtW=z=>z==="58"?"52mm":z==="80"?"72mm":z==="a5"?"128mm":"180mm", prtF=z=>z==="58"?"11px":z==="80"?"12px":"14px";
+const PRT_CSS=`.rc{font-family:Tahoma,Arial,sans-serif;color:#000;background:#fff;direction:rtl;line-height:1.45;text-align:right}.rc .c{text-align:center}.rc img{width:60px;height:60px;object-fit:contain}.rc .nm{font-weight:700;font-size:1.15em}.rc .tt{font-weight:700;font-size:1.1em;margin:2px 0}.rc .sm{font-size:.9em}.rc .big{font-size:3em;font-weight:800;margin:4px 0;text-align:center}.rc .ln{border-top:1px dashed #000;margin:6px 0}.rc table{width:100%;border-collapse:collapse}.rc td{padding:2px 0;vertical-align:top;border:0;font-size:1em}.rc td:last-child{text-align:left}.rc .sum td{font-size:1.08em}`;
+function receiptHtml(o){ const P=PRT_CFG(), rows=(o.rows||[]).filter(r=>r&&r[1]!==undefined&&r[1]!==null&&String(r[1]).trim()!=="");
+  return `<div class="rc"><div class="c"><img src="icon-192.png" alt=""><div class="nm">${esc(P.head||"مجمع آرتو حكمت الطبي")}</div>${P.sub?`<div class="sm">${esc(P.sub)}</div>`:""}</div>
+  <div class="ln"></div><div class="c tt">${esc(o.title||"وصل")}</div>${o.no?`<div class="c sm">رقم: <b dir="ltr">${esc(o.no)}</b></div>`:""}<div class="c sm">${esc(o.when||new Date().toLocaleString("ar-IQ",{dateStyle:"medium",timeStyle:"short"}))}</div>
+  ${o.big?`<div class="big">${esc(o.big)}</div>`:""}${rows.length?`<div class="ln"></div><table>${rows.map(r=>`<tr><td>${esc(r[0])}</td><td><b>${esc(r[1])}</b></td></tr>`).join("")}</table>`:""}
+  ${(o.sums||[]).length?`<div class="ln"></div><table class="sum">${o.sums.map(r=>`<tr><td>${esc(r[0])}</td><td><b>${esc(r[1])}</b></td></tr>`).join("")}</table>`:""}
+  ${o.note?`<div class="ln"></div><div class="c sm">${esc(o.note)}</div>`:""}<div class="ln"></div><div class="c sm">${esc(P.foot||"شكراً لثقتكم · 07880001013")}</div></div>`; }
+(()=>{ const st=document.createElement("style"); st.id="prtStyle"; st.textContent=PRT_CSS+"#prtArea{display:none}"; document.head.appendChild(st); })();
+let PRT_LAST=null;
+function printPreview(o){ PRT_LAST=o; const z=prtSize();
+  PRT_OPEN(`<h2>🖨️ طباعة الوصل</h2><label style="display:block">حجم الورق<select id="prtSz" style="width:100%">${PRT_SIZES.map(([k,n])=>`<option value="${k}" ${k===z?"selected":""}>${n}</option>`).join("")}</select></label>
+  <div style="background:#e9edf1;padding:10px;margin:10px 0;overflow:auto;border-radius:10px"><div id="prtPrev" style="background:#fff;margin:0 auto;padding:8px;width:${prtW(z)};font-size:${prtF(z)}">${receiptHtml(o)}</div></div>
+  <div class="acts"><button class="btn" data-a="prtGo">🖨️ اطبع</button><button class="btn sec" data-a="close">إغلاق</button></div>
+  <p style="font-size:12px;color:#667">يطبع على أي طابعة يشوفها التلفون: طابعة واي فاي، أو طابعة إيصالات بلوتوث (بالأندرويد عن طريق تطبيق خدمة طباعة مثل RawBT)، وبالآيفون طابعات AirPrint.</p>`);
+  const s=document.getElementById("prtSz"); if(s) s.onchange=()=>{ try{ localStorage.setItem("ahPrtSize",s.value); }catch(e){} const p=document.getElementById("prtPrev"); if(p){ p.style.width=prtW(s.value); p.style.fontSize=prtF(s.value); } }; }
+function doPrint(){ const o=PRT_LAST; if(!o) return; const z=prtSize(), page=z==="a4"?"A4":z==="a5"?"A5":`${z}mm auto`;
+  document.getElementById("prtStyle").textContent=PRT_CSS+`#prtArea{display:none}@media print{@page{size:${page};margin:${z==="58"||z==="80"?"2mm":"10mm"}}html,body{background:#fff!important}body>*:not(#prtArea){display:none!important}#prtArea{display:block!important;width:${prtW(z)};margin:0 auto;font-size:${prtF(z)}}}`;
+  let a=document.getElementById("prtArea"); if(!a){ a=document.createElement("div"); a.id="prtArea"; document.body.appendChild(a); }
+  a.innerHTML=receiptHtml(o); const img=a.querySelector("img"), go=()=>setTimeout(()=>{ try{ window.print(); }catch(e){ toast("التلفون ما يدعم الطباعة من هنا"); } },150);
+  if(img&&!img.complete){ img.onload=go; img.onerror=go; } else go(); }
+
+const prtAfter=()=>((CFG||{}).print||{}).after!==false;
+const visitRc=v=>{ const rest=Math.max(0,(+v.amount||0)-(+v.paid||0)); return {title:"وصل زيارة",no:"V-"+String(v.id||"").slice(0,6).toUpperCase(),when:v.date,rows:[["المريض",v.patientName],["الهاتف",pat(v.patientId)?.phone||""],["القسم",v.section],["الخدمة",v.service]],sums:[["المجموع",money(v.amount)],["المدفوع",money(v.paid)],...(rest?[["الباقي",money(rest)]]:[])]}; };
+A.prtVisit=d=>{ const v=S.visits.find(x=>x.id===d.id); if(v) printPreview(visitRc(v)); };
+A.prtGo=()=>doPrint();
+A.prTest=()=>printPreview({title:"وصل تجربة",no:"T-0001",rows:[["المريض","اسم المريض"],["القسم","المختبر الطبي"],["الخدمة","تحليل دم شامل"]],sums:[["المجموع",money(25000)],["المدفوع",money(25000)]]});
+A.prSave=async()=>{ if(!realOwner) return; const g=k=>(document.getElementById("pr_"+k)?.value||"").trim();
+  try{ await setDoc(doc(db,"config","app"),{print:{head:g("head"),sub:g("sub"),foot:g("foot"),size:g("size")||"80",after:!!document.getElementById("pr_after")?.checked}},{merge:true}); toast("انحفظت إعدادات الوصل ✔"); }catch(e){ toast("ما انحفظ: "+e.code); } };
+
+/* ---------- الأقسام: إضافة وحذف وتعديل ---------- */
+const DEPTS0={...DEPTS}, SYS_DEPTS=["pharmacy","delivery","other"];
+const SECS0=[{n:"عيادة التجميل",dept:"beauty",book:true},{n:"الورشة التدريبية",dept:"other",book:false},{n:"المختبر الطبي",dept:"lab",book:true},{n:"العيادة التمريضية",dept:"nursing",book:true},{n:"عيادة الأسنان",dept:"dental",book:true},{n:"عيادة د. فليح حسن طخاخ",dept:"other",book:false},{n:"عيادة د. أشواق (النسائية)",dept:"women",book:false}];
+function applyDepts(){ const c=CFG||{}, L=Array.isArray(c.depts)&&c.depts.length?c.depts:null;
+  if(L){ Object.keys(DEPTS).forEach(k=>delete DEPTS[k]); L.forEach(d=>{ if(d&&d.k&&!SYS_DEPTS.includes(d.k)) DEPTS[d.k]=d.n||DEPTS0[d.k]||d.k; }); SYS_DEPTS.forEach(k=>{ const x=L.find(d=>d&&d.k===k); DEPTS[k]=(x&&x.n)||DEPTS0[k]; }); }
+  MAT_DEPTS.length=0; Object.entries(DEPTS).filter(([k])=>k!=="pharmacy").forEach(x=>MAT_DEPTS.push(x));
+  const SL=(Array.isArray(c.sections)&&c.sections.length?c.sections:SECS0).map(x=>x&&x.n).filter(Boolean); SECTIONS.length=0; SL.forEach(x=>SECTIONS.push(x)); }
+applyDepts();
+let DD=null, DDX=false;
+const ddInit=()=>{ if(DD) return DD; const c=CFG||{}; DD={depts:Object.entries(DEPTS).map(([k,n])=>({k,n})),secs:(Array.isArray(c.sections)&&c.sections.length?c.sections:SECS0).map(x=>({n:x.n,o:x.n,dept:x.dept||"other",book:!!x.book})),ren:true}; return DD; };
+V.depts = {
+  ctrl:()=>`<div class="bar">${isViewer?"":`<button class="btn" data-a="ddSave">💾 حفظ الأقسام</button>`}<button class="btn sec" data-a="pmGo" data-t="ctl">⚙️ لوحة التحكم</button></div>`,
+  body:()=>{ const D=ddInit(), cnt=k=>(EMP.list||[]).filter(e=>(e.dept||"other")===k).length, dis=isViewer?"disabled":"";
+    return `<div class="box"><h2>👥 أقسام الكادر (${D.depts.length})</h2><p style="margin:0 0 10px;color:var(--mut);font-size:14px">كل موظف ينتمي لقسم ويشوف طلبات قسمه. «الصيدلية» و«التوصيل» و«عام» أساسية، تكدر تغيّر اسمها بس.</p>
+      ${D.depts.map((d,i)=>`<div class="ddrow"><input data-dd="depts.${i}.n" value="${esc(d.n)}" ${dis}><span class="tag">${cnt(d.k)} موظف</span>${SYS_DEPTS.includes(d.k)?`<span class="tag low">أساسي</span>`:isViewer?"":`<button class="btn sm red" data-a="ddDel" data-k="d" data-i="${i}">حذف</button>`}</div>`).join("")}
+      ${isViewer?"":`<button class="btn sm sec" data-a="ddAdd" data-k="d">+ قسم جديد</button>`}</div>
+    <div class="box"><h2>🧾 أقسام الحسابات والعيادات (${D.secs.length})</h2><p style="margin:0 0 10px;color:var(--mut);font-size:14px">هاي تبين بالزيارات والدفعات والتقارير. والمعلّمة «للحجز» تبين للمرضى بحجز موعد بالعيادة، وحجزها يروح لموظفي القسم المربوط بيها.</p>
+      ${D.secs.map((x,i)=>`<div class="ddrow"><input data-dd="secs.${i}.n" value="${esc(x.n)}" placeholder="اسم القسم" ${dis}><select data-dd="secs.${i}.dept" ${dis}>${D.depts.map(d=>`<option value="${esc(d.k)}" ${x.dept===d.k?"selected":""}>${esc(d.n)}</option>`).join("")}</select><label class="ddck"><input type="checkbox" data-dd="secs.${i}.book" ${x.book?"checked":""} ${dis}> للحجز</label>${isViewer?"":`<button class="btn sm red" data-a="ddDel" data-k="s" data-i="${i}">حذف</button>`}</div>`).join("")}
+      ${isViewer?"":`<button class="btn sm sec" data-a="ddAdd" data-k="s">+ قسم حسابات جديد</button><label class="ddck" style="margin-top:12px;display:flex"><input type="checkbox" data-dd="ren" ${D.ren?"checked":""}> لمن أغيّر اسم قسم، غيّره بالزيارات والدفعات القديمة هم</label>`}</div>`; } };
+const ddEdit=e=>{ const t=e.target; if(tab!=="depts"||!t.dataset||t.dataset.dd===undefined||isViewer) return; const D=ddInit(), v=t.type==="checkbox"?t.checked:t.value, p=t.dataset.dd.split(".");
+  if(p.length===1) D[p[0]]=v; else if(D[p[0]]&&D[p[0]][+p[1]]) D[p[0]][+p[1]][p[2]]=v; DDX=true; if(e.type==="change"&&p[0]==="depts") refresh(); };
+document.addEventListener("input",ddEdit); document.addEventListener("change",ddEdit);
+A.ddAdd=d=>{ if(!realOwner) return; const D=ddInit(); if(d.k==="d"){ const i=D.depts.findIndex(x=>SYS_DEPTS.includes(x.k)); D.depts.splice(i<0?D.depts.length:i,0,{k:"d"+Date.now().toString(36),n:"قسم جديد"}); } else D.secs.push({n:"",o:"",dept:"other",book:false}); DDX=true; refresh(); };
+A.ddDel=d=>{ if(!realOwner) return; const D=ddInit(), i=+d.i;
+  if(d.k==="d"){ const x=D.depts[i]; if(!x||SYS_DEPTS.includes(x.k)) return; const n=(EMP.list||[]).filter(e=>(e.dept||"other")===x.k).length; if(!confirm(n?`بقسم «${x.n}» ${n} موظف، راح يتحولون لقسم «${DEPTS.other||"عام"}». تحذفه؟`:`تحذف قسم «${x.n}»؟`)) return; D.depts.splice(i,1); D.secs.forEach(y=>{ if(y.dept===x.k) y.dept="other"; }); }
+  else { const x=D.secs[i]; if(!x) return; if(!confirm(`تحذف «${x.n||"هذا القسم"}» من القائمة؟ الزيارات القديمة تبقى مثل ما هي.`)) return; D.secs.splice(i,1); }
+  DDX=true; refresh(); };
+A.ddSave=async()=>{ if(!realOwner) return; const D=ddInit(), depts=D.depts.map(d=>({k:d.k,n:String(d.n||"").trim()||DEPTS0[d.k]||"قسم"}));
+  const secs=D.secs.map(x=>({n:String(x.n||"").trim(),dept:depts.some(d=>d.k===x.dept)?x.dept:"other",book:!!x.book,o:x.o})).filter(x=>x.n), names=secs.map(x=>x.n);
+  if(new Set(names).size!==names.length) return toast("فيه قسمين بنفس الاسم بأقسام الحسابات");
+  try{ await setDoc(doc(db,"config","app"),{depts,sections:secs.map(({o,...x})=>x),deptsMs:Date.now()},{merge:true});
+    const keys=new Set(depts.map(d=>d.k)), L=EMP.list||[], moved=L.filter(e=>!keys.has(e.dept||"other"));
+    if(moved.length){ const list=L.map(e=>keys.has(e.dept||"other")?e:{...e,dept:"other"}); await setDoc(doc(db,"staffcfg","list"),{...EMP,list,depts:Object.fromEntries(list.map(e=>[e.email,e.dept||"other"])),updatedMs:Date.now()}); }
+    let nUp=0; if(D.ren){ for(const r of secs.filter(x=>x.o&&x.o!==x.n)){ const L2=[...S.visits.filter(v=>v.section===r.o).map(v=>["visits",v.id]),...S.payments.filter(p=>p.section===r.o).map(p=>["payments",p.id])];
+      for(let i=0;i<L2.length;i+=400){ const b=writeBatch(db); L2.slice(i,i+400).forEach(([c,id])=>b.update(doc(db,c,id),{section:r.n})); await b.commit(); } nUp+=L2.length; } }
+    DD=null; DDX=false; toast("انحفظت الأقسام ✔"+(moved.length?` · ${moved.length} موظف تحوّل لـ «${DEPTS.other||"عام"}»`:"")+(nUp?` · تحدّث ${nUp} سجل قديم`:""),4500); refresh(); }catch(e){ toast("ما انحفظ: "+e.code); } };
+
+/* ---------- لوحة التحكم ---------- */
+const SWITCHES=[["clinic","📅 حجز موعد بالعيادة"],["doctors","👨‍⚕️ الأطباء"],["offers","🎁 العروض"],["tips","💡 النصائح"],["emergency","🚨 الطوارئ"],["chat","💬 مراسلة المجمع"],["assistant","🤖 المساعد"],["records","📄 الملف الطبي"],["meds","💊 أدويتي"],["points","⭐ النقاط"],["hub","❤️ خدماتي الصحية"],["shop","🛍️ المتجر"],["pharmacy","💊 طلب أدوية"],["rental","♿ تأجير أجهزة"],["packages","📦 الباقات"],["queueP","🔢 الدور بالعيادات"],["health","📈 سجل صحتي"],["family","👨‍👩‍👧 عائلتي"],["preg","🤰 متابعة الحمل"],["kids","👶 الأطفال"],["tools","🧮 الأدوات الصحية"],["medinfo","💊 معلومات الأدوية"],["card","💳 بطاقتي"],["gift","🎁 إهداء خدمة"],["reportReq","📄 طلب تقرير"],["complain","📮 الشكاوى والاقتراحات"],["courses","🎓 الدورات"],["album","🖼️ قبل وبعد"],["jobs","💼 الوظائف"]];
+V.ctl = {
+  ctrl:()=>`<div class="bar"><span style="color:var(--mut)">كل إعدادات المجمع من مكان واحد</span></div>`,
+  body:()=>{ const off=(CFG||{}).off||{}, P=(CFG||{}).print||{}, dis=isViewer?"disabled":"", b=(ic,t,k)=>`<button class="ctlb" data-a="pmGo" data-t="${k}"><span>${ic}</span>${t}</button>`;
+    return `<div class="box"><h2>⚙️ لوحة التحكم</h2><div class="ctlg">${b("🏥","الأقسام","depts")}${b("🔐","صلاحيات الموظفين والكاميرات","mgrs")}${b("🪪","الكادر والمناوبات","staffm")}${b("📦","الجرد","mat")}${b("📝","طلبات المواد","mreq")}${b("💊","الصيدلية","pharm")}${b("📹","الكاميرات","cams")}${b("📊","التقارير والنسخة الاحتياطية","reports")}${realOwner?b("📱","الأجهزة المسجّلة","devices")+b("📜","سجل التعديلات","audit"):""}${b("📖","دليل الاستخدام","help")}<button class="ctlb" data-a="viewerCode"><span>🔔</span>كود إشعارات منار</button></div></div>
+    <div class="box"><h2>📱 شنو يبين للمرضى بتطبيقهم</h2><p style="margin:0 0 10px;color:var(--mut);font-size:14px">شيل الصح ✔ عن أي ميزة حتى تختفي من تطبيق المرضى، وترجع لمن ترجّع الصح. يتغير على طول.</p><div class="ctls">${SWITCHES.map(([k,n])=>`<label class="pchk"><input type="checkbox" data-off="${k}" ${off[k]?"":"checked"} ${dis}><span>${n}</span></label>`).join("")}</div></div>
+    <div class="box"><h2>🖨️ الوصل والطباعة</h2><div class="form"><label>اسم المجمع بالوصل<input id="pr_head" value="${esc(P.head||"مجمع آرتو حكمت الطبي")}" ${dis}></label><label>سطر تحت الاسم (عنوان أو هاتف)<input id="pr_sub" value="${esc(P.sub||"")}" ${dis}></label><label>آخر سطر بالوصل<input id="pr_foot" value="${esc(P.foot||"شكراً لثقتكم · 07880001013")}" ${dis}></label><label>الحجم الافتراضي<select id="pr_size" ${dis}>${PRT_SIZES.map(([k,n])=>`<option value="${k}" ${(P.size||"80")===k?"selected":""}>${n}</option>`).join("")}</select></label></div>
+      <label class="pchk" style="margin-top:10px"><input type="checkbox" id="pr_after" ${P.after===false?"":"checked"} ${dis}><span>يطلع الوصل للطباعة بعد كل زيارة أو تسديد</span></label>
+      <div class="acts">${isViewer?"":`<button class="btn" data-a="prSave">حفظ</button>`}<button class="btn sec" data-a="prTest">🖨️ وصل تجربة</button></div></div>`; } };
+document.addEventListener("change",e=>{ const t=e.target; if(!t.dataset||t.dataset.off===undefined||!realOwner) return; const k=t.dataset.off;
+  setDoc(doc(db,"config","app"),{off:{[k]:!t.checked}},{merge:true}).then(()=>toast(t.checked?"✔ رجعت تبين للمرضى":"✖ اختفت من تطبيق المرضى")).catch(x=>toast("ما انحفظ: "+x.code)); });
 
 /* ---------- إشعارات ntfy من تطبيق الإدارة ---------- */
 const APPU=location.origin+location.pathname;
