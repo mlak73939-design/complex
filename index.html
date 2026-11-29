@@ -48,7 +48,7 @@ tr.click{cursor:pointer}tr.click:hover{background:var(--pri2)}
 .empty{color:var(--mut);text-align:center;padding:24px}
 .tag{display:inline-block;padding:2px 8px;border-radius:20px;font-size:12px;background:var(--pri2);color:var(--pri)}
 .btn.wa{background:#25d366;color:#fff;border-color:#25d366;text-decoration:none}
-body.ro [data-a]:not([data-a=close]):not([data-a=pstImg]):not([data-a=pstPrint]):not([data-a=pstPick]):not([data-a=pCard]):not([data-a=pScan]):not([data-a=cashPrint]):not([data-a=prPrint]):not([data-a=eqLog]):not([data-a=odView]):not([data-a=prtVisit]):not([data-a=prtGo]):not([data-a=prTest]):not([data-a=viewerCode]):not([data-a=copyTopic]):not([data-a=pmGo]):not([data-a=appRefresh]):not([data-a=logoutA]):not([data-a=devContact]):not([data-a=phCsv]):not([data-a=camApp]):not([data-a=camGuide]):not([data-a=goStock]):not([data-a=showPatient]):not([data-a=print]):not([data-a=csv]):not([data-a=backup]):not([data-a=suggest]):not([data-a=sendSuggest]):not([data-a=dailyWa]){display:none!important}
+body.ro [data-a]:not([data-a=close]):not([data-a=cxTab]):not([data-a=cxDown]):not([data-a=pstImg]):not([data-a=pstPrint]):not([data-a=pstPick]):not([data-a=pCard]):not([data-a=pScan]):not([data-a=cashPrint]):not([data-a=prPrint]):not([data-a=eqLog]):not([data-a=odView]):not([data-a=prtVisit]):not([data-a=prtGo]):not([data-a=prTest]):not([data-a=viewerCode]):not([data-a=copyTopic]):not([data-a=pmGo]):not([data-a=appRefresh]):not([data-a=logoutA]):not([data-a=devContact]):not([data-a=phCsv]):not([data-a=camApp]):not([data-a=camGuide]):not([data-a=goStock]):not([data-a=showPatient]):not([data-a=print]):not([data-a=csv]):not([data-a=backup]):not([data-a=suggest]):not([data-a=sendSuggest]):not([data-a=dailyWa]){display:none!important}
 body.ro #appv::before{content:"👁️ وضع المشاهدة فقط – ما تكدر تعدّل أي شي";display:block;text-align:center;background:#fff6e0;color:#7a5a17;font-weight:700;padding:6px;font-size:14px}
 .tag.low{background:#fdf1dc;color:var(--warn)}
 details.pcard>summary,details.pref>summary{cursor:pointer;font-weight:700;padding:4px 0;list-style-position:inside}
@@ -66,6 +66,11 @@ details.pcard>summary small{color:var(--mut);font-weight:500}
 .hb{display:grid;grid-template-columns:minmax(90px,30%) 1fr auto;gap:8px;align-items:center;margin:6px 0}.hb small{grid-column:1/-1;color:var(--mut);font-size:12px;margin-top:-4px}
 .hbl{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hbt{background:var(--pri2);border-radius:6px;height:14px;overflow:hidden}.hbt i{display:block;height:100%;background:var(--pri);border-radius:6px}.hb b{font-size:13px;white-space:nowrap}
 .tsk{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:6px 0;display:flex;flex-direction:column;gap:2px}.tsk small{color:var(--mut)}.tsk.dn{opacity:.6}.tsk .btn{align-self:flex-start;margin-top:4px}
+.cxsec{border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin:8px 0;background:var(--card)}.cxsec>summary{cursor:pointer;font-weight:700;padding:4px 0}
+.cxitem{border:1px dashed var(--line);border-radius:10px;padding:8px;margin:8px 0}.cxrow{display:flex;gap:6px;align-items:center;margin:6px 0}.cxrow input{flex:1}.cxact{display:flex;gap:6px;justify-content:flex-end;margin-top:6px}
+.cxone{margin:6px 0}.cximg{display:block;margin:4px 0}.cximg img{width:72px;height:72px;object-fit:cover;border-radius:10px;border:1px solid var(--line)}
+.thprev{display:flex;gap:8px;margin-top:10px}.thprev span{flex:1;color:#fff;text-align:center;padding:14px 6px;border-radius:10px;font-weight:700}
+.ftr{display:flex;gap:8px;padding:6px 0;border-top:1px solid var(--line);font-size:14px}.cxtabs{flex-wrap:wrap}
 .ddck{display:inline-flex;gap:6px;align-items:center;font-size:14px}.ddck input{min-height:auto;width:20px;height:20px}
 #login{min-height:100vh;display:grid;place-items:center;padding:16px;background:linear-gradient(160deg,#1e5a8c,#123a5c)}
 .lcard{background:#fff;border-radius:16px;padding:28px;width:min(400px,100%);display:grid;gap:12px}
@@ -236,7 +241,7 @@ tr.exp td{background:#fbeaea}tr.soon td{background:#fdf6e6}
   </header>
   <nav id="nav"></nav>
   <main><div id="ctrl"></div><div id="body"></div></main>
-  <div class="credit">صانع التطبيق: الدكتور محمد جاسم الشيخلي · 07880001013 · mlak73939@gmail.com<br>الإصدار 4.5</div>
+  <div class="credit">صانع التطبيق: الدكتور محمد جاسم الشيخلي · 07880001013 · mlak73939@gmail.com<br>الإصدار 4.6</div>
 </div>
 
 <div id="intro" class="hide" aria-label="مقدمة التطبيق">
@@ -284,8 +289,8 @@ let db;
 try { db = initializeFirestore(app,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})}); }
 catch(e){ db = initializeFirestore(app,{}); }
 
-const S = {m_board:[],m_coupons:[],m_cash:[],m_prices:[],m_equip:[],odocs:[],onotes:[],m_mat:[],m_matreq:[],m_pharm_stock:[],m_pharm_info:[],m_emp:[],patients:[],visits:[],payments:[],expenses:[],stock:[],stockMoves:[],m_shifts:[],m_leaves:[],m_advances:[],m_orders:[],m_fixed:[],m_settings:[],m_audit:[]};
-const COL_AR={m_board:"لوحة الكادر",m_coupons:"الكوبونات",m_cash:"الصندوق",m_prices:"الأسعار",m_equip:"صيانة الأجهزة",odocs:"الوثائق",m_mat:"الجرد",m_matreq:"طلبات المواد",patients:"المرضى",visits:"الزيارات",payments:"الدفعات",expenses:"المصاريف",stock:"المخزن",stockMoves:"حركات المخزن",m_shifts:"المناوبات",m_leaves:"الإجازات",m_advances:"السلف",m_orders:"طلبيات الموردين",m_fixed:"المصاريف الثابتة",m_settings:"الإعدادات"};
+const S = {m_cfgbak:[],m_board:[],m_coupons:[],m_cash:[],m_prices:[],m_equip:[],odocs:[],onotes:[],m_mat:[],m_matreq:[],m_pharm_stock:[],m_pharm_info:[],m_emp:[],patients:[],visits:[],payments:[],expenses:[],stock:[],stockMoves:[],m_shifts:[],m_leaves:[],m_advances:[],m_orders:[],m_fixed:[],m_settings:[],m_audit:[]};
+const COL_AR={m_cfgbak:"نسخ الإعدادات",m_board:"لوحة الكادر",m_coupons:"الكوبونات",m_cash:"الصندوق",m_prices:"الأسعار",m_equip:"صيانة الأجهزة",odocs:"الوثائق",m_mat:"الجرد",m_matreq:"طلبات المواد",patients:"المرضى",visits:"الزيارات",payments:"الدفعات",expenses:"المصاريف",stock:"المخزن",stockMoves:"حركات المخزن",m_shifts:"المناوبات",m_leaves:"الإجازات",m_advances:"السلف",m_orders:"طلبيات الموردين",m_fixed:"المصاريف الثابتة",m_settings:"الإعدادات"};
 const pathOf = r => (r?.path||r?.id||String(r||"")); const colOf = r => { const x=r?.path?String(r.path).split("/"):[r?.id]; return x[0]; };
 function audit(action,ref,data){ try{ const c=colOf(ref); if(!user||c==="m_audit"||c==="sessions") return; const sum=data?Object.entries(data).filter(([k,v])=>typeof v!=="object"&&!/At$/.test(k)).slice(0,6).map(([k,v])=>k+": "+String(v).slice(0,40)).join(" · "):"";
   _addDoc(collection(db,"m_audit"),{who:user.email||"",action,col:c,docId:String(pathOf(ref)).split("/").pop()||"",summary:sum,ms:Date.now(),date:today()}).catch(()=>{}); }catch(e){} }
@@ -359,7 +364,7 @@ onAuthStateChanged(auth,async u=>{
   unsubs.forEach(f=>f()); unsubs=[];
   user=u; tabHist=[];
   if(!u){ $("login").classList.remove("hide"); $("appv").classList.add("hide"); return; }
-  const em=(u.email||"").toLowerCase(); realOwner = em===OWNER; isViewer = em===VIEWER; isOwner = realOwner||isViewer; isEmp=false; me=null; isPharmMgr=false; isDeptMgr=false; PH={att:[]}; PERM=null; CAN=new Set(); PD=null; PDX=false; DD=null; DDX=false;
+  const em=(u.email||"").toLowerCase(); realOwner = em===OWNER; isViewer = em===VIEWER; isOwner = realOwner||isViewer; isEmp=false; me=null; isPharmMgr=false; isDeptMgr=false; PH={att:[]}; PERM=null; CAN=new Set(); PD=null; PDX=false; DD=null; DDX=false; CX=null; CXX=false; TH=null; SEC={}; PDR={};
   try{ const d=await getDoc(doc(db,"staffcfg","list")); EMP=d.exists()?d.data():{list:[]}; }catch(e){ EMP={list:[]}; }
   if(!isOwner && em!==SECRETARY){ me=(EMP.list||[]).find(x=>x.email===em);
     if(!me){ await signOut(auth); $("lerr").textContent=`هذا الحساب (${em}) مو مضاف كموظف. خلّي صاحب المجمع يضيفه من تطبيق المرضى ← المزيد ← الموظفين، ويفتح التطبيق مرة، وبعدها جرّب.`; return; }
@@ -375,7 +380,8 @@ onAuthStateChanged(auth,async u=>{
     unsubs.push(onSnapshot(collection(db,"camassign"),snap=>{ CAS={}; snap.docs.forEach(d=>CAS[d.id]=d.data()); if(tab==="mgrs") refresh(); },()=>{}));
     unsubs.push(onSnapshot(doc(db,"staffcfg","perms"),s=>{ PERM=s.exists()?s.data():null; if(tab==="mgrs"&&!PDX) refresh(); },()=>{}));
   }
-  unsubs.push(onSnapshot(doc(db,"config","app"),s=>{ CFG=s.exists()?s.data():{}; applyDepts(); if(tab==="ctl"||(tab==="depts"&&!DDX)) refresh(); },()=>{}));
+  if(!isViewer) unsubs.push(onSnapshot(doc(db,"secrets","integrations"),s=>{ SEC=s.exists()?s.data():{}; if(tab==="cfgx"||tab==="bulk") refresh(); },()=>{}));
+  unsubs.push(onSnapshot(doc(db,"config","app"),s=>{ CFG=s.exists()?s.data():{}; applyDepts(); applyAdmTheme(); if(tab==="cfgx"&&CXT!=="app"&&CXT!=="paid") refresh(); if(tab==="ctl"||(tab==="depts"&&!DDX)) refresh(); },()=>{}));
   if(realOwner) unsubs.push(onSnapshot(collection(db,"sessions"),snap=>{ sessions=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.lastMs||0)-(a.lastMs||0)); if(tab==="devices") refresh(); },()=>{}));
   const cols = isOwner ? Object.keys(S).filter(c=>(c!=="m_audit"||realOwner||isViewer)&&(c!=="onotes"||realOwner)) : ["patients","visits","payments","m_shifts","m_leaves","m_cash","m_prices","m_coupons"];
   cols.forEach(c=>unsubs.push(onSnapshot(collection(db,c),snap=>{ S[c]=snap.docs.map(d=>({id:d.id,...d.data()})); refresh(); },err=>toast("خطأ بالقراءة: "+err.code))));
@@ -402,7 +408,7 @@ function startEmployee(u,em){
   if(CAN.has("mat")||CAN.has("matAll")) unsubs.push(onSnapshot(CAN.has("matAll")?collection(db,"m_mat"):query(collection(db,"m_mat"),where("dept","==",me.dept||"")),snap=>{ S.m_mat=snap.docs.map(d=>({id:d.id,...d.data()})); refresh(); },err=>toast("الجرد: "+err.code)));
   if(CAN.has("cam")) unsubs.push(onSnapshot(doc(db,"camassign",em),d=>{ MY.cam=d.exists()?d.data():null; refresh(); },()=>{}));
   if(CAN.has("pharm")) ["m_pharm_stock","m_pharm_info"].forEach(c=>unsubs.push(onSnapshot(collection(db,c),snap=>{ S[c]=snap.docs.map(d=>({id:d.id,...d.data()})); refresh(); },err=>toast("الصيدلية: "+err.code))));
-  getDoc(doc(db,"config","app")).then(x=>{ CFG=x.exists()?x.data():{}; applyDepts(); refresh(); }).catch(()=>{});
+  getDoc(doc(db,"config","app")).then(x=>{ CFG=x.exists()?x.data():{}; applyDepts(); applyAdmTheme(); refresh(); }).catch(()=>{});
   if(CAN.has("matReq")) unsubs.push(onSnapshot(query(collection(db,"m_matreq"),where("dept","==",me.dept||"other")),snap=>{ S.m_matreq=snap.docs.map(d=>({id:d.id,...d.data()})); refresh(); },()=>{}));
   if(CAN.has("deptShifts")) ["m_shifts","m_leaves"].forEach(c=>unsubs.push(onSnapshot(query(collection(db,c),where("dept","==",me.dept||"other")),snap=>{ PH["d_"+c]=snap.docs.map(d=>({id:d.id,...d.data()})); if(tab==="dshift") refresh(); },()=>{})));
   if(CAN.has("deptAtt")) unsubs.push(onSnapshot(query(collection(db,"attendance"),where("dept","==",me.dept||"other")),snap=>{ PH.att=snap.docs.map(d=>({id:d.id,...d.data()})); if(tab==="pharm"||tab==="datt") refresh(); },()=>{}));
@@ -569,7 +575,7 @@ function playIntroOld(owner,email){
   $("iskip").onclick=end;
 }
 /* ---------- navigation ---------- */
-const TABS = [["home","الرئيسية"],["ctl","⚙️ لوحة التحكم",1],["depts","🏥 الأقسام",1,"m"],["patients","المرضى"],["visits","الزيارات"],["debts","الديون"],["cash","💵 الصندوق"],["prices","💲 الأسعار"],["equip","🔧 صيانة الأجهزة",1,"m"],["odocs","📑 الوثائق",1,"m"],["expenses","المصاريف",1],["stock","المخزن",1],["reports","التقارير",1],["stats","📈 التحليلات",1],["bulk","📣 رسائل جماعية",1,"m"],["poster","🖼️ بوستر عرض",1,"m"],["board","📌 لوحة الكادر",1,"m"],["coupons","🎟️ الكوبونات",1,"m"],["staffm","الكادر",1],["pharm","الصيدلية",1],["cams","📹 الكاميرات",1],["mat","📦 الجرد",1],["mreq","📝 طلبات المواد",1],["mgrs","🔐 صلاحيات الموظفين",1,"m"],["audit","سجل التعديلات",2,"m"],["devices","الأجهزة",2,"m"],["help","دليل الاستخدام",0,"m"]];
+const TABS = [["home","الرئيسية"],["ctl","⚙️ لوحة التحكم",1],["cfgx","🛠️ مركز التحكم",1,"m"],["depts","🏥 الأقسام",1,"m"],["patients","المرضى"],["visits","الزيارات"],["debts","الديون"],["cash","💵 الصندوق"],["prices","💲 الأسعار"],["equip","🔧 صيانة الأجهزة",1,"m"],["odocs","📑 الوثائق",1,"m"],["expenses","المصاريف",1],["stock","المخزن",1],["reports","التقارير",1],["stats","📈 التحليلات",1],["bulk","📣 رسائل جماعية",1,"m"],["poster","🖼️ بوستر عرض",1,"m"],["board","📌 لوحة الكادر",1,"m"],["coupons","🎟️ الكوبونات",1,"m"],["staffm","الكادر",1],["pharm","الصيدلية",1],["cams","📹 الكاميرات",1],["mat","📦 الجرد",1],["mreq","📝 طلبات المواد",1],["mgrs","🔐 صلاحيات الموظفين",1,"m"],["audit","سجل التعديلات",2,"m"],["devices","الأجهزة",2,"m"],["help","دليل الاستخدام",0,"m"]];
 let tabHist=[];
 window.addEventListener("popstate",()=>{ if(!$("modal").classList.contains("hide")){ closeModal(); try{ history.pushState({},""); }catch(e){} return; } const t=tabHist.pop(); if(t) go(t,true); });
 function go(t,noPush){ if(isEmp&&![...empTabs().map(x=>x[0]),"help"].includes(t)) t="me"; if(!noPush&&tab&&tab!==t&&user){ tabHist.push(tab); try{ history.pushState({},""); }catch(e){} } tab=t; $("nav").innerHTML=(tabHist.length?`<button data-back="1" style="font-weight:800">→ رجوع</button>`:"")+(isEmp?empTabs():TABS.filter(x=>!x[3]&&(!x[2]||(x[2]===1&&isOwner)||(x[2]===2&&realOwner)))).map(([k,n])=>`<button data-t="${k}" class="${k===t?"on":""}">${n}</button>`).join(""); $("ctrl").innerHTML=V[t].ctrl(); refresh(); }
@@ -781,7 +787,7 @@ function showPatient(id){
     <div class="cards"><div class="card"><span>الزيارات</span><b>${pv.length}</b></div><div class="card debt"><span>الدين</span><b>${money(sum(pv,debtOf))}</b></div></div>
     ${realOwner?`<div class="box" style="background:#fffaf0;border-color:#e0c27a;margin:8px 0"><h2>🔒 ملاحظاتك السرية (إنت بس تشوفها)</h2><textarea id="onT" rows="3" style="width:100%">${esc(((S.onotes||[]).find(x=>x.id===id)||{}).text||"")}</textarea><div class="acts" style="margin-top:8px"><button class="btn sm" data-a="onSave" data-id="${esc(id)}">حفظ الملاحظة</button></div></div>`:""}
     ${table(["التاريخ","القسم","الخدمة","المبلغ","الباقي"],rows)}
-    <div class="acts">${isOwner&&!pv.length?`<button class="btn red" data-a="delPatient" data-id="${esc(id)}">حذف المريض</button>`:""}<button class="btn sec" data-a="pCard" data-id="${esc(id)}">🪪 كرت المريض</button><button class="btn sec" data-a="editPatient" data-id="${esc(id)}">تعديل</button><button class="btn" data-a="visitFor" data-id="${esc(id)}">+ زيارة جديدة</button><button class="btn sec" data-a="close">إغلاق</button></div>`);
+    <div class="acts">${isOwner&&!pv.length?`<button class="btn red" data-a="delPatient" data-id="${esc(id)}">حذف المريض</button>`:""}${paidOn("ai")&&!isViewer?`<button class="btn sec" data-a="aiSum" data-id="${esc(id)}">✨ لخّص</button>`:""}<button class="btn sec" data-a="pCard" data-id="${esc(id)}">🪪 كرت المريض</button><button class="btn sec" data-a="editPatient" data-id="${esc(id)}">تعديل</button><button class="btn" data-a="visitFor" data-id="${esc(id)}">+ زيارة جديدة</button><button class="btn sec" data-a="close">إغلاق</button></div>`);
 }
 function visitForm(pid,pname){
   const p=pid?(pat(pid)||{id:pid,name:pname}):null;
@@ -901,14 +907,14 @@ const A = {
   delItem:d=>{ if(confirm("تحذف هاي المادة من المخزن؟")) deleteDoc(doc(db,"stock",d.id)).then(()=>toast("انحذفت")).catch(e=>toast("صار خطأ: "+e.code)); },
   backup, csv, print:()=>window.print()
 };
-const RO_OK=["pstImg","pstPrint","pstPick","pCard","pScan","cashPrint","prPrint","eqLog","odView","prtVisit","prtGo","prTest","viewerCode","copyTopic","close","goStock","showPatient","print","csv","backup","dailyWa","suggest","sendSuggest","pmGo","appRefresh","logoutA","devContact","phCsv","camApp","camGuide"];
+const RO_OK=["cxTab","cxDown","pstImg","pstPrint","pstPick","pCard","pScan","cashPrint","prPrint","eqLog","odView","prtVisit","prtGo","prTest","viewerCode","copyTopic","close","goStock","showPatient","print","csv","backup","dailyWa","suggest","sendSuggest","pmGo","appRefresh","logoutA","devContact","phCsv","camApp","camGuide"];
 /* ---------- profile menu (tap the logo) ---------- */
 const DEV={name:"الدكتور محمد جاسم الشيخلي",phone:"07880001013",email:"mlak73939@gmail.com"};
 $("hlogo").addEventListener("click",()=>{ if(!user) return; const it=(ic,t,a,x="")=>`<button type="button" class="pmi" data-a="${a}" ${x}><span>${ic}</span>${t}</button>`;
   const role=isEmp?(me?.job||"موظف"):realOwner?"المالك":isViewer?"منار · مشاهدة فقط":"السكرتارية";
   openModal(`<div class="pmh"><img src="${esc($("hlogo").src)}" alt=""><div><b>${esc(isEmp?me?.name:user.email)}</b><small>${esc(role)}</small></div></div>
   <div class="pml">${isEmp?it("👤","صفحتي (الحضور، الإجازات، الراتب)","pmGo",'data-t="me"'):""}${isPharmMgr||isOwner?it("💊","الصيدلية: الجرد والانتهاء والحضور","pmGo",'data-t="pharm"'):""}
-  ${isOwner?it("📹","كاميرات المجمع","pmGo",'data-t="cams"')+it("👥","الكادر وملفاتهم","pmGo",'data-t="staffm"'):""}${isOwner?it("⚙️","لوحة التحكم","pmGo",'data-t="ctl"')+it("🏥","الأقسام","pmGo",'data-t="depts"')+it("🔐","صلاحيات الموظفين والكاميرات","pmGo",'data-t="mgrs"'):""}${(realOwner||isViewer)?it("🔔","كود إشعارات منار","viewerCode"):""}${realOwner||isViewer?it("🧾","سجل التعديلات","pmGo",'data-t="audit"'):""}${realOwner?it("📱","الأجهزة المسجّلة","pmGo",'data-t="devices"'):""}
+  ${isOwner?it("📹","كاميرات المجمع","pmGo",'data-t="cams"')+it("👥","الكادر وملفاتهم","pmGo",'data-t="staffm"'):""}${isOwner?it("⚙️","لوحة التحكم","pmGo",'data-t="ctl"')+it("🛠️","مركز التحكم الكامل","pmGo",'data-t="cfgx"')+it("🏥","الأقسام","pmGo",'data-t="depts"')+it("🔐","صلاحيات الموظفين والكاميرات","pmGo",'data-t="mgrs"'):""}${(realOwner||isViewer)?it("🔔","كود إشعارات منار","viewerCode"):""}${realOwner||isViewer?it("🧾","سجل التعديلات","pmGo",'data-t="audit"'):""}${realOwner?it("📱","الأجهزة المسجّلة","pmGo",'data-t="devices"'):""}
   ${it("📘","دليل الاستخدام","pmGo",'data-t="help"')}${it("💡","اقترح ميزة للتطبيق","suggest")}${it("👨‍💻","التواصل مع المطوّر","devContact")}${it("🔄","تحديث التطبيق لآخر إصدار","appRefresh")}${it("🚪","تسجيل الخروج","logoutA")}</div>
   <p style="text-align:center;font-size:12px;color:var(--mut)">${$("who").textContent} · ${document.querySelector(".credit")?.textContent.match(/الإصدار [\d.]+/)?.[0]||""}</p><div class="acts"><button class="btn sec" data-a="close">إغلاق</button></div>`); });
 A.pmGo=d=>{ closeModal(); go(d.t); };
@@ -1170,7 +1176,7 @@ const SWITCHES=[["clinic","📅 حجز موعد بالعيادة"],["doctors","�
 V.ctl = {
   ctrl:()=>`<div class="bar"><span style="color:var(--mut)">كل إعدادات المجمع من مكان واحد</span></div>`,
   body:()=>{ const off=(CFG||{}).off||{}, P=(CFG||{}).print||{}, dis=isViewer?"disabled":"", b=(ic,t,k)=>`<button class="ctlb" data-a="pmGo" data-t="${k}"><span>${ic}</span>${t}</button>`;
-    return `<div class="box"><h2>⚙️ لوحة التحكم</h2><div class="ctlg">${b("🏥","الأقسام","depts")}${b("🔐","صلاحيات الموظفين والكاميرات","mgrs")}${b("🪪","الكادر والمناوبات","staffm")}${b("📦","الجرد","mat")}${b("📝","طلبات المواد","mreq")}${b("💊","الصيدلية","pharm")}${b("📹","الكاميرات","cams")}${b("📊","التقارير والنسخة الاحتياطية","reports")}${realOwner?b("📱","الأجهزة المسجّلة","devices")+b("📜","سجل التعديلات","audit"):""}${b("📈","التحليلات والرسوم","stats")}${b("📣","رسائل جماعية واتساب","bulk")}${b("🖼️","بوستر العروض وصورة الانستا","poster")}${b("📌","لوحة الكادر والمهام","board")}${b("🎟️","كوبونات الخصم","coupons")}${b("💵","الصندوق اليومي","cash")}${b("💲","قائمة الأسعار","prices")}${b("🔧","صيانة الأجهزة","equip")}${b("📑","العقود والإجازات الرسمية","odocs")}${b("📖","دليل الاستخدام","help")}<button class="ctlb" data-a="viewerCode"><span>🔔</span>كود إشعارات منار</button></div></div>
+    return `<div class="box"><h2>⚙️ لوحة التحكم</h2><div class="ctlg">${b("🛠️","مركز التحكم الكامل: كل الإعدادات والألوان والمميزات","cfgx")}${b("🏥","الأقسام","depts")}${b("🔐","صلاحيات الموظفين والكاميرات","mgrs")}${b("🪪","الكادر والمناوبات","staffm")}${b("📦","الجرد","mat")}${b("📝","طلبات المواد","mreq")}${b("💊","الصيدلية","pharm")}${b("📹","الكاميرات","cams")}${b("📊","التقارير والنسخة الاحتياطية","reports")}${realOwner?b("📱","الأجهزة المسجّلة","devices")+b("📜","سجل التعديلات","audit"):""}${b("📈","التحليلات والرسوم","stats")}${b("📣","رسائل جماعية واتساب","bulk")}${b("🖼️","بوستر العروض وصورة الانستا","poster")}${b("📌","لوحة الكادر والمهام","board")}${b("🎟️","كوبونات الخصم","coupons")}${b("💵","الصندوق اليومي","cash")}${b("💲","قائمة الأسعار","prices")}${b("🔧","صيانة الأجهزة","equip")}${b("📑","العقود والإجازات الرسمية","odocs")}${b("📖","دليل الاستخدام","help")}<button class="ctlb" data-a="viewerCode"><span>🔔</span>كود إشعارات منار</button></div></div>
     <div class="box"><h2>📱 شنو يبين للمرضى بتطبيقهم</h2><p style="margin:0 0 10px;color:var(--mut);font-size:14px">شيل الصح ✔ عن أي ميزة حتى تختفي من تطبيق المرضى، وترجع لمن ترجّع الصح. يتغير على طول.</p><div class="ctls">${SWITCHES.map(([k,n])=>`<label class="pchk"><input type="checkbox" data-off="${k}" ${off[k]?"":"checked"} ${dis}><span>${n}</span></label>`).join("")}</div></div>
     <div class="box"><h2>🖨️ الوصل والطباعة</h2><div class="form"><label>اسم المجمع بالوصل<input id="pr_head" value="${esc(P.head||"مجمع آرتو حكمت الطبي")}" ${dis}></label><label>سطر تحت الاسم (عنوان أو هاتف)<input id="pr_sub" value="${esc(P.sub||"")}" ${dis}></label><label>آخر سطر بالوصل<input id="pr_foot" value="${esc(P.foot||"شكراً لثقتكم · 07880001013")}" ${dis}></label><label>الحجم الافتراضي<select id="pr_size" ${dis}>${PRT_SIZES.map(([k,n])=>`<option value="${k}" ${(P.size||"80")===k?"selected":""}>${n}</option>`).join("")}</select></label></div>
       <label class="pchk" style="margin-top:10px"><input type="checkbox" id="pr_after" ${P.after===false?"":"checked"} ${dis}><span>يطلع الوصل للطباعة بعد كل زيارة أو تسديد</span></label>
@@ -1252,11 +1258,11 @@ function debtWaP(pid,total,name){ const ph=String(pat(pid)?.phone||"").replace(/
   const m=`مرحبًا ${name||""} 🌷\nنذكّرك بلطف بوجود مبلغ متبقي ${money(total)} من زياراتك لمجمع آرتو حكمت الطبي.\nتكدر تسدده بأي زيارة جاية.\nشكراً لثقتك 🌸\nللاستفسار: 07880001013`; return ph?`https://wa.me/964${ph}?text=${encodeURIComponent(m)}`:""; }
 A.debtAll=()=>{ const G={}; S.visits.filter(v=>debtOf(v)>0).forEach(v=>{ const g=G[v.patientId]=G[v.patientId]||{pid:v.patientId,name:v.patientName,total:0,rem:0}; g.total+=debtOf(v); g.rem=Math.max(g.rem,+v.remMs||0); });
   const L=Object.values(G).sort((a,b)=>a.rem-b.rem||b.total-a.total);
-  openModal(`<h2>📤 تذكير كل المدينين (${L.length})</h2><p style="margin:0 0 8px;color:var(--mut);font-size:14px">اضغط على كل واحد، تنفتح رسالة الواتساب جاهزة. واللي ذكّرته ينكتب يمه التاريخ.</p>${table(["المريض","الدين","آخر تذكير",""],L.map(g=>{ const u=debtWaP(g.pid,g.total,g.name); return `<tr><td data-l="المريض"><b>${esc(g.name)}</b></td><td class="n" data-l="الدين">${money(g.total)}</td><td class="n" data-l="آخر تذكير">${g.rem?new Date(g.rem).toLocaleDateString("ar-IQ",{day:"numeric",month:"short"}):"—"}</td><td>${u?`<a class="btn sm wa" target="_blank" rel="noopener" href="${esc(u)}" data-rem="${esc(g.pid)}">واتساب</a>`:"ماكو رقم"}</td></tr>`; }))}<div class="acts"><button class="btn sec" data-a="close">إغلاق</button></div>`); };
+  openModal(`<h2>📤 تذكير كل المدينين (${L.length})</h2><p style="margin:0 0 8px;color:var(--mut);font-size:14px">اضغط على كل واحد، تنفتح رسالة الواتساب جاهزة. واللي ذكّرته ينكتب يمه التاريخ.</p>${autoSendOn()?`<div class="acts" style="justify-content:flex-start;margin:0 0 8px"><button class="btn" data-a="debtAuto">🚀 ذكّرهم كلهم تلقائياً</button></div>`:""}${table(["المريض","الدين","آخر تذكير",""],L.map(g=>{ const u=debtWaP(g.pid,g.total,g.name); return `<tr><td data-l="المريض"><b>${esc(g.name)}</b></td><td class="n" data-l="الدين">${money(g.total)}</td><td class="n" data-l="آخر تذكير">${g.rem?new Date(g.rem).toLocaleDateString("ar-IQ",{day:"numeric",month:"short"}):"—"}</td><td>${u?`<a class="btn sm wa" target="_blank" rel="noopener" href="${esc(u)}" data-rem="${esc(g.pid)}">واتساب</a>`:"ماكو رقم"}</td></tr>`; }))}<div class="acts"><button class="btn sec" data-a="close">إغلاق</button></div>`); };
 document.addEventListener("click",e=>{ const a=e.target.closest&&e.target.closest("[data-rem]"); if(!a||isViewer) return; const pid=a.dataset.rem, ms=Date.now(); S.visits.filter(v=>v.patientId===pid&&debtOf(v)>0).forEach(v=>_updateDoc(doc(db,"visits",v.id),{remMs:ms}).catch(()=>{})); a.textContent="✔ انرسل"; });
 
 /* تنبيهات تشتغل مرة باليوم من جهاز المالك */
-function ownerDaily(){ if(!realOwner) return; const k="ahOwn"+today(); try{ if(localStorage.getItem(k)) return; localStorage.setItem(k,"1"); }catch(e){}
+function ownerDaily(){ if(!realOwner||paidOn("server")) return; const k="ahOwn"+today(); try{ if(localStorage.getItem(k)) return; localStorage.setItem(k,"1"); }catch(e){}
   const eq=(S.m_equip||[]).filter(x=>{ const n=eqNext(x); return n&&daysTo(n)<=7; }), dc=(S.odocs||[]).filter(x=>x.expiry&&daysTo(x.expiry)<=30);
   if(eq.length) ntfyPost(CFG.ntfyStaff,"🔧 صيانة الأجهزة",`${eq.length} جهاز صيانته قربت أو فاتت: ${eq.slice(0,5).map(x=>x.name).join("، ")}`,3,"wrench");
   const fx=fxDue(); if(fx.length) ntfyPost(CFG.ntfyStaff,"🧾 فواتير يستحق دفعها",`${fx.map(f=>f.name).join("، ")}`,4,"receipt");
@@ -1326,7 +1332,7 @@ const bulkList=()=>{ const f=$("bkF")?.value||"all", last={}; S.visits.forEach(v
 V.bulk = {
   ctrl:()=>`<div class="bar"><label>منو يوصله<select id="bkF"><option value="all">كل المرضى</option><option value="d30">زاروا آخر شهر</option><option value="d90">زاروا آخر 3 أشهر</option><option value="old">ما زاروا من 3 أشهر</option><option value="debt">عليهم ديون</option>${SECTIONS.map(x=>`<option value="s:${esc(x)}">${esc(x)}</option>`).join("")}</select></label></div>`,
   body:()=>{ const L=bulkList();
-    return `<div class="box"><h2>📣 رسالة جماعية</h2><div class="acts" style="justify-content:flex-start;margin:0 0 8px">${BULK_T.map((t,i)=>`<button class="btn sm sec" data-a="bkTpl" data-i="${i}">${t[0]}</button>`).join("")}</div><textarea id="bkT" rows="5" style="width:100%">${esc(BK.t)}</textarea><p style="margin:6px 0 0;font-size:13px;color:var(--mut)">اكتب <b dir="ltr">{name}</b> وينكتب مكانها اسم كل مريض. الواتساب يحتاج ضغطة لكل واحد، لأن الإرسال التلقائي يحتاج اشتراك مدفوع.</p></div>
+    return `<div class="box"><h2>📣 رسالة جماعية</h2>${autoSendOn()&&!isViewer?`<div class="acts" style="justify-content:flex-start;margin:0 0 8px"><button class="btn" data-a="bkAuto">🚀 أرسل للكل تلقائياً (${paidOn("wa")?"واتساب":"SMS"})</button></div>`:""}${paidOn("ai")&&!isViewer?`<div class="acts" style="justify-content:flex-start;margin:0 0 8px"><button class="btn sec" data-a="aiBulk">✨ اكتب الرسالة بالذكاء الاصطناعي</button></div>`:""}<div class="acts" style="justify-content:flex-start;margin:0 0 8px">${BULK_T.map((t,i)=>`<button class="btn sm sec" data-a="bkTpl" data-i="${i}">${t[0]}</button>`).join("")}</div><textarea id="bkT" rows="5" style="width:100%">${esc(BK.t)}</textarea><p style="margin:6px 0 0;font-size:13px;color:var(--mut)">اكتب <b dir="ltr">{name}</b> وينكتب مكانها اسم كل مريض. الواتساب يحتاج ضغطة لكل واحد، لأن الإرسال التلقائي يحتاج اشتراك مدفوع.</p></div>
     <div class="box"><h2>👥 يوصل لـ ${L.length} مريض · انرسل ${L.filter(p=>BK.sent.has(p.id)).length}</h2>${table(["المريض","الهاتف",""],L.slice(0,400).map(p=>`<tr><td data-l="المريض"><b>${esc(p.name)}</b></td><td class="n" data-l="الهاتف">${esc(p.phone)}</td><td>${BK.sent.has(p.id)?"✔ انرسل":`<button class="btn sm wa" data-a="bkSend" data-id="${esc(p.id)}">واتساب</button>`}</td></tr>`))}</div>`; } };
 document.addEventListener("input",e=>{ if(e.target&&e.target.id==="bkT") BK.t=e.target.value; });
 A.bkTpl=d=>{ BK.t=BULK_T[+d.i][1]; const t=$("bkT"); if(t) t.value=BK.t; };
@@ -1375,7 +1381,7 @@ A.fxPaid=d=>updateDoc(doc(db,"m_fixed",d.id),{paidM:thisMonth()}).then(()=>toast
 /* ---------- الدفعة الرابعة: بوستر العروض وصورة الانستا، طرد كل الأجهزة ---------- */
 const PAT_URL="https://mlak73939-design.github.io/homecare/";
 let PST={t:"",b:"",u:""};
-const pstInit=()=>{ if(!PST.u){ const o=((CFG||{}).offers||[]).filter(x=>x&&x.on!==false)[0]||{}; PST={t:o.title||"عرض خاص",b:o.body||"",u:PAT_URL}; } return PST; };
+const pstInit=()=>{ if(!PST.u){ const o=((CFG||{}).offers||[]).filter(x=>x&&x.on!==false)[0]||{}; PST={t:o.title||"عرض خاص",b:o.body||"",u:(CFG||{}).appUrl||PAT_URL}; } return PST; };
 V.poster = {
   ctrl:()=>`<div class="bar"><span style="color:var(--mut)">بوستر للطباعة وصورة للانستا، بيهن باركود يفتح تطبيق المرضى</span></div>`,
   body:()=>{ const P=pstInit(), offs=((CFG||{}).offers||[]).filter(x=>x&&x.title);
@@ -1401,6 +1407,149 @@ A.pstImg=async()=>{ try{ const q=await pstQr(), W=1080, H=1350, c=document.creat
 A.kickAll=async()=>{ if(!realOwner) return; const meS=curSid("complex",user), L=sessions.filter(x=>!x.revoked&&x.id!==meS); if(!L.length) return toast("ماكو أجهزة ثانية داخلة");
   if(!confirm(`🔒 تطرد كل الأجهزة (${L.length}) عدا هذا التلفون؟ كلهم يطلعون من الحسابات فوراً.`)) return;
   try{ await Promise.all(L.map(x=>updateDoc(doc(db,"sessions",x.id),{revoked:true,revokedMs:Date.now()}))); toast(`🔒 انطردت ${L.length} أجهزة`); }catch(e){ toast("ما تم: "+e.code); } };
+
+/* ---------- 🛠️ مركز التحكم الكامل: كل إعدادات التطبيقين من مكان واحد ---------- */
+const CFG_AR={banner:"شريط الإعلان بالرئيسية",hours:"أوقات الدوام",showPrices:"إظهار الأسعار للمرضى",googleReview:"رابط تقييم Google",bdayGift:"هدية عيد الميلاد",faq:"الأسئلة الشائعة",packages:"الباقات",rentals:"أجهزة التأجير",courses:"الدورات",jobs:"الوظائف",clinicLat:"موقع المجمع: خط العرض",clinicLng:"موقع المجمع: خط الطول",attRadius:"مسافة تسجيل الحضور (متر)",pointsVisit:"نقاط كل زيارة",pointsRef:"نقاط كل دعوة صديق",pointsNote:"شرح النقاط للمريض",services:"الخدمات",social:"حسابات التواصل",offers:"العروض",tips:"النصائح والفيديوهات",doctors:"الأطباء",appUrl:"رابط تطبيق المرضى (للباركود والبوسترات)"};
+const FLD_AR={title:"العنوان",body:"التفاصيل",name:"الاسم",spec:"الاختصاص",hours:"الأوقات",photo:"الصورة",handle:"الحساب",q:"السؤال",a:"الجواب",desc:"الوصف",icon:"الأيقونة",price:"السعر",on:"شغّالة",pref:"تحتاج موعد",id:"الرمز",link:"الرابط",img:"الصورة",until:"لغاية",date:"التاريخ",place:"المكان",phone:"الهاتف",url:"الرابط"};
+const CFG_SKIP=["depts","sections","off","print","paid","theme","ntfyStaff","ntfyViewer","ntfyAll","ntfyDept","dentalSvc","deptsMs","seeded"];
+const CFG_ORDER=["banner","hours","showPrices","services","doctors","offers","tips","faq","packages","rentals","courses","jobs","social","pointsVisit","pointsRef","pointsNote","googleReview","bdayGift","appUrl","clinicLat","clinicLng","attRadius"];
+const CX_TPL={services:()=>({id:"s"+Date.now().toString(36),name:"",desc:"",icon:"heart",pref:true,on:true}),doctors:()=>({name:"",spec:"",hours:"",photo:""}),faq:()=>({q:"",a:""}),social:()=>({name:"",handle:""}),rentals:()=>""};
+let CX=null, CXX=false, CXT="app";
+const cxInit=()=>{ if(!CX) CX=JSON.parse(JSON.stringify(CFG||{})); return CX; };
+const cxGet=p=>p.split(".").reduce((o,k)=>o==null?o:o[k],cxInit());
+const cxSet=(p,v)=>{ const ks=p.split("."), last=ks.pop(), o=ks.reduce((o,k)=>o[k],cxInit()); o[last]=v; CXX=true; };
+const cxKeys=()=>{ const C=cxInit(); return [...CFG_ORDER,...Object.keys(C).filter(k=>!CFG_ORDER.includes(k)&&!CFG_SKIP.includes(k))]; };
+const cxLong=(k,v)=>/body|desc|note|banner|^a$|text/i.test(k)||String(v||"").length>60;
+function cxField(p,k,v){ const lab=esc(FLD_AR[k]||CFG_AR[k]||k), dis=isViewer?"disabled":"", P=esc(p);
+  if(typeof v==="boolean") return `<label class="pchk"><input type="checkbox" data-cx="${P}" data-ty="b" ${v?"checked":""} ${dis}><span>${lab}</span></label>`;
+  if(typeof v==="number"||["clinicLat","clinicLng","attRadius","pointsVisit","pointsRef"].includes(k)) return `<label>${lab}<input data-cx="${P}" data-ty="n" type="number" step="any" value="${v??""}" ${dis}></label>`;
+  if(/photo|img|image/i.test(k)) return `<label>${lab}<span class="cximg">${v?`<img src="${esc(v)}" alt="">`:"ماكو صورة"}</span>${isViewer?"":`<input type="file" accept="image/*" data-cxf="${P}">${v?`<button type="button" class="btn sm red" data-a="cxClr" data-p="${P}">شيل الصورة</button>`:""}`}</label>`;
+  if(v!==null&&typeof v==="object") return `<label class="full">${lab}<textarea data-cx="${P}" data-ty="j" rows="3" dir="ltr" ${dis}>${esc(JSON.stringify(v))}</textarea></label>`;
+  if(cxLong(k,v)) return `<label class="full">${lab}<textarea data-cx="${P}" rows="2" ${dis}>${esc(v??"")}</textarea></label>`;
+  return `<label>${lab}<input data-cx="${P}" value="${esc(v??"")}" ${dis}></label>`; }
+function cxList(p,arr){ const strs=arr.every(x=>x===null||typeof x!=="object"), P=esc(p);
+  const ctl=i=>isViewer?"":`<div class="cxact"><button type="button" class="btn sm sec" data-a="cxMv" data-p="${P}" data-i="${i}" data-d="-1">⬆</button><button type="button" class="btn sm sec" data-a="cxMv" data-p="${P}" data-i="${i}" data-d="1">⬇</button><button type="button" class="btn sm red" data-a="cxDel" data-p="${P}" data-i="${i}">حذف</button></div>`;
+  const items=arr.map((it,i)=>strs?`<div class="cxrow"><input data-cx="${esc(p+"."+i)}" value="${esc(it??"")}" ${isViewer?"disabled":""}>${ctl(i)}</div>`:`<div class="cxitem"><div class="form">${Object.keys(it||{}).map(k=>cxField(p+"."+i+"."+k,k,it[k])).join("")}</div>${ctl(i)}</div>`).join("");
+  return (items||`<p style="color:var(--mut);margin:0">فاضية${(CFG||{})[p]===undefined?" (تطبيق المرضى يستعمل القائمة الأصلية)":""}</p>`)+(isViewer?"":`<button type="button" class="btn sm" data-a="cxAdd" data-p="${P}">+ إضافة</button>`); }
+function cxApp(){ const C=cxInit();
+  return `<div class="box"><h2>📱 كل إعدادات تطبيق المرضى</h2><p style="margin:0 0 8px;color:var(--mut);font-size:14px">افتح أي قسم وغيّر بيه، وبعدين اضغط «💾 حفظ» فوق. قبل كل حفظ تنحفظ نسخة من الإعدادات القديمة، فتكدر ترجعها من «نسخ الإعدادات».</p>
+  ${cxKeys().map(k=>{ const v=C[k], lab=esc(CFG_AR[k]||k);
+    if(Array.isArray(v)||(v===undefined&&["services","doctors","offers","tips","faq","packages","rentals","courses","jobs","social"].includes(k))) return `<details class="cxsec"><summary>${lab} <span class="tag">${(v||[]).length}</span></summary>${cxList(k,v||(C[k]=[]))}</details>`;
+    return `<div class="cxone">${cxField(k,k,v===undefined?(["showPrices"].includes(k)?false:["pointsVisit","pointsRef","attRadius","clinicLat","clinicLng"].includes(k)?0:""):v)}</div>`; }).join("")}</div>`; }
+const cxEdit=e=>{ const t=e.target; if(!t||!t.dataset||t.dataset.cx===undefined||isViewer) return; let v=t.value;
+  if(t.dataset.ty==="b") v=t.checked; else if(t.dataset.ty==="n") v=t.value===""?0:+t.value; else if(t.dataset.ty==="j"){ try{ v=JSON.parse(t.value); t.style.borderColor=""; }catch(x){ t.style.borderColor="var(--acc)"; return; } }
+  cxSet(t.dataset.cx,v); };
+document.addEventListener("input",cxEdit); document.addEventListener("change",cxEdit);
+document.addEventListener("change",e=>{ const t=e.target; if(!t||!t.dataset||t.dataset.cxf===undefined||!t.files||!t.files[0]) return; const p=t.dataset.cxf, f=t.files[0], img=new Image(), u=URL.createObjectURL(f);
+  img.onload=()=>{ const M=600, k=Math.min(1,M/Math.max(img.width,img.height)), c=document.createElement("canvas"); c.width=Math.round(img.width*k); c.height=Math.round(img.height*k); c.getContext("2d").drawImage(img,0,0,c.width,c.height); let q=.82, out=c.toDataURL("image/jpeg",q); while(out.length>180000&&q>.4){ q-=.1; out=c.toDataURL("image/jpeg",q); } URL.revokeObjectURL(u); cxSet(p,out); refresh(); }; img.src=u; });
+A.cxTab=d=>{ CXT=d.t; $("ctrl").innerHTML=V.cfgx.ctrl(); refresh(); };
+A.cxAdd=d=>{ const arr=cxGet(d.p)||[]; const it=CX_TPL[d.p]?CX_TPL[d.p]():arr.length&&typeof arr[0]==="object"&&arr[0]?Object.fromEntries(Object.entries(arr[0]).map(([k,v])=>[k,typeof v==="boolean"?true:typeof v==="number"?0:k==="id"?"s"+Date.now().toString(36):""])):arr.length?"":{title:"",body:""};
+  arr.push(it); cxSet(d.p,arr); refresh(); };
+A.cxDel=d=>{ const arr=cxGet(d.p); if(!arr||!confirm("تحذف هذا العنصر؟")) return; arr.splice(+d.i,1); cxSet(d.p,arr); refresh(); };
+A.cxMv=d=>{ const arr=cxGet(d.p), i=+d.i, j=i+(+d.d); if(!arr||j<0||j>=arr.length) return; [arr[i],arr[j]]=[arr[j],arr[i]]; cxSet(d.p,arr); refresh(); };
+A.cxClr=d=>{ cxSet(d.p,""); refresh(); };
+async function cfgBackup(why){ try{ await _addDoc(collection(db,"m_cfgbak"),{ms:Date.now(),by:(user.email||"").toLowerCase(),why:why||"",data:JSON.parse(JSON.stringify(CFG||{}))});
+  const L=(S.m_cfgbak||[]).slice().sort((a,b)=>b.ms-a.ms); L.slice(14).forEach(x=>_deleteDoc(doc(db,"m_cfgbak",x.id)).catch(()=>{})); }catch(e){} }
+A.cxSave=async()=>{ if(!realOwner) return; if(!CXX) return toast("ما تغيّر شي");
+  const C=cxInit(), out={}; cxKeys().forEach(k=>{ if(C[k]!==undefined&&!((CFG||{})[k]===undefined&&Array.isArray(C[k])&&!C[k].length)) out[k]=C[k]; });
+  if(JSON.stringify(out).length>900000) return toast("الإعدادات كبيرة هواية (صور كثيرة). صغّر أو شيل بعض الصور");
+  try{ await cfgBackup("قبل حفظ مركز التحكم"); await setDoc(doc(db,"config","app"),out,{merge:true}); CX=null; CXX=false; toast("انحفظت ✔ وتطبيق المرضى يتحدّث على طول"); refresh(); }catch(e){ toast("ما انحفظ: "+e.code); } };
+A.cxUndo=()=>{ if(!CXX||confirm("تلغي التغييرات اللي ما انحفظت؟")){ CX=null; CXX=false; refresh(); } };
+
+/* 🎨 الشكل والألوان */
+const mixW=(h,k)=>{ const n=parseInt(String(h).replace("#",""),16); if(isNaN(n)) return h; const c=[n>>16&255,n>>8&255,n&255].map(x=>Math.round(x+(255-x)*k)); return "#"+c.map(x=>x.toString(16).padStart(2,"0")).join(""); };
+const PALS=[["الأزرق الأصلي","#1d4e7e","#c9a24e","#1e5a8c"],["الأخضر الطبي","#16675a","#c9a24e","#16675a"],["البنفسجي","#5b3d8f","#d4a64b","#5b3d8f"],["الوردي للتجميل","#a23a6b","#c9a24e","#8c2f5c"],["الكحلي الداكن","#1b2a41","#d1a54a","#1b2a41"]];
+function applyAdmTheme(){ const t=(CFG||{}).theme||{}, r=document.documentElement.style; if(t.adm&&/^#[0-9a-f]{6}$/i.test(t.adm)){ r.setProperty("--pri",t.adm); r.setProperty("--pri2",mixW(t.adm,.9)); } else { r.removeProperty("--pri"); r.removeProperty("--pri2"); } }
+let TH=null;
+function cxLook(){ const t=TH||(TH={...{pri:"#1d4e7e",gold:"#c9a24e",adm:"#1e5a8c"},...(((CFG||{}).theme)||{})}), dis=isViewer?"disabled":"";
+  return `<div class="box"><h2>🎨 ألوان التطبيقين</h2><div class="form"><label>تطبيق المرضى: اللون الأساسي<input type="color" data-th="pri" value="${esc(t.pri)}" ${dis}></label><label>تطبيق المرضى: اللون الذهبي<input type="color" data-th="gold" value="${esc(t.gold)}" ${dis}></label><label>تطبيق الإدارة: اللون الأساسي<input type="color" data-th="adm" value="${esc(t.adm)}" ${dis}></label></div>
+    <div class="thprev"><span style="background:${esc(t.pri)}">المرضى</span><span style="background:${esc(t.gold)}">ذهبي</span><span style="background:${esc(t.adm)}">الإدارة</span></div>
+    ${isViewer?"":`<p style="margin:10px 0 6px;font-weight:700">ألوان جاهزة</p><div class="acts" style="justify-content:flex-start">${PALS.map((p,i)=>`<button type="button" class="btn sm" style="background:${p[1]}" data-a="thPal" data-i="${i}">${p[0]}</button>`).join("")}</div>
+    <div class="acts"><button class="btn" data-a="thSave">💾 حفظ الألوان</button><button class="btn sec" data-a="thReset">رجّع الألوان الأصلية</button></div>`}</div>`; }
+document.addEventListener("input",e=>{ const t=e.target; if(t&&t.dataset&&t.dataset.th&&TH){ TH[t.dataset.th]=t.value; const pv=document.querySelector(".thprev"); if(pv) pv.outerHTML=`<div class="thprev"><span style="background:${TH.pri}">المرضى</span><span style="background:${TH.gold}">ذهبي</span><span style="background:${TH.adm}">الإدارة</span></div>`; } });
+A.thPal=d=>{ const p=PALS[+d.i]; TH={pri:p[1],gold:p[2],adm:p[3]}; refresh(); };
+A.thSave=async()=>{ if(!realOwner||!TH) return; try{ await cfgBackup("قبل تغيير الألوان"); await setDoc(doc(db,"config","app"),{theme:TH},{merge:true}); toast("انحفظت الألوان ✔"); }catch(e){ toast("ما انحفظ: "+e.code); } };
+A.thReset=async()=>{ if(!realOwner||!confirm("ترجّع الألوان الأصلية؟")) return; TH={pri:"#1d4e7e",gold:"#c9a24e",adm:"#1e5a8c"}; try{ await setDoc(doc(db,"config","app"),{theme:{pri:"",gold:"",adm:""}},{merge:true}); toast("رجعت الألوان الأصلية"); refresh(); }catch(e){ toast("ما تم: "+e.code); } };
+
+/* 💾 نسخ الإعدادات */
+function cxBak(){ const L=(S.m_cfgbak||[]).slice().sort((a,b)=>b.ms-a.ms);
+  return `<div class="box"><h2>💾 نسخ الإعدادات</h2><p style="margin:0 0 8px;color:var(--mut);font-size:14px">كل مرة تحفظ من مركز التحكم تنحفظ نسخة من الإعدادات اللي قبلها (آخر 15 نسخة). وتكدر تنزّل الإعدادات كملف وترجعها بأي وقت.</p>
+    <div class="acts" style="justify-content:flex-start"><button class="btn" data-a="cxDown">⬇️ نزّل الإعدادات كملف</button>${realOwner?`<label class="btn sec" style="cursor:pointer">⬆️ رجّع من ملف<input type="file" accept="application/json,.json" id="cxUp" style="display:none"></label>`:""}</div>
+    ${table(["التاريخ","السبب",""],L.map(x=>`<tr><td class="n" data-l="التاريخ">${new Date(x.ms).toLocaleString("ar-IQ",{dateStyle:"medium",timeStyle:"short"})}</td><td data-l="السبب">${esc(x.why||"")}</td><td>${realOwner?`<button class="btn sm sec" data-a="cxRestore" data-id="${esc(x.id)}">↩️ رجّع هذي النسخة</button>`:""}</td></tr>`))}</div>`; }
+A.cxDown=()=>{ const b=new Blob([JSON.stringify(CFG||{},null,2)],{type:"application/json"}), a=document.createElement("a"); a.href=URL.createObjectURL(b); a.download="artohikmat-settings-"+today()+".json"; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),4000); };
+A.cxRestore=async d=>{ if(!realOwner) return; const x=(S.m_cfgbak||[]).find(y=>y.id===d.id); if(!x||!confirm("ترجّع الإعدادات لهذي النسخة؟ الإعدادات الحالية تنحفظ نسخة قبلها.")) return;
+  try{ await cfgBackup("قبل الإرجاع لنسخة "+new Date(x.ms).toLocaleDateString("ar-IQ")); await setDoc(doc(db,"config","app"),x.data||{}); CX=null; CXX=false; toast("رجعت الإعدادات ✔"); }catch(e){ toast("ما تم: "+e.code); } };
+document.addEventListener("change",async e=>{ const t=e.target; if(!t||t.id!=="cxUp"||!t.files||!t.files[0]||!realOwner) return; try{ const j=JSON.parse(await t.files[0].text()); if(!j||typeof j!=="object"||Array.isArray(j)) throw 0;
+  if(!confirm(`ترجّع الإعدادات من الملف (${Object.keys(j).length} إعداد)؟ الإعدادات الحالية تنحفظ نسخة قبلها.`)) return; await cfgBackup("قبل الإرجاع من ملف"); await setDoc(doc(db,"config","app"),j); CX=null; CXX=false; toast("رجعت الإعدادات من الملف ✔"); }catch(x){ toast("الملف مو ملف إعدادات صحيح"); } t.value=""; });
+
+/* 🧩 كل المميزات: المسوّاة والباقية والمقترحة */
+const FEAT_ST={ok:["✅","شغّالة"],paid:["🔒","جاهزة وتنتظر اشتراك"],soon:["🔜","الدفعة الجاية"],idea:["💡","مقترحة جديدة"]};
+const FEATS=[
+ ["p","ok","حجز زيارة منزلية وتتبّعها"],["p","ok","حجز موعد بالعيادات وبالأطباء"],["p","ok","الأطباء وأوقاتهم"],["p","ok","العروض والباقات"],["p","ok","تأجير الأجهزة الطبية"],["p","ok","المتجر وطلب الأدوية من الصيدلية والتوصيل"],["p","ok","المحادثة مع الاستقبال (نص وصوت وصور)"],["p","ok","الاتصال الصوتي من التطبيق"],["p","ok","الملف الطبي: نتائج، وصفات، فواتير، جلسات، تقارير"],["p","ok","طباعة ومشاركة وقراءة النتائج بصوت مع باركود التحقق"],["p","ok","تنبيه قيم التحاليل (طبيعي، خارج المعدل، خطرة)"],["p","ok","تذكير مواعيد الأدوية والجلسات"],["p","ok","النقاط ودعوة الأصدقاء والمستويات"],["p","ok","الدور بالعيادات"],["p","ok","بطاقة المريض بالباركود"],["p","ok","حساب العائلة"],["p","ok","سجل صحتي ومتابعة الحمل والأطفال"],["p","ok","الأدوات الصحية ومعلومات الأدوية"],["p","ok","الطوارئ والبطاقة الإلكترونية"],["p","ok","إهداء خدمة وطلب تقرير"],["p","ok","الشكاوى والاقتراحات وتقييم الزيارة"],["p","ok","الدورات وقبل وبعد والوظائف"],["p","ok","النصائح بروابط الفيديو والمساعد"],["p","ok","ثلاث لغات ووضع كبار السن"],["p","ok","يشتغل بدون إنترنت ويتزامن"],["p","ok","إخفاء الأسعار بمفتاح"],
+ ["k","ok","الحضور بالموقع (يدوي وتلقائي) مع شرح الإذن"],["k","ok","طلبات القسم وتحويلها لقسم ثاني"],["k","ok","الزيارات والتوصيلات المرسلة للموظف"],["k","ok","طلبات الأدوية للصيدلية"],["k","ok","لوحة الكادر: إعلانات، مهام، موظف الشهر، تدريب"],["k","ok","ملفات المرضى وقوالب الوصفات والملاحظات الصوتية (لمن مسموح)"],["k","ok","إشعارات شخصية لكل موظف"],["k","ok","15 صلاحية لكل موظف"],["k","ok","حساب الدخول ينسوّى من التطبيق"],
+ ["m","ok","المرضى والزيارات والدفعات والديون"],["m","ok","الوصل والطباعة بأي طابعة"],["m","ok","الصندوق اليومي"],["m","ok","قائمة الأسعار"],["m","ok","كوبونات الخصم"],["m","ok","المصاريف والمخزن والفواتير الثابتة وتنبيهها"],["m","ok","التقارير والنسخة الاحتياطية"],["m","ok","التحليلات والتوقعات وأداء الكادر"],["m","ok","التقرير اليومي بالإشعار"],["m","ok","الكادر: مناوبات، إجازات، سلف، رواتب"],["m","ok","الأقسام وأقسام الحسابات"],["m","ok","صلاحيات الموظفين"],["m","ok","الجرد وتنبيهاته وطلبات المواد"],["m","ok","الصيدلية: الجرد والتفاصيل والحضور"],["m","ok","الكاميرات وكاميرا غرفة لكل مدير"],["m","ok","الأجهزة المسجّلة وطردها كلها بضغطة"],["m","ok","سجل التعديلات"],["m","ok","صيانة الأجهزة"],["m","ok","العقود والإجازات الرسمية"],["m","ok","ملاحظات سرية على المريض"],["m","ok","رسائل جماعية بالواتساب"],["m","ok","بوستر العروض وصورة الانستا"],["m","ok","تذكير الديون الأسبوعي"],["m","ok","كرت المريض ومسحه بالكاميرا"],["m","ok","لوحة التحكم ومفاتيح ميزات المرضى"],["m","ok","مركز التحكم الكامل والألوان ونسخ الإعدادات"],["m","ok","منار: مشاهدة فقط بالتطبيقين"],
+ ["$","paid","واتساب تلقائي (WhatsApp Business API)"],["$","paid","رسائل SMS"],["$","paid","الدفع الإلكتروني"],["$","paid","المساعد الذكي AI للكادر"],["$","paid","خادم Firebase: تقارير وتذكيرات بوقت ثابت"],["$","paid","خادم مكالمات TURN"],["$","paid","دومين وإيميلات رسمية"],["$","paid","نشر التطبيق بالمتاجر"],
+ ["s","soon","ملصق باركود للعينات وتتبّع العينة"],["s","soon","حجز متكرر للجلسات"],["s","soon","تعويض الموعد الملغي من قائمة الانتظار"],["s","soon","عدّاد تنازلي للموعد"],["s","soon","دردشة داخلية للكادر"],["s","soon","تبادل المناوبات بموافقتك"],["s","soon","حوافز تلقائية للكادر"],["s","soon","سجل الموردين وفواتير الشراء بالصور"],["s","soon","تذكير شرب الماي"],["s","soon","متابعة الدورة الشهرية"],["s","soon","تمارين يومية"],["s","soon","مسابقة صحية شهرية"],["s","soon","بطاقة طوارئ لشاشة القفل"],
+ ["i","idea","استمارة موافقة إلكترونية بالتوقيع (للتجميل والأسنان)"],["i","idea","كشف حساب المريض المطبوع"],["i","idea","جرد بمسح باركود العلب"],["i","idea","سجل تطعيمات الأطفال"],["i","idea","مواعيد بالساعة لكل طبيب بدون تعارض"],["i","idea","صور قبل وبعد داخل ملف المريض"],["i","idea","تذكير المريض قبل موعده بيوم"],["i","idea","شاشة مؤشرات لحظية للإدارة"],["i","idea","نسخة احتياطية أسبوعية تلقائية"]];
+const FEAT_G={p:"📱 تطبيق المرضى",k:"👩‍⚕️ تطبيق الكادر",m:"🖥️ تطبيق الإدارة",$:"🔌 تحتاج اشتراك",s:"🔜 الدفعة الجاية",i:"💡 مقترحات جديدة"};
+function cxFeat(){ const c=k=>FEATS.filter(f=>f[1]===k).length;
+  return `<div class="cards"><div class="card in"><span>✅ شغّالة</span><b>${c("ok")}</b></div><div class="card"><span>🔒 تنتظر اشتراك</span><b>${c("paid")}</b></div><div class="card"><span>🔜 الدفعة الجاية</span><b>${c("soon")}</b></div><div class="card"><span>💡 مقترحة</span><b>${c("idea")}</b></div></div>
+  ${Object.entries(FEAT_G).map(([g,n])=>{ const L=FEATS.filter(f=>f[0]===g); return `<details class="cxsec" ${g==="$"||g==="s"||g==="i"?"open":""}><summary>${n} <span class="tag">${L.length}</span></summary>${L.map(f=>`<div class="ftr"><span>${FEAT_ST[f[1]][0]}</span>${esc(f[2])}</div>`).join("")}</details>`; }).join("")}`; }
+
+/* 🔌 الخدمات المدفوعة: جاهزة ومطفية لحد ما تشترك */
+const PAID=[
+ {k:"wa",ic:"💬",t:"واتساب تلقائي (WhatsApp Business API)",d:"الرسائل الجماعية وتذكير الديون تنرسل وحدها بدون ما تضغط لكل مريض.",need:"حساب WhatsApp Business API (Cloud API) من Meta برقم مخصص للمجمع. الرسائل اللي تبدي إنت بيها تحتاج قالب معتمد من Meta.",f:[["phoneId","Phone number ID"],["token","Access token"],["tpl","اسم القالب المعتمد (اختياري)"],["lang","لغة القالب","ar"]],req:["phoneId","token"],sec:1,test:1},
+ {k:"sms",ic:"📱",t:"رسائل SMS",d:"تذكير المواعيد والديون والرسائل الجماعية برسالة نصية.",need:"اشتراك ببوابة SMS تعطيك رابط إرسال (API).",f:[["url","رابط الإرسال: اكتب {phone} و {text} بمكانهن"],["method","طريقة الإرسال GET أو POST","GET"]],req:["url"],sec:1,test:1},
+ {k:"ai",ic:"✨",t:"المساعد الذكي (AI) للإدارة",d:"يكتبلك رسائل العروض والمناسبات، ويلخّص ملف المريض بثواني.",need:"مفتاح API مدفوع من Anthropic. ملاحظة: الملخص يرسل زيارات المريض للمزوّد حتى يلخّصها.",f:[["key","API key"],["model","اسم النموذج","claude-haiku-5-5"]],req:["key"],sec:1,test:1},
+ {k:"pay",ic:"💳",t:"الدفع الإلكتروني",d:"زر «💳 ادفع أونلاين» بفواتير المرضى اللي عليها باقي.",need:"حساب تاجر (زين كاش أو FIB أو كي كارد أو غيرها) يعطيك رابط دفع.",f:[["prov","اسم الخدمة","زين كاش"],["link","رابط الدفع (تكدر تكتب {amount} مكان المبلغ)"],["note","ملاحظة للمريض"]],req:["link"],pub:1},
+ {k:"turn",ic:"📞",t:"خادم مكالمات TURN",d:"المكالمات من التطبيق تشتغل حتى على شبكات الموبايل الصعبة.",need:"اشتراك خدمة TURN (مثل Metered أو Twilio).",f:[["urls","روابط TURN (مثال turn:...:3478)"],["user","Username"],["cred","Credential"]],req:["urls"],pub:1},
+ {k:"server",ic:"🖥️",t:"خادم Firebase (خطة Blaze)",d:"التقرير اليومي وتذكير الديون وتنبيهات الجرد والصيانة تطلع بوقت ثابت حتى لو محد فاتح التطبيق.",need:"ترقية مشروع Firebase لخطة Blaze، ونشر الكود الجاهز بمجلد functions بمستودع complex. لمن تفعّلها، التطبيق يوقف إرسالها من التلفونات حتى ما تتكرر.",f:[],req:[],pub:1},
+ {k:"domain",ic:"🌐",t:"دومين وإيميلات رسمية",d:"رابط باسم المجمع (مثل artohikmat.com) وإيميلات حقيقية للموظفين.",need:"شراء دومين واشتراك Google Workspace للإيميلات. بعدها اكتب رابط تطبيق المرضى الجديد هنا حتى الباركود والبوسترات يستعملوه.",f:[["url","رابط تطبيق المرضى على الدومين","https://"]],req:["url"],pub:1},
+ {k:"store",ic:"🏪",t:"نشر التطبيق بالمتاجر",d:"تطبيق المرضى يصير بـ Google Play و App Store.",need:"حساب مطوّر Google Play وحساب Apple Developer. التطبيق يتحوّل لتطبيق متجر بأداة PWABuilder بدون إعادة برمجة.",f:[],req:[],info:1}];
+let SEC={}, PDR={};
+const paidCfg=k=>{ const p=PAID.find(x=>x.k===k); return p&&p.sec?(SEC[k]||{}):(((CFG||{}).paid||{})[k]||{}); };
+const paidOn=k=>!!paidCfg(k).on;
+function cxPaid(){ return `<div class="box"><h2>🔌 الخدمات المدفوعة</h2><p style="margin:0;color:var(--mut);font-size:14px">كل وحدة مبرمجة وموجودة بالتطبيق بس <b>مطفية</b>. لمن تشترك، اكتب بيانات الاشتراك واضغط «تشغيل». المفاتيح السرية تنحفظ بمكان خاص يشوفه إنت والسكرتارية بس.</p></div>
+  ${PAID.map(p=>{ const c=PDR[p.k]||(PDR[p.k]={...paidCfg(p.k)}), filled=p.req.every(r=>String(c[r]||"").trim()), on=!!paidCfg(p.k).on, dis=realOwner?"":"disabled";
+    const st=p.info?`<span class="tag low">معلومات</span>`:on?`<span class="tag">✅ مفعّلة</span>`:filled?`<span class="tag low">⏸️ جاهزة، شغّلها</span>`:`<span class="tag low">🔒 تحتاج اشتراك</span>`;
+    return `<div class="box"><h2>${p.ic} ${esc(p.t)} ${st}</h2><p style="margin:0 0 4px">${esc(p.d)}</p><p style="margin:0 0 8px;color:var(--mut);font-size:13px">شنو تحتاج: ${esc(p.need)}</p>
+      ${p.f.length?`<div class="form">${p.f.map(([k,l,def])=>`<label>${esc(l)}<input data-pd="${p.k}.${k}" dir="ltr" value="${esc(c[k]??def??"")}" ${/token|key|cred/.test(k)?'type="password" autocomplete="off"':""} ${dis}></label>`).join("")}</div>`:""}
+      ${realOwner&&!p.info?`<div class="acts">${p.f.length?`<button class="btn sec" data-a="pdSave" data-k="${p.k}">💾 حفظ البيانات</button>`:""}<button class="btn ${on?"red":""}" data-a="pdOn" data-k="${p.k}" ${!on&&!filled&&p.req.length?"disabled":""}>${on?"⏹️ إيقاف":"▶️ تشغيل"}</button>${p.test?`<button class="btn sec" data-a="pdTest" data-k="${p.k}" ${filled?"":"disabled"}>🧪 تجربة</button>`:""}</div>`:""}</div>`; }).join("")}`; }
+document.addEventListener("input",e=>{ const t=e.target; if(!t||!t.dataset||!t.dataset.pd) return; const [k,f]=t.dataset.pd.split("."); (PDR[k]=PDR[k]||{})[f]=t.value; });
+async function pdWrite(k,obj){ const p=PAID.find(x=>x.k===k); if(p.sec){ await setDoc(doc(db,"secrets","integrations"),{[k]:obj},{merge:true}); SEC[k]={...(SEC[k]||{}),...obj}; }
+  else { await setDoc(doc(db,"config","app"),{paid:{[k]:obj},...(k==="domain"&&obj.url?{appUrl:obj.url}:{})},{merge:true}); } }
+A.pdSave=async d=>{ if(!realOwner) return; const p=PAID.find(x=>x.k===d.k), c=PDR[d.k]||{}, obj={}; p.f.forEach(([k,,def])=>{ obj[k]=String(c[k]??def??"").trim(); });
+  try{ await pdWrite(d.k,obj); toast("انحفظت البيانات ✔"); refresh(); }catch(e){ toast("ما انحفظ: "+e.code); } };
+A.pdOn=async d=>{ if(!realOwner) return; const p=PAID.find(x=>x.k===d.k), on=!paidCfg(d.k).on, c={...paidCfg(d.k),...(PDR[d.k]||{})};
+  if(on&&!p.req.every(r=>String(c[r]||"").trim())) return toast("اكتب بيانات الاشتراك أول");
+  if(on&&!confirm(`تشغّل «${p.t}»؟ تأكد إنك مشترك وبيانات الاشتراك صحيحة.`)) return;
+  try{ const obj={on}; p.f.forEach(([k,,def])=>{ obj[k]=String(c[k]??def??"").trim(); }); await pdWrite(d.k,obj); toast(on?"✅ انشغلت":"⏹️ انطفت"); refresh(); }catch(e){ toast("ما تم: "+e.code); } };
+A.pdTest=async d=>{ if(!realOwner) return; const c={...paidCfg(d.k),...(PDR[d.k]||{})};
+  try{ if(d.k==="ai"){ const r=await aiAsk("اكتب جملة ترحيب قصيرة بلهجة عراقية لمرضى مجمع طبي.",c); toast("✨ "+r.slice(0,120),7000); return; }
+    const ph=(prompt("رقم الهاتف للتجربة (مثال 0770…):","07880001013")||"").trim(); if(!ph) return;
+    if(d.k==="wa") await waSend(ph,"رسالة تجربة من تطبيق مجمع آرتو حكمت الطبي ✅",c); else await smsSend(ph,"رسالة تجربة من مجمع آرتو حكمت الطبي",c); toast("انرسلت التجربة ✔ تأكد إنها وصلت"); }catch(e){ toast("❌ ما اشتغلت: "+(e.message||e),7000); } };
+const intlPh=ph=>{ let d=String(ph||"").replace(/\D/g,""); if(d.startsWith("00")) d=d.slice(2); if(d.startsWith("0")) d="964"+d.slice(1); else if(!d.startsWith("964")) d="964"+d; return d; };
+async function waSend(ph,text,c=paidCfg("wa")){ const body=c.tpl?{messaging_product:"whatsapp",to:intlPh(ph),type:"template",template:{name:c.tpl,language:{code:c.lang||"ar"},components:[{type:"body",parameters:[{type:"text",text:String(text).slice(0,1000)}]}]}}:{messaging_product:"whatsapp",to:intlPh(ph),type:"text",text:{body:text}};
+  const r=await fetch(`https://graph.facebook.com/v19.0/${encodeURIComponent(c.phoneId)}/messages`,{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+c.token},body:JSON.stringify(body)}); const j=await r.json().catch(()=>({})); if(!r.ok) throw new Error(j.error?.message||("HTTP "+r.status)); return j; }
+async function smsSend(ph,text,c=paidCfg("sms")){ const u=String(c.url||"").replaceAll("{phone}",encodeURIComponent(intlPh(ph))).replaceAll("{text}",encodeURIComponent(text)); if(!/^https?:\/\//.test(u)) throw new Error("الرابط غلط");
+  await fetch(u,{method:(c.method||"GET").toUpperCase()==="POST"?"POST":"GET",mode:"no-cors"}); }
+async function aiAsk(prompt,c=paidCfg("ai")){ const r=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"content-type":"application/json","x-api-key":c.key,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true"},body:JSON.stringify({model:c.model||"claude-haiku-5-5",max_tokens:700,messages:[{role:"user",content:prompt}]})});
+  const j=await r.json().catch(()=>({})); if(!r.ok) throw new Error(j.error?.message||("HTTP "+r.status)); return (j.content||[]).map(x=>x.text||"").join("").trim(); }
+const autoSendOn=()=>paidOn("wa")||paidOn("sms");
+async function autoSend(list,txtOf,done){ if(!autoSendOn()) return; if(!confirm(`ترسل ${list.length} رسالة تلقائياً بـ${paidOn("wa")?"الواتساب":"SMS"}؟`)) return; let ok=0, bad=0;
+  for(const p of list){ try{ const t=txtOf(p); if(paidOn("wa")) await waSend(p.phone,t); else await smsSend(p.phone,t); ok++; if(done) done(p); }catch(e){ bad++; } toast(`ديرسل… ${ok+bad}/${list.length}`,1500); await new Promise(r=>setTimeout(r,1100)); }
+  toast(`✔ انرسلت ${ok}${bad?` · ما انرسلت ${bad}`:""}`,6000); refresh(); }
+A.bkAuto=()=>autoSend(bulkList().filter(p=>!BK.sent.has(p.id)),p=>String(BK.t||"").replaceAll("{name}",p.name||""),p=>BK.sent.add(p.id));
+A.debtAuto=()=>{ const G={}; S.visits.filter(v=>debtOf(v)>0).forEach(v=>{ const g=G[v.patientId]=G[v.patientId]||{id:v.patientId,name:v.patientName,phone:pat(v.patientId)?.phone||"",total:0}; g.total+=debtOf(v); });
+  autoSend(Object.values(G).filter(g=>String(g.phone).replace(/\D/g,"").length>=10),g=>`مرحبًا ${g.name||""} 🌷\nنذكّرك بلطف بوجود مبلغ متبقي ${money(g.total)} من زياراتك لمجمع آرتو حكمت الطبي.\nشكراً لثقتك 🌸 للاستفسار: 07880001013`,g=>{ const ms=Date.now(); S.visits.filter(v=>v.patientId===g.id&&debtOf(v)>0).forEach(v=>_updateDoc(doc(db,"visits",v.id),{remMs:ms}).catch(()=>{})); }); };
+A.aiBulk=async()=>{ const occ=(prompt("الرسالة عن شنو؟ (مثال: عرض خصم 20% على تنظيف البشرة لنهاية الشهر)")||"").trim(); if(!occ) return; toast("✨ ديكتب…",4000);
+  try{ const t=await aiAsk(`اكتب رسالة واتساب قصيرة وودية بلهجة عراقية بيضاء لمرضى "مجمع آرتو حكمت الطبي" عن: ${occ}. ابدأ بـ "مرحبًا {name} 🌷" وخليها أقل من 60 كلمة، وبالنهاية رقم الحجز 07880001013. اكتب الرسالة بس.`); BK.t=t; const x=$("bkT"); if(x) x.value=t; }catch(e){ toast("❌ "+(e.message||e),6000); } };
+A.aiSum=async d=>{ const p=pat(d.id); if(!p) return; const vs=S.visits.filter(v=>v.patientId===d.id).sort(byDate).slice(0,40).map(v=>`${v.date}: ${v.section} – ${v.service||""}${v.notes?" ("+v.notes+")":""}`).join("\n"); toast("✨ ديلخّص…",4000);
+  try{ const t=await aiAsk(`لخّص بالعربي وبنقاط قصيرة (5 نقاط كحد أقصى) سجل زيارات هذا المريض بمجمع طبي، وشنو الخدمات اللي يتكرر عليها:\n${vs||"ماكو زيارات"}`); openModal(`<h2>✨ ملخص ${esc(p.name)}</h2><p style="white-space:pre-line">${esc(t)}</p><p style="font-size:12px;color:var(--mut)">ملخص آلي، راجعه قبل ما تعتمد عليه.</p><div class="acts"><button class="btn sec" data-a="showPatient" data-id="${esc(p.id)}">رجوع لملفه</button></div>`); }catch(e){ toast("❌ "+(e.message||e),6000); } };
+
+V.cfgx = {
+  ctrl:()=>`<div class="bar cxtabs">${[["app","📱 تطبيق المرضى"],["look","🎨 الألوان"],["feat","🧩 كل المميزات"],["paid","🔌 الخدمات المدفوعة"],["bak","💾 نسخ الإعدادات"]].map(([k,n])=>`<button class="btn sm ${CXT===k?"":"sec"}" data-a="cxTab" data-t="${k}">${n}</button>`).join("")}${CXT==="app"&&!isViewer?`<button class="btn" data-a="cxSave">💾 حفظ</button><button class="btn sm sec" data-a="cxUndo">تراجع</button>`:""}</div>`,
+  body:()=>CXT==="look"?cxLook():CXT==="feat"?cxFeat():CXT==="paid"?cxPaid():CXT==="bak"?cxBak():cxApp() };
 
 /* ---------- إشعارات ntfy من تطبيق الإدارة ---------- */
 const APPU=location.origin+location.pathname;
@@ -1470,7 +1619,7 @@ function dailyStats(day){ const c=DAS[day]||{}, mats=isOwner?(S.m_mat||[]):(c.ma
 const dailyText=r=>[`🧑‍⚕️ زيارات بالمجمع: ${r.visits}`,`🆕 مرضى جدد: ${r.newPat}`,r.req!==null?`🏠 طلبات من تطبيق المرضى: ${r.req} (خلصت ${r.reqDone})`:"",r.asks!==null?`🛍️ طلبات صيدلية ومتجر: ${r.asks}`:"",r.att!==null?`🕘 الحضور: ${r.att} من ${r.staff} موظف`:"",`📦 الجرد: ${r.low} ناقصة · ${r.exp} تنتهي خلال شهر`,r.mreq?`📝 طلبات مواد تنتظر موافقتك: ${r.mreq}`:""].filter(Boolean).join("\n");
 function dailyBox(d){ const c=DAS[d]; if(!c||(d===today()&&Date.now()-c.at>120000)) dailyAsync(d).then(()=>{ if(tab==="home") refresh(); });
   return `<div class="box"><h2>📊 ملخص ${esc(d)}</h2><p style="margin:0;white-space:pre-line">${esc(dailyText(dailyStats(d)))}</p>${c?"":`<small style="color:var(--mut)">ديحسب الطلبات والحضور…</small>`}</div>`; }
-async function dailyJob(){ if(isEmp||!user) return; const em=(user.email||"").toLowerCase(); if(!(realOwner||em===SECRETARY)||new Date().getHours()<6) return;
+async function dailyJob(){ if(isEmp||!user||paidOn("server")) return; const em=(user.email||"").toLowerCase(); if(!(realOwner||em===SECRETARY)||new Date().getHours()<6) return;
   const day=ydayStr(), key="ahDaily"+day; try{ if(localStorage.getItem(key)) return; }catch(e){}
   try{ const ref=doc(db,"m_daily",day); const won=await runTransaction(db,async tx=>{ const x=await tx.get(ref); if(x.exists()) return false; tx.set(ref,{day,ms:Date.now(),by:em}); return true; });
     try{ localStorage.setItem(key,"1"); }catch(e){} if(!won) return;
@@ -1551,7 +1700,7 @@ A.dailyWa=d=>{ const day=d.d||today(), vis=S.visits.filter(v=>v.date===day), pay
   window.open("https://wa.me/?text="+encodeURIComponent(t),"_blank"); };
 A.kick=async d=>{ if(!confirm("تطرد هذا الجهاز؟ راح يطلع من الحساب فوراً.")) return; try{ await updateDoc(doc(db,"sessions",d.id),{revoked:true,revokedMs:Date.now()}); toast("انطرد الجهاز"); }catch(e){ toast("ما تم: "+e.code); } };
 A.delSess=async d=>{ try{ await deleteDoc(doc(db,"sessions",d.id)); }catch(e){ toast("ما تم: "+e.code); } };
-document.addEventListener("click",e=>{ const el=e.target.closest("[data-a]"); if(!el) return; if(isViewer&&!RO_OK.includes(el.dataset.a)){ e.preventDefault(); toast("حساب منار للمشاهدة فقط"); return; } const f=A[el.dataset.a]; if(f){ e.preventDefault(); f(el.dataset); } });
+document.addEventListener("click",e=>{ const el=e.target.closest("[data-a]"); if(!el) return; if(isViewer&&!RO_OK.includes(el.dataset.a)){ e.preventDefault(); toast("حساب منار للمشاهدة فقط"); return; } const f=A[el.dataset.a]; if(f){ e.preventDefault(); const ae=document.activeElement; if(ae&&ae!==el&&/^(INPUT|TEXTAREA)$/.test(ae.tagName)&&ae.closest&&ae.closest("#body")) ae.blur(); f(el.dataset); } });
 </script>
 <script>if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{});</script>
 <div id="instBar" class="ib-hide" role="dialog" aria-label="تثبيت التطبيق">
