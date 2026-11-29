@@ -48,7 +48,7 @@ tr.click{cursor:pointer}tr.click:hover{background:var(--pri2)}
 .empty{color:var(--mut);text-align:center;padding:24px}
 .tag{display:inline-block;padding:2px 8px;border-radius:20px;font-size:12px;background:var(--pri2);color:var(--pri)}
 .btn.wa{background:#25d366;color:#fff;border-color:#25d366;text-decoration:none}
-body.ro [data-a]:not([data-a=close]):not([data-a=pmGo]):not([data-a=appRefresh]):not([data-a=logoutA]):not([data-a=devContact]):not([data-a=phCsv]):not([data-a=goStock]):not([data-a=showPatient]):not([data-a=print]):not([data-a=csv]):not([data-a=backup]):not([data-a=suggest]):not([data-a=sendSuggest]):not([data-a=dailyWa]){display:none!important}
+body.ro [data-a]:not([data-a=close]):not([data-a=pmGo]):not([data-a=appRefresh]):not([data-a=logoutA]):not([data-a=devContact]):not([data-a=phCsv]):not([data-a=camApp]):not([data-a=camGuide]):not([data-a=goStock]):not([data-a=showPatient]):not([data-a=print]):not([data-a=csv]):not([data-a=backup]):not([data-a=suggest]):not([data-a=sendSuggest]):not([data-a=dailyWa]){display:none!important}
 body.ro #appv::before{content:"👁️ وضع المشاهدة فقط – ما تكدر تعدّل أي شي";display:block;text-align:center;background:#fff6e0;color:#7a5a17;font-weight:700;padding:6px;font-size:14px}
 .tag.low{background:#fdf1dc;color:var(--warn)}
 #login{min-height:100vh;display:grid;place-items:center;padding:16px;background:linear-gradient(160deg,#1e5a8c,#123a5c)}
@@ -220,7 +220,7 @@ tr.exp td{background:#fbeaea}tr.soon td{background:#fdf6e6}
   </header>
   <nav id="nav"></nav>
   <main><div id="ctrl"></div><div id="body"></div></main>
-  <div class="credit">صانع التطبيق: الدكتور محمد جاسم الشيخلي · 07880001013 · mlak73939@gmail.com<br>الإصدار 3.7</div>
+  <div class="credit">صانع التطبيق: الدكتور محمد جاسم الشيخلي · 07880001013 · mlak73939@gmail.com<br>الإصدار 3.8</div>
 </div>
 
 <div id="intro" class="hide" aria-label="مقدمة التطبيق">
@@ -276,7 +276,7 @@ function audit(action,ref,data){ try{ const c=colOf(ref); if(!user||c==="m_audit
 const addDoc=(c,d)=>_addDoc(c,d).then(r=>{ audit("إضافة",r,d); return r; });
 const updateDoc=(r,d)=>_updateDoc(r,d).then(x=>{ audit("تعديل",r,d); return x; });
 const deleteDoc=r=>_deleteDoc(r).then(x=>{ audit("حذف",r,null); return x; });
-let isPharmMgr=false, PH={att:[]}; let unsubs=[], isOwner=false, isViewer=false, realOwner=false, isEmp=false, me=null, EMP={list:[]}, MY={att:[],shifts:[],leaves:[],adv:[],sal:[],prof:null}, sessions=[], tab="home", user=null;
+let isPharmMgr=false, PH={att:[]}, CAM=null; let unsubs=[], isOwner=false, isViewer=false, realOwner=false, isEmp=false, me=null, EMP={list:[]}, MY={att:[],shifts:[],leaves:[],adv:[],sal:[],prof:null}, sessions=[], tab="home", user=null;
 
 /* ---------- helpers ---------- */
 const $ = id => document.getElementById(id);
@@ -355,6 +355,7 @@ onAuthStateChanged(auth,async u=>{
   if(realOwner) unsubs.push(onSnapshot(collection(db,"sessions"),snap=>{ sessions=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.lastMs||0)-(a.lastMs||0)); if(tab==="devices") refresh(); },()=>{}));
   const cols = isOwner ? Object.keys(S).filter(c=>c!=="m_audit"||realOwner||isViewer) : ["patients","visits","payments","m_shifts","m_leaves"];
   cols.forEach(c=>unsubs.push(onSnapshot(collection(db,c),snap=>{ S[c]=snap.docs.map(d=>({id:d.id,...d.data()})); refresh(); },err=>toast("خطأ بالقراءة: "+err.code))));
+  if(isOwner) unsubs.push(onSnapshot(doc(db,"camcfg","main"),d=>{ CAM=d.exists()?d.data():{}; if(tab==="cams") refresh(); },()=>{ CAM={}; }));
   if(isOwner) unsubs.push(onSnapshot(query(collection(db,"attendance"),where("dept","==","pharmacy")),snap=>{ PH.att=snap.docs.map(d=>({id:d.id,...d.data()})); if(tab==="pharm") refresh(); },()=>{}));
   go("home",true);
   $("hlogo").src = isOwner ? "icon-192.png" : "logo-secretary.png";
@@ -533,7 +534,7 @@ function playIntroOld(owner,email){
   $("iskip").onclick=end;
 }
 /* ---------- navigation ---------- */
-const TABS = [["home","الرئيسية"],["patients","المرضى"],["visits","الزيارات"],["debts","الديون"],["expenses","المصاريف",1],["stock","المخزن",1],["reports","التقارير",1],["staffm","الكادر",1],["pharm","الصيدلية",1],["audit","سجل التعديلات",2,"m"],["devices","الأجهزة",2,"m"],["help","دليل الاستخدام",0,"m"]];
+const TABS = [["home","الرئيسية"],["patients","المرضى"],["visits","الزيارات"],["debts","الديون"],["expenses","المصاريف",1],["stock","المخزن",1],["reports","التقارير",1],["staffm","الكادر",1],["pharm","الصيدلية",1],["cams","📹 الكاميرات",1],["audit","سجل التعديلات",2,"m"],["devices","الأجهزة",2,"m"],["help","دليل الاستخدام",0,"m"]];
 let tabHist=[];
 window.addEventListener("popstate",()=>{ if(!$("modal").classList.contains("hide")){ closeModal(); try{ history.pushState({},""); }catch(e){} return; } const t=tabHist.pop(); if(t) go(t,true); });
 function go(t,noPush){ if(isEmp&&!["me","help",...(isPharmMgr?["pharm"]:[])].includes(t)) t="me"; if(!noPush&&tab&&tab!==t&&user){ tabHist.push(tab); try{ history.pushState({},""); }catch(e){} } tab=t; $("nav").innerHTML=(tabHist.length?`<button data-back="1" style="font-weight:800">→ رجوع</button>`:"")+(isEmp?[...(isPharmMgr?[["pharm","💊 الصيدلية"]]:[]),["me","صفحتي"]]:TABS.filter(x=>!x[3]&&(!x[2]||(x[2]===1&&isOwner)||(x[2]===2&&realOwner)))).map(([k,n])=>`<button data-t="${k}" class="${k===t?"on":""}">${n}</button>`).join(""); $("ctrl").innerHTML=V[t].ctrl(); refresh(); }
@@ -855,14 +856,14 @@ const A = {
   delItem:d=>{ if(confirm("تحذف هاي المادة من المخزن؟")) deleteDoc(doc(db,"stock",d.id)).then(()=>toast("انحذفت")).catch(e=>toast("صار خطأ: "+e.code)); },
   backup, csv, print:()=>window.print()
 };
-const RO_OK=["close","goStock","showPatient","print","csv","backup","dailyWa","suggest","sendSuggest","pmGo","appRefresh","logoutA","devContact","phCsv"];
+const RO_OK=["close","goStock","showPatient","print","csv","backup","dailyWa","suggest","sendSuggest","pmGo","appRefresh","logoutA","devContact","phCsv","camApp","camGuide"];
 /* ---------- profile menu (tap the logo) ---------- */
 const DEV={name:"الدكتور محمد جاسم الشيخلي",phone:"07880001013",email:"mlak73939@gmail.com"};
 $("hlogo").addEventListener("click",()=>{ if(!user) return; const it=(ic,t,a,x="")=>`<button type="button" class="pmi" data-a="${a}" ${x}><span>${ic}</span>${t}</button>`;
   const role=isEmp?(me?.job||"موظف"):realOwner?"المالك":isViewer?"منار · مشاهدة فقط":"السكرتارية";
   openModal(`<div class="pmh"><img src="${esc($("hlogo").src)}" alt=""><div><b>${esc(isEmp?me?.name:user.email)}</b><small>${esc(role)}</small></div></div>
   <div class="pml">${isEmp?it("👤","صفحتي (الحضور، الإجازات، الراتب)","pmGo",'data-t="me"'):""}${isPharmMgr||isOwner?it("💊","الصيدلية: الجرد والانتهاء والحضور","pmGo",'data-t="pharm"'):""}
-  ${isOwner?it("👥","الكادر وملفاتهم","pmGo",'data-t="staffm"'):""}${realOwner||isViewer?it("🧾","سجل التعديلات","pmGo",'data-t="audit"'):""}${realOwner?it("📱","الأجهزة المسجّلة","pmGo",'data-t="devices"'):""}
+  ${isOwner?it("📹","كاميرات المجمع","pmGo",'data-t="cams"')+it("👥","الكادر وملفاتهم","pmGo",'data-t="staffm"'):""}${realOwner||isViewer?it("🧾","سجل التعديلات","pmGo",'data-t="audit"'):""}${realOwner?it("📱","الأجهزة المسجّلة","pmGo",'data-t="devices"'):""}
   ${it("📘","دليل الاستخدام","pmGo",'data-t="help"')}${it("💡","اقترح ميزة للتطبيق","suggest")}${it("👨‍💻","التواصل مع المطوّر","devContact")}${it("🔄","تحديث التطبيق لآخر إصدار","appRefresh")}${it("🚪","تسجيل الخروج","logoutA")}</div>
   <p style="text-align:center;font-size:12px;color:var(--mut)">${$("who").textContent} · ${document.querySelector(".credit")?.textContent.match(/الإصدار [\d.]+/)?.[0]||""}</p><div class="acts"><button class="btn sec" data-a="close">إغلاق</button></div>`); });
 A.pmGo=d=>{ closeModal(); go(d.t); };
@@ -870,6 +871,64 @@ A.appRefresh=()=>{ closeModal(); if(window.refreshApp) window.refreshApp(); else
 A.logoutA=()=>{ closeModal(); signOut(auth); };
 A.devContact=()=>openModal(`<h2>👨‍💻 التواصل مع المطوّر</h2><div class="pmh"><img src="icon-192.png" alt=""><div><b>${DEV.name}</b><small>صانع التطبيق</small></div></div>
   <div class="pml"><a class="pmi" href="tel:${DEV.phone}"><span>📞</span>اتصال ${DEV.phone}</a><a class="pmi" href="https://wa.me/964${DEV.phone.slice(1)}?text=${encodeURIComponent("مرحبًا دكتور، بخصوص تطبيق إدارة مجمع آرتو حكمت:")}" target="_blank" rel="noopener"><span>💬</span>واتساب</a><a class="pmi" href="mailto:${DEV.email}"><span>✉️</span>${DEV.email}</a></div><div class="acts"><button class="btn sec" data-a="close">رجوع</button></div>`);
+
+
+/* ---------- cameras (owner + Manar only) ---------- */
+const XM={pkg:"com.mobile.myeye.pro",ios:"https://apps.apple.com/app/id1414146530",play:"https://play.google.com/store/apps/details?id=com.mobile.myeye.pro"};
+const isIOS=()=>/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+const camList=()=>{ const c=(CAM&&CAM.cams)||[], n=Math.max(+((CAM||{}).channels)||16,c.length); return Array.from({length:n},(_,i)=>({n:i+1,name:"",place:"",ok:true,note:"",...(c.find(x=>x.n===i+1)||{})})); };
+const camSave=data=>setDoc(doc(db,"camcfg","main"),{...data,updBy:(user.email||"").toLowerCase(),updMs:Date.now()},{merge:true});
+V.cams = {
+  ctrl:()=>`<div class="bar"><button class="btn" data-a="camApp">📱 افتح الكاميرات (XMEye Pro)</button>${realOwner?`<button class="btn sec" data-a="camEdit">⚙️ بيانات الجهاز</button><button class="btn sec" data-a="camReboot">🔄 إعادة تشغيل</button>`:""}<button class="btn sec" data-a="camGuide">📘 شلون أربطهن</button></div>`,
+  body:()=>{ if(CAM===null) return `<div class="empty">ديحمّل…</div>`;
+    const C=CAM||{}, L=camList(), bad=L.filter(x=>!x.ok), logs=(C.log||[]).slice().sort((a,b)=>b.ms-a.ms);
+    const stp=(k,t,done)=>`<div style="display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)"><span style="font-size:20px">${done?"✅":"⬜"}</span><span style="flex:1">${t}</span>${realOwner&&!done?`<button class="btn sm sec" data-a="camStep" data-k="${k}">تم</button>`:""}</div>`;
+    const S0=C.steps||{}, setupDone=["net","app","scan","pass","share","hdd"].every(k=>S0[k]);
+    return `<div class="cards"><div class="card"><span>جهاز التسجيل</span><b style="font-size:17px">${esc(C.model||"XVR 16 قناة (Xiongmai)")}</b></div><div class="card"><span>الكاميرات</span><b>${L.length}</b></div><div class="card"><span>تشتغل</span><b style="color:var(--ok,#1a7f4b)">${L.length-bad.length}</b></div><div class="card"><span>بيها عطل</span><b style="color:var(--acc)">${bad.length}</b></div><div class="card"><span>الاتصال بالإنترنت</span><b style="font-size:16px">${S0.net?"✅ متصل":"⚠️ بعده"}</b></div></div>
+    ${setupDone?"":`<div class="box" style="border:2px solid var(--gold,#c9a24e)"><h2>🧭 خطوات التشغيل (${["net","app","scan","pass","share","hdd"].filter(k=>S0[k]).length}/6)</h2>
+      ${stp("net","وصل جهاز التسجيل بالإنترنت: كيبل للراوتر + DHCP، والتشخيص بدون ✗",S0.net)}${stp("app","نزّل تطبيق XMEye Pro وسوّي حساب",S0.app)}${stp("scan","امسح باركود الجهاز من «مراقبة الشبكة عن بعد»",S0.scan)}
+      ${stp("pass","غيّر كلمة سر الجهاز (admin) لكلمة سر قوية",S0.pass)}${stp("share","شارك الجهاز ويا منار (مشاهدة بس)",S0.share)}${stp("hdd","تأكد الهارد يسجّل (تشغيل التسجيلات يطلع فيديو اليوم)",S0.hdd)}
+      <p style="margin:8px 0 0;font-size:13px;color:var(--mut)">اضغط «📘 شلون أربطهن» للشرح الكامل خطوة بخطوة.</p></div>`}
+    <div class="box"><h2>📷 الكاميرات</h2><div class="cards" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr))">${L.map(x=>`<div class="card" style="border-color:${x.ok?"var(--line)":"var(--acc)"}${realOwner?";cursor:pointer":""}" ${realOwner?`data-a="camOne" data-n="${x.n}"`:""}><span>CAM${String(x.n).padStart(2,"0")} ${x.ok?"🟢":"🔴"}</span><b style="font-size:15px">${esc(x.name||"بدون اسم")}</b>${x.place?`<small style="display:block;color:var(--mut)">${esc(x.place)}</small>`:""}${x.note?`<small style="display:block;color:var(--acc)">${esc(x.note)}</small>`:""}</div>`).join("")}</div>
+      ${realOwner?`<p style="font-size:13px;color:var(--mut);margin:6px 0 0">اضغط على أي كاميرا حتى تسمّيها أو تسجّل عطل.</p>`:""}</div>
+    <div class="box"><h2>🛠️ سجل الأعطال والصيانة</h2>${realOwner?`<div class="form"><label>الكاميرا<select id="clC"><option value="">الجهاز كله</option>${L.map(x=>`<option value="${x.n}">CAM${String(x.n).padStart(2,"0")} ${esc(x.name)}</option>`).join("")}</select></label><label>شنو صار<input id="clT" placeholder="مثال: الصورة سودة، انبدل المحول"></label></div><div class="acts"><button class="btn sm" data-a="camLog">+ إضافة</button></div>`:""}
+      ${table(["التاريخ","الكاميرا","الملاحظة"],logs.slice(0,60).map(l=>`<tr><td class="n" data-l="التاريخ">${new Date(l.ms).toLocaleDateString("ar-IQ")}</td><td data-l="الكاميرا">${l.n?"CAM"+String(l.n).padStart(2,"0"):"الجهاز"}</td><td data-l="الملاحظة">${esc(l.t)}${l.by?` <small style="color:var(--mut)">(${esc(l.by.split("@")[0])})</small>`:""}</td></tr>`))}</div>
+    ${C.serial&&realOwner?`<div class="box"><h2>🔐 بيانات الجهاز</h2><p>الرقم التسلسلي: <b dir="ltr">${esc(C.serial)}</b> · المستخدم: <b dir="ltr">${esc(C.user||"admin")}</b>${C.lan?` · العنوان المحلي: <b dir="ltr">${esc(C.lan)}</b>`:""}</p><p style="font-size:13px;color:var(--mut)">كلمة السر ما تنحفظ هنا للأمان، تبقى بتطبيق XMEye بس.</p></div>`:""}
+    <p style="font-size:12px;color:var(--mut)">هذا القسم يطلع للمالك ومنار بس. ${isViewer?"منار: مشاهدة بس.":"الإعدادات وإعادة التشغيل للمالك بس."}</p>`; }
+};
+A.camApp=()=>{ if(isIOS()){ location.href=XM.ios; return; } if(/Android/i.test(navigator.userAgent)){ location.href=`intent://#Intent;package=${XM.pkg};S.browser_fallback_url=${encodeURIComponent(XM.play)};end`; return; }
+  openModal(`<h2>📱 الكاميرات</h2><p>تطبيق الكاميرات (XMEye Pro) يشتغل على التلفون. افتح هذا القسم من تلفونك، أو نزّله:</p><div class="acts" style="justify-content:flex-start"><a class="btn" href="${XM.play}" target="_blank" rel="noopener">أندرويد</a><a class="btn" href="${XM.ios}" target="_blank" rel="noopener">آيفون</a><button class="btn sec" data-a="close">إغلاق</button></div>`); };
+A.camGuide=()=>openModal(`<h2>📘 شلون تربط الكاميرات</h2><ol style="line-height:1.95;padding-inline-start:20px;margin:0">
+  <li><b>الإنترنت للجهاز:</b> كيبل من خلف جهاز التسجيل (XVR) للراوتر، والضوء جنب المنفذ يشتغل.</li>
+  <li><b>إعدادات الشبكة:</b> بالجهاز: كلك يمين ← <b>مراقبة الشبكة عن بعد</b> ← <b>NetConfig</b> ← فعّل <b>DHCP</b> ← حفظ. ارجع اضغط <b>التشخيص</b> لحد ما يختفي الخط الأحمر، وأيقونة السحابة جوّه تصير بدون ✗.</li>
+  <li><b>إذا بقى فاشل:</b> طفّي DHCP واكتب البوابة نفس عنوان الراوتر (غالباً <span dir="ltr">192.168.1.1</span>)، والـ IP مثلاً <span dir="ltr">192.168.1.150</span>، والـ DNS <span dir="ltr">8.8.8.8</span>.</li>
+  <li><b>التطبيق:</b> نزّل <b>XMEye Pro</b> (زر «افتح الكاميرات» فوق)، وسوّي حساب بإيميلك.</li>
+  <li><b>الباركود:</b> بنفس نافذة «مراقبة الشبكة عن بعد» يطلع الباركود والرقم التسلسلي. بالتطبيق: <b>+</b> ← إضافة جهاز ← امسح الباركود. المستخدم <b dir="ltr">admin</b> وكلمة السر نفس كلمة سر الجهاز.</li>
+  <li><b>الأمان (مهم):</b> بالجهاز: القائمة الرئيسية ← النظام ← <b>المستخدمين</b> ← غيّر كلمة سر admin لكلمة سر قوية، وغيّرها بعدها بالتطبيق.</li>
+  <li><b>منار:</b> بتطبيق XMEye Pro: الجهاز ← <b>مشاركة</b> ← حسابها، واختار <b>مشاهدة بس</b> بدون إعدادات. هيج إنت الوحيد اللي تكدر تعيد التشغيل وتغيّر الإعدادات.</li>
+  <li><b>التسجيل:</b> كلك يمين ← <b>تشغيل التسجيلات</b> ← اختار اليوم. إذا طلع فيديو، الهارد يسجّل.</li>
+  <li><b>هنا بالتطبيق:</b> من «⚙️ بيانات الجهاز» اكتب الرقم التسلسلي، واضغط على كل كاميرا وسمّيها (الاستقبال، الباب، الكراج…).</li></ol><div class="acts"><button class="btn sec" data-a="close">تمام</button></div>`);
+A.camReboot=()=>{ if(!realOwner) return; openModal(`<h2>🔄 إعادة تشغيل الكاميرات</h2>
+  <p><b>من تلفونك (أسرع):</b> افتح XMEye Pro ← اضغط مطوّلاً على الجهاز أو ⚙️ ← <b>الإعدادات المتقدمة / Advanced</b> ← <b>إعادة التشغيل / Restart</b>.</p>
+  <p><b>من الجهاز نفسه:</b> كلك يمين ← <b>تسجيل خروج</b> ← إيقاف التشغيل / إعادة تشغيل النظام.</p>
+  <p><b>إعادة تشغيل تلقائية كل يوم (أنصح بيها):</b> القائمة الرئيسية ← متقدم ← <b>الصيانة التلقائية / Auto Maintain</b> ← كل يوم الساعة 4 الفجر. هذا يخلّي الجهاز مستقر وما يعلّك.</p>
+  <p style="font-size:13px;color:var(--mut)">منار مشاركة بصلاحية مشاهدة بس، فما تكدر تعيد التشغيل. إنت الوحيد.</p>
+  <div class="acts"><button class="btn" data-a="camRebootLog">سجّل إعادة تشغيل بالسجل</button><button class="btn sec" data-a="camApp">📱 افتح XMEye</button><button class="btn sec" data-a="close">إغلاق</button></div>`); };
+A.camRebootLog=()=>{ closeModal(); A.camLog({t:"🔄 إعادة تشغيل الجهاز"}); };
+A.camEdit=()=>{ if(!realOwner) return; const C=CAM||{}; openModal(`<h2>⚙️ بيانات جهاز التسجيل</h2><div class="form">
+  <label>النوع<input id="ceM" value="${esc(C.model||"XVR 16 قناة (Xiongmai)")}"></label><label>عدد القنوات<input id="ceN" type="number" min="1" max="64" value="${+C.channels||16}"></label>
+  <label>الرقم التسلسلي (Serial / Cloud ID)<input id="ceS" dir="ltr" value="${esc(C.serial||"")}"></label><label>اسم المستخدم<input id="ceU" dir="ltr" value="${esc(C.user||"admin")}"></label>
+  <label>العنوان المحلي (اختياري)<input id="ceL" dir="ltr" placeholder="192.168.1.150" value="${esc(C.lan||"")}"></label></div>
+  <p style="font-size:13px;color:var(--mut)">ما نحفظ كلمة السر هنا للأمان.</p><div class="acts"><button class="btn" data-a="camEditSave">حفظ</button><button class="btn sec" data-a="close">إلغاء</button></div>`); };
+A.camEditSave=()=>camSave({model:val("ceM"),channels:Math.max(1,Math.min(64,+val("ceN")||16)),serial:val("ceS"),user:val("ceU")||"admin",lan:val("ceL")}).then(()=>{ closeModal(); toast("انحفظ ✔"); }).catch(e=>toast("ما انحفظ: "+e.code));
+A.camOne=d=>{ if(!realOwner) return; const x=camList().find(c=>c.n===+d.n); openModal(`<h2>CAM${String(x.n).padStart(2,"0")}</h2><div class="form"><label>الاسم<input id="coN" value="${esc(x.name)}" placeholder="مثال: الاستقبال"></label><label>المكان<input id="coP" value="${esc(x.place)}" placeholder="مثال: الطابق الأرضي"></label>
+  <label>الحالة<select id="coO"><option value="1" ${x.ok?"selected":""}>🟢 تشتغل</option><option value="0" ${x.ok?"":"selected"}>🔴 بيها عطل</option></select></label><label>ملاحظة<input id="coT" value="${esc(x.note)}"></label></div>
+  <div class="acts"><button class="btn" data-a="camOneSave" data-n="${x.n}">حفظ</button><button class="btn sec" data-a="close">إلغاء</button></div>`); };
+A.camOneSave=d=>{ const n=+d.n, L=camList().map(c=>c.n===n?{...c,name:val("coN"),place:val("coP"),ok:$("coO").value==="1",note:val("coT")}:c), was=camList().find(c=>c.n===n), now=L.find(c=>c.n===n);
+  const log=(CAM.log||[]).slice(-199); if(was.ok!==now.ok) log.push({ms:Date.now(),n,t:now.ok?"✅ رجعت تشتغل":"🔴 عطل: "+(now.note||""),by:(user.email||"").toLowerCase()});
+  camSave({cams:L.map(({n,name,place,ok,note})=>({n,name,place,ok,note})),log}).then(()=>{ closeModal(); toast("انحفظ ✔"); }).catch(e=>toast("ما انحفظ: "+e.code)); };
+A.camLog=d=>{ const t=(d&&d.t)||val("clT"); if(!t) return toast("اكتب شنو صار"); const n=d&&d.t?0:+(val("clC")||0); camSave({log:[...((CAM||{}).log||[]).slice(-199),{ms:Date.now(),n,t,by:(user.email||"").toLowerCase()}]}).then(()=>toast("انضاف للسجل ✔")).catch(e=>toast("ما انحفظ: "+e.code)); };
+A.camStep=d=>camSave({steps:{...((CAM||{}).steps||{}),[d.k]:true}}).catch(e=>toast("ما انحفظ: "+e.code));
 
 /* ---------- pharmacy: stock, expiry, details, staff attendance ---------- */
 const PH_FORMS=["حبوب","كبسول","شراب","حقن","مرهم / كريم","قطرة","بخاخ","مستلزمات","أخرى"];
