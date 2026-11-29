@@ -48,7 +48,7 @@ tr.click{cursor:pointer}tr.click:hover{background:var(--pri2)}
 .empty{color:var(--mut);text-align:center;padding:24px}
 .tag{display:inline-block;padding:2px 8px;border-radius:20px;font-size:12px;background:var(--pri2);color:var(--pri)}
 .btn.wa{background:#25d366;color:#fff;border-color:#25d366;text-decoration:none}
-body.ro [data-a]:not([data-a=close]):not([data-a=pmGo]):not([data-a=appRefresh]):not([data-a=logoutA]):not([data-a=devContact]):not([data-a=phCsv]):not([data-a=camApp]):not([data-a=camGuide]):not([data-a=goStock]):not([data-a=showPatient]):not([data-a=print]):not([data-a=csv]):not([data-a=backup]):not([data-a=suggest]):not([data-a=sendSuggest]):not([data-a=dailyWa]){display:none!important}
+body.ro [data-a]:not([data-a=close]):not([data-a=viewerCode]):not([data-a=copyTopic]):not([data-a=pmGo]):not([data-a=appRefresh]):not([data-a=logoutA]):not([data-a=devContact]):not([data-a=phCsv]):not([data-a=camApp]):not([data-a=camGuide]):not([data-a=goStock]):not([data-a=showPatient]):not([data-a=print]):not([data-a=csv]):not([data-a=backup]):not([data-a=suggest]):not([data-a=sendSuggest]):not([data-a=dailyWa]){display:none!important}
 body.ro #appv::before{content:"👁️ وضع المشاهدة فقط – ما تكدر تعدّل أي شي";display:block;text-align:center;background:#fff6e0;color:#7a5a17;font-weight:700;padding:6px;font-size:14px}
 .tag.low{background:#fdf1dc;color:var(--warn)}
 #login{min-height:100vh;display:grid;place-items:center;padding:16px;background:linear-gradient(160deg,#1e5a8c,#123a5c)}
@@ -220,7 +220,7 @@ tr.exp td{background:#fbeaea}tr.soon td{background:#fdf6e6}
   </header>
   <nav id="nav"></nav>
   <main><div id="ctrl"></div><div id="body"></div></main>
-  <div class="credit">صانع التطبيق: الدكتور محمد جاسم الشيخلي · 07880001013 · mlak73939@gmail.com<br>الإصدار 3.8</div>
+  <div class="credit">صانع التطبيق: الدكتور محمد جاسم الشيخلي · 07880001013 · mlak73939@gmail.com<br>الإصدار 3.9</div>
 </div>
 
 <div id="intro" class="hide" aria-label="مقدمة التطبيق">
@@ -268,7 +268,7 @@ let db;
 try { db = initializeFirestore(app,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})}); }
 catch(e){ db = initializeFirestore(app,{}); }
 
-const S = {m_pharm_stock:[],m_pharm_info:[],m_emp:[],patients:[],visits:[],payments:[],expenses:[],stock:[],stockMoves:[],m_shifts:[],m_leaves:[],m_advances:[],m_orders:[],m_fixed:[],m_settings:[],m_audit:[]};
+const S = {m_mat:[],m_pharm_stock:[],m_pharm_info:[],m_emp:[],patients:[],visits:[],payments:[],expenses:[],stock:[],stockMoves:[],m_shifts:[],m_leaves:[],m_advances:[],m_orders:[],m_fixed:[],m_settings:[],m_audit:[]};
 const COL_AR={patients:"المرضى",visits:"الزيارات",payments:"الدفعات",expenses:"المصاريف",stock:"المخزن",stockMoves:"حركات المخزن",m_shifts:"المناوبات",m_leaves:"الإجازات",m_advances:"السلف",m_orders:"طلبيات الموردين",m_fixed:"المصاريف الثابتة",m_settings:"الإعدادات"};
 const pathOf = r => (r?.path||r?.id||String(r||"")); const colOf = r => { const x=r?.path?String(r.path).split("/"):[r?.id]; return x[0]; };
 function audit(action,ref,data){ try{ const c=colOf(ref); if(!user||c==="m_audit"||c==="sessions") return; const sum=data?Object.entries(data).filter(([k,v])=>typeof v!=="object"&&!/At$/.test(k)).slice(0,6).map(([k,v])=>k+": "+String(v).slice(0,40)).join(" · "):"";
@@ -276,7 +276,7 @@ function audit(action,ref,data){ try{ const c=colOf(ref); if(!user||c==="m_audit
 const addDoc=(c,d)=>_addDoc(c,d).then(r=>{ audit("إضافة",r,d); return r; });
 const updateDoc=(r,d)=>_updateDoc(r,d).then(x=>{ audit("تعديل",r,d); return x; });
 const deleteDoc=r=>_deleteDoc(r).then(x=>{ audit("حذف",r,null); return x; });
-let isPharmMgr=false, PH={att:[]}, CAM=null; let unsubs=[], isOwner=false, isViewer=false, realOwner=false, isEmp=false, me=null, EMP={list:[]}, MY={att:[],shifts:[],leaves:[],adv:[],sal:[],prof:null}, sessions=[], tab="home", user=null;
+let isPharmMgr=false, isDeptMgr=false, PH={att:[]}, CAM=null, CAS={}, CFG={}; let unsubs=[], isOwner=false, isViewer=false, realOwner=false, isEmp=false, me=null, EMP={list:[]}, MY={att:[],shifts:[],leaves:[],adv:[],sal:[],prof:null}, sessions=[], tab="home", user=null;
 
 /* ---------- helpers ---------- */
 const $ = id => document.getElementById(id);
@@ -343,15 +343,20 @@ onAuthStateChanged(auth,async u=>{
   unsubs.forEach(f=>f()); unsubs=[];
   user=u; tabHist=[];
   if(!u){ $("login").classList.remove("hide"); $("appv").classList.add("hide"); return; }
-  const em=(u.email||"").toLowerCase(); realOwner = em===OWNER; isViewer = em===VIEWER; isOwner = realOwner||isViewer; isEmp=false; me=null; isPharmMgr=false; PH={att:[]};
+  const em=(u.email||"").toLowerCase(); realOwner = em===OWNER; isViewer = em===VIEWER; isOwner = realOwner||isViewer; isEmp=false; me=null; isPharmMgr=false; isDeptMgr=false; PH={att:[]};
   try{ const d=await getDoc(doc(db,"staffcfg","list")); EMP=d.exists()?d.data():{list:[]}; }catch(e){ EMP={list:[]}; }
   if(!isOwner && em!==SECRETARY){ me=(EMP.list||[]).find(x=>x.email===em);
     if(!me){ await signOut(auth); $("lerr").textContent=`هذا الحساب (${em}) مو مضاف كموظف. خلّي صاحب المجمع يضيفه من تطبيق المرضى ← المزيد ← الموظفين، ويفتح التطبيق مرة، وبعدها جرّب.`; return; }
-    isEmp=true; isPharmMgr=(EMP.pharmMgrs||[]).includes(em); return startEmployee(u,em); }
+    isEmp=true; isPharmMgr=(EMP.pharmMgrs||[]).includes(em); isDeptMgr=(EMP.mgrs||[]).includes(em)&&me?.dept!=="pharmacy"; return startEmployee(u,em); }
   document.body.classList.toggle("ro",isViewer);
   $("login").classList.add("hide"); $("appv").classList.remove("hide");
   $("who").textContent = (realOwner?"المالك":isViewer?"منار · مشاهدة فقط":"السكرتارية")+" · "+u.email; updNet();
   logSession(u,realOwner?"owner":isViewer?"viewer":"secretary","complex",()=>{ signOut(auth); setTimeout(()=>{ $("lerr").textContent="تم تسجيل خروج هذا الجهاز من قبل المالك."; },300); });
+  if(realOwner){ applyRoleFixes();
+    unsubs.push(onSnapshot(doc(db,"staffcfg","list"),s=>{ EMP=s.exists()?s.data():{list:[]}; if(tab==="mgrs"||tab==="mat") refresh(); },()=>{}));
+    unsubs.push(onSnapshot(collection(db,"camassign"),snap=>{ CAS={}; snap.docs.forEach(d=>CAS[d.id]=d.data()); if(tab==="mgrs") refresh(); },()=>{}));
+  }
+  unsubs.push(onSnapshot(doc(db,"config","app"),s=>{ CFG=s.exists()?s.data():{}; },()=>{}));
   if(realOwner) unsubs.push(onSnapshot(collection(db,"sessions"),snap=>{ sessions=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.lastMs||0)-(a.lastMs||0)); if(tab==="devices") refresh(); },()=>{}));
   const cols = isOwner ? Object.keys(S).filter(c=>c!=="m_audit"||realOwner||isViewer) : ["patients","visits","payments","m_shifts","m_leaves"];
   cols.forEach(c=>unsubs.push(onSnapshot(collection(db,c),snap=>{ S[c]=snap.docs.map(d=>({id:d.id,...d.data()})); refresh(); },err=>toast("خطأ بالقراءة: "+err.code))));
@@ -374,6 +379,8 @@ function startEmployee(u,em){
   sub("attendance","att",query(collection(db,"attendance"),where("uid","==",u.uid))); sub("m_shifts","shifts"); sub("m_leaves","leaves"); sub("m_advances","adv"); sub("salaries","sal");
   unsubs.push(onSnapshot(doc(db,"m_emp",em),d=>{ MY.prof={...(MY.prof||{}),...(d.exists()?d.data():{})}; refresh(); },()=>{}));
   unsubs.push(onSnapshot(doc(db,"users",u.uid),d=>{ if(d.exists()){ const x=d.data(); MY.prof={...(MY.prof||{}),photo:(MY.prof||{}).photo||x.photo,phone:(MY.prof||{}).phone||x.phone,dob:x.dob}; refresh(); } },()=>{}));
+  if(isDeptMgr){ unsubs.push(onSnapshot(query(collection(db,"m_mat"),where("dept","==",me.dept||"")),snap=>{ S.m_mat=snap.docs.map(d=>({id:d.id,...d.data()})); refresh(); },err=>toast("الجرد: "+err.code)));
+    unsubs.push(onSnapshot(doc(db,"camassign",em),d=>{ MY.cam=d.exists()?d.data():null; refresh(); },()=>{})); }
   if(isPharmMgr){ ["m_pharm_stock","m_pharm_info"].forEach(c=>unsubs.push(onSnapshot(collection(db,c),snap=>{ S[c]=snap.docs.map(d=>({id:d.id,...d.data()})); refresh(); },err=>toast("الصيدلية: "+err.code))));
     unsubs.push(onSnapshot(query(collection(db,"attendance"),where("dept","==","pharmacy")),snap=>{ PH.att=snap.docs.map(d=>({id:d.id,...d.data()})); if(tab==="pharm") refresh(); },()=>{})); }
   $("hlogo").src=MY.prof?.photo||"logo-secretary.png"; go(isPharmMgr?"pharm":"me",true); playIntro(false,em); }
@@ -534,12 +541,12 @@ function playIntroOld(owner,email){
   $("iskip").onclick=end;
 }
 /* ---------- navigation ---------- */
-const TABS = [["home","الرئيسية"],["patients","المرضى"],["visits","الزيارات"],["debts","الديون"],["expenses","المصاريف",1],["stock","المخزن",1],["reports","التقارير",1],["staffm","الكادر",1],["pharm","الصيدلية",1],["cams","📹 الكاميرات",1],["audit","سجل التعديلات",2,"m"],["devices","الأجهزة",2,"m"],["help","دليل الاستخدام",0,"m"]];
+const TABS = [["home","الرئيسية"],["patients","المرضى"],["visits","الزيارات"],["debts","الديون"],["expenses","المصاريف",1],["stock","المخزن",1],["reports","التقارير",1],["staffm","الكادر",1],["pharm","الصيدلية",1],["cams","📹 الكاميرات",1],["mat","📦 الجرد",1],["mgrs","👥 المدراء والكاميرات",2,"m"],["audit","سجل التعديلات",2,"m"],["devices","الأجهزة",2,"m"],["help","دليل الاستخدام",0,"m"]];
 let tabHist=[];
 window.addEventListener("popstate",()=>{ if(!$("modal").classList.contains("hide")){ closeModal(); try{ history.pushState({},""); }catch(e){} return; } const t=tabHist.pop(); if(t) go(t,true); });
-function go(t,noPush){ if(isEmp&&!["me","help",...(isPharmMgr?["pharm"]:[])].includes(t)) t="me"; if(!noPush&&tab&&tab!==t&&user){ tabHist.push(tab); try{ history.pushState({},""); }catch(e){} } tab=t; $("nav").innerHTML=(tabHist.length?`<button data-back="1" style="font-weight:800">→ رجوع</button>`:"")+(isEmp?[...(isPharmMgr?[["pharm","💊 الصيدلية"]]:[]),["me","صفحتي"]]:TABS.filter(x=>!x[3]&&(!x[2]||(x[2]===1&&isOwner)||(x[2]===2&&realOwner)))).map(([k,n])=>`<button data-t="${k}" class="${k===t?"on":""}">${n}</button>`).join(""); $("ctrl").innerHTML=V[t].ctrl(); refresh(); }
+function go(t,noPush){ if(isEmp&&!["me","help",...(isPharmMgr?["pharm"]:[]),...(isDeptMgr?["mat","mycam"]:[])].includes(t)) t="me"; if(!noPush&&tab&&tab!==t&&user){ tabHist.push(tab); try{ history.pushState({},""); }catch(e){} } tab=t; $("nav").innerHTML=(tabHist.length?`<button data-back="1" style="font-weight:800">→ رجوع</button>`:"")+(isEmp?[...(isPharmMgr?[["pharm","💊 الصيدلية"]]:[]),...(isDeptMgr?[["mat","📦 جرد قسمي"],["mycam","📹 كاميرا غرفتي"]]:[]),["me","صفحتي"]]:TABS.filter(x=>!x[3]&&(!x[2]||(x[2]===1&&isOwner)||(x[2]===2&&realOwner)))).map(([k,n])=>`<button data-t="${k}" class="${k===t?"on":""}">${n}</button>`).join(""); $("ctrl").innerHTML=V[t].ctrl(); refresh(); }
 $("nav").addEventListener("click",e=>{ if(e.target.closest("button[data-back]")){ history.back(); return; } const b=e.target.closest("button[data-t]"); if(b) go(b.dataset.t); });
-function refresh(){ if(user && V[tab]) $("body").innerHTML=V[tab].body(); }
+let rfT=0; function refresh(){ if(!user||!V[tab]) return; clearTimeout(rfT); rfT=setTimeout(()=>{ if(user&&V[tab]) $("body").innerHTML=V[tab].body(); },60); }
 $("ctrl").addEventListener("input",refresh);
 $("ctrl").addEventListener("change",refresh);
 
@@ -856,14 +863,14 @@ const A = {
   delItem:d=>{ if(confirm("تحذف هاي المادة من المخزن؟")) deleteDoc(doc(db,"stock",d.id)).then(()=>toast("انحذفت")).catch(e=>toast("صار خطأ: "+e.code)); },
   backup, csv, print:()=>window.print()
 };
-const RO_OK=["close","goStock","showPatient","print","csv","backup","dailyWa","suggest","sendSuggest","pmGo","appRefresh","logoutA","devContact","phCsv","camApp","camGuide"];
+const RO_OK=["viewerCode","copyTopic","close","goStock","showPatient","print","csv","backup","dailyWa","suggest","sendSuggest","pmGo","appRefresh","logoutA","devContact","phCsv","camApp","camGuide"];
 /* ---------- profile menu (tap the logo) ---------- */
 const DEV={name:"الدكتور محمد جاسم الشيخلي",phone:"07880001013",email:"mlak73939@gmail.com"};
 $("hlogo").addEventListener("click",()=>{ if(!user) return; const it=(ic,t,a,x="")=>`<button type="button" class="pmi" data-a="${a}" ${x}><span>${ic}</span>${t}</button>`;
   const role=isEmp?(me?.job||"موظف"):realOwner?"المالك":isViewer?"منار · مشاهدة فقط":"السكرتارية";
   openModal(`<div class="pmh"><img src="${esc($("hlogo").src)}" alt=""><div><b>${esc(isEmp?me?.name:user.email)}</b><small>${esc(role)}</small></div></div>
   <div class="pml">${isEmp?it("👤","صفحتي (الحضور، الإجازات، الراتب)","pmGo",'data-t="me"'):""}${isPharmMgr||isOwner?it("💊","الصيدلية: الجرد والانتهاء والحضور","pmGo",'data-t="pharm"'):""}
-  ${isOwner?it("📹","كاميرات المجمع","pmGo",'data-t="cams"')+it("👥","الكادر وملفاتهم","pmGo",'data-t="staffm"'):""}${realOwner||isViewer?it("🧾","سجل التعديلات","pmGo",'data-t="audit"'):""}${realOwner?it("📱","الأجهزة المسجّلة","pmGo",'data-t="devices"'):""}
+  ${isOwner?it("📹","كاميرات المجمع","pmGo",'data-t="cams"')+it("👥","الكادر وملفاتهم","pmGo",'data-t="staffm"'):""}${realOwner?it("👥","المدراء والكاميرات","pmGo",'data-t="mgrs"'):""}${(realOwner||isViewer)?it("🔔","كود إشعارات منار","viewerCode"):""}${realOwner||isViewer?it("🧾","سجل التعديلات","pmGo",'data-t="audit"'):""}${realOwner?it("📱","الأجهزة المسجّلة","pmGo",'data-t="devices"'):""}
   ${it("📘","دليل الاستخدام","pmGo",'data-t="help"')}${it("💡","اقترح ميزة للتطبيق","suggest")}${it("👨‍💻","التواصل مع المطوّر","devContact")}${it("🔄","تحديث التطبيق لآخر إصدار","appRefresh")}${it("🚪","تسجيل الخروج","logoutA")}</div>
   <p style="text-align:center;font-size:12px;color:var(--mut)">${$("who").textContent} · ${document.querySelector(".credit")?.textContent.match(/الإصدار [\d.]+/)?.[0]||""}</p><div class="acts"><button class="btn sec" data-a="close">إغلاق</button></div>`); });
 A.pmGo=d=>{ closeModal(); go(d.t); };
@@ -926,9 +933,63 @@ A.camOne=d=>{ if(!realOwner) return; const x=camList().find(c=>c.n===+d.n); open
   <div class="acts"><button class="btn" data-a="camOneSave" data-n="${x.n}">حفظ</button><button class="btn sec" data-a="close">إلغاء</button></div>`); };
 A.camOneSave=d=>{ const n=+d.n, L=camList().map(c=>c.n===n?{...c,name:val("coN"),place:val("coP"),ok:$("coO").value==="1",note:val("coT")}:c), was=camList().find(c=>c.n===n), now=L.find(c=>c.n===n);
   const log=(CAM.log||[]).slice(-199); if(was.ok!==now.ok) log.push({ms:Date.now(),n,t:now.ok?"✅ رجعت تشتغل":"🔴 عطل: "+(now.note||""),by:(user.email||"").toLowerCase()});
-  camSave({cams:L.map(({n,name,place,ok,note})=>({n,name,place,ok,note})),log}).then(()=>{ closeModal(); toast("انحفظ ✔"); }).catch(e=>toast("ما انحفظ: "+e.code)); };
+  camSave({cams:L.map(({n,name,place,ok,note})=>({n,name,place,ok,note})),log}).then(()=>{ closeModal(); toast("انحفظ ✔"); syncCamNames(n,now.name); }).catch(e=>toast("ما انحفظ: "+e.code)); };
 A.camLog=d=>{ const t=(d&&d.t)||val("clT"); if(!t) return toast("اكتب شنو صار"); const n=d&&d.t?0:+(val("clC")||0); camSave({log:[...((CAM||{}).log||[]).slice(-199),{ms:Date.now(),n,t,by:(user.email||"").toLowerCase()}]}).then(()=>toast("انضاف للسجل ✔")).catch(e=>toast("ما انحفظ: "+e.code)); };
 A.camStep=d=>camSave({steps:{...((CAM||{}).steps||{}),[d.k]:true}}).catch(e=>toast("ما انحفظ: "+e.code));
+
+/* ---------- الأقسام والجرد والمدراء وكاميرا كل مدير ---------- */
+const DEPTS={nursing:"التمريض المنزلي",lab:"التحاليل (المختبر)",women:"الخدمات النسائية",beauty:"التجميل",dental:"الأسنان",delivery:"التوصيل (مندوب)",pharmacy:"الصيدلية",other:"عام"};
+const MAT_DEPTS=Object.entries(DEPTS).filter(([k])=>k!=="pharmacy");
+const DEPT_OPTS=(sel,list)=>(list||Object.entries(DEPTS)).map(([k,n])=>`<option value="${k}" ${sel===k?"selected":""}>${n}</option>`).join("");
+const mgrDept=()=>isDeptMgr?(me?.dept||""):"";
+const SEED_ROLE=[{email:"rasool@artohikmat.com",dept:"lab",mgr:true,job:"مدير المختبر"}];
+async function applyRoleFixes(){ const d=EMP||{}, done=d.seeded||[], list=(d.list||[]).map(e=>({...e}));
+  const todo=SEED_ROLE.filter(r=>!done.includes("role:"+r.email)&&list.some(e=>e.email===r.email)); if(!todo.length) return;
+  todo.forEach(r=>{ const x=list.find(e=>e.email===r.email); x.dept=r.dept; x.mgr=r.mgr; if(r.job) x.job=r.job; });
+  try{ await setDoc(doc(db,"staffcfg","list"),{...d,list,pharmMgrs:list.filter(e=>e.dept==="pharmacy"&&e.mgr).map(e=>e.email),mgrs:list.filter(e=>e.mgr).map(e=>e.email),emails:list.map(e=>e.email),depts:Object.fromEntries(list.map(e=>[e.email,e.dept||"other"])),seeded:[...done,...todo.map(r=>"role:"+r.email)],updatedMs:Date.now()});
+    toast("تعدّلت صلاحية: "+todo.map(r=>r.email.split("@")[0]).join("، ")); }catch(e){ toast("ما انحفظ التعديل: "+e.code); } }
+function syncCamNames(n,name){ Object.entries(CAS).forEach(([em,x])=>{ if(+x.ch===n&&(x.name||"")!==(name||"")) setDoc(doc(db,"camassign",em),{name:name||("CAM"+String(n).padStart(2,"0"))},{merge:true}).catch(()=>{}); }); }
+
+V.mat = {
+  ctrl:()=>`<div class="bar">${isDeptMgr?`<span class="tag">قسمك: ${esc(DEPTS[me?.dept]||"")}</span>`:`<label>القسم<select id="mtD"><option value="">كل الأقسام</option>${DEPT_OPTS("",MAT_DEPTS)}</select></label>`}<label>بحث<input id="mtQ" placeholder="اسم المادة"></label>${isViewer?"":`<button class="btn" data-a="matItem">+ مادة جديدة</button>`}</div>`,
+  body:()=>{ const D=mgrDept()||($("mtD")?.value||""), Q=($("mtQ")?.value||"").trim(), all=S.m_mat||[];
+    const L=all.filter(x=>(!D||x.dept===D)&&(!Q||String(x.name||"").includes(Q))).sort((a,b)=>String(a.dept).localeCompare(String(b.dept))||String(a.name||"").localeCompare(String(b.name||""),"ar"));
+    const low=L.filter(x=>(+x.minQty||0)>0&&(+x.qty||0)<=(+x.minQty||0)), soon=L.filter(x=>x.expiry&&daysTo(x.expiry)>=0&&daysTo(x.expiry)<=60), gone=L.filter(x=>x.expiry&&daysTo(x.expiry)<0);
+    const canEdit=!isViewer, canDel=!isViewer&&!isDeptMgr;
+    return `<div class="cards"><div class="card"><span>عدد المواد</span><b>${L.length}</b></div><div class="card"><span>ناقصة (تحت الحد)</span><b style="color:var(--warn)">${low.length}</b></div><div class="card"><span>تنتهي خلال شهرين</span><b style="color:var(--warn)">${soon.length}</b></div><div class="card"><span>منتهية</span><b style="color:var(--acc)">${gone.length}</b></div></div>
+    <div class="box"><h2>📦 الجرد${D?" – "+esc(DEPTS[D]||""):""}</h2>${table(["القسم","المادة","الكمية","الحد الأدنى","الصلاحية",""],L.map(x=>`<tr><td data-l="القسم">${esc(DEPTS[x.dept]||x.dept||"")}</td><td data-l="المادة"><b>${esc(x.name||"")}</b>${x.note?`<br><small style="color:var(--mut)">${esc(x.note)}</small>`:""}</td><td class="n" data-l="الكمية">${canEdit?`<button class="btn sm sec" data-a="matQty" data-id="${esc(x.id)}" data-n="-1">−</button> `:""}<b>${+x.qty||0}</b>${x.unit?` <small>${esc(x.unit)}</small>`:""}${canEdit?` <button class="btn sm sec" data-a="matQty" data-id="${esc(x.id)}" data-n="1">+</button>`:""}</td><td class="n" data-l="الحد الأدنى">${+x.minQty||0}</td><td data-l="الصلاحية">${x.expiry?expTag(x.expiry):"—"}</td><td>${canEdit?`<button class="btn sm sec" data-a="matItem" data-id="${esc(x.id)}">تعديل</button>`:""}${canDel?` <button class="btn sm red" data-a="matDel" data-id="${esc(x.id)}">حذف</button>`:""}</td></tr>`))}</div>`; } };
+A.matItem=d=>{ const x=(S.m_mat||[]).find(y=>y.id===d.id)||{}, dep=isDeptMgr?(me?.dept||""):(x.dept||""), f=(k,l,t="text",ex="")=>`<label>${l}<input id="mt_${k}" type="${t}" value="${esc(String(x[k]??""))}" ${ex}></label>`;
+  openModal(`<h2>${x.id?"تعديل مادة":"مادة جديدة"}</h2><div class="form">${f("name","اسم المادة *")}${isDeptMgr?`<label>القسم<input value="${esc(DEPTS[dep]||"")}" disabled></label>`:`<label>القسم *<select id="mt_dept">${DEPT_OPTS(dep,MAT_DEPTS)}</select></label>`}${f("unit","الوحدة (علبة، قنينة، كيس…)")}${f("qty","الكمية","number",'min="0"')}${f("minQty","الحد الأدنى (للتنبيه)","number",'min="0"')}${f("expiry","تاريخ الانتهاء (إذا فيه)","date")}${f("note","ملاحظة")}</div>
+  <div class="acts"><button class="btn" data-a="matSave" data-id="${esc(x.id||"")}">حفظ</button>${x.id&&!isDeptMgr&&!isViewer?`<button class="btn red" data-a="matDel" data-id="${esc(x.id)}">حذف</button>`:""}<button class="btn sec" data-a="close">إلغاء</button></div>`); };
+A.matSave=async d=>{ const g=k=>(document.getElementById("mt_"+k)?.value||"").trim(), dept=isDeptMgr?(me?.dept||""):g("dept");
+  const data={name:g("name"),dept,unit:g("unit"),qty:Math.max(0,+g("qty")||0),minQty:Math.max(0,+g("minQty")||0),expiry:g("expiry"),note:g("note"),updBy:(user.email||"").toLowerCase(),updMs:Date.now()};
+  if(!data.name) return toast("اكتب اسم المادة"); if(!data.dept) return toast("اختار القسم");
+  try{ const W=phW(); if(d.id) await W.u(doc(db,"m_mat",d.id),data); else await W.a(collection(db,"m_mat"),{...data,createdMs:Date.now()}); closeModal(); toast("انحفظ ✔"); }catch(e){ toast("ما انحفظ: "+e.code); } };
+A.matQty=d=>{ const x=(S.m_mat||[]).find(y=>y.id===d.id); if(!x) return; const q=Math.max(0,(+x.qty||0)+(+d.n)); phW().u(doc(db,"m_mat",d.id),{qty:q,updBy:(user.email||"").toLowerCase(),updMs:Date.now()}).catch(e=>toast("ما انحفظ: "+e.code)); };
+A.matDel=async d=>{ if(isDeptMgr||isViewer) return; if(!confirm("تحذف هاي المادة من الجرد؟")) return; try{ await phW().d(doc(db,"m_mat",d.id)); closeModal(); toast("انحذفت"); }catch(e){ toast("ما انحذفت: "+e.code); } };
+
+V.mgrs = {
+  ctrl:()=>`<div class="bar"><button class="btn" data-a="mgrSave">💾 حفظ التغييرات</button><span class="hint">علّم «مدير القسم» حتى يشوف جرد قسمه، وبعدين اختار كاميرا غرفته</span></div>`,
+  body:()=>{ const L=EMP.list||[]; if(!L.length) return `<div class="empty">ماكو موظفين بعد. أضفهم من تطبيق المرضى ← المزيد ← الموظفين</div>`; const cams=camList();
+    return `<div class="box"><h2>👥 الموظفين والمدراء (${L.length})</h2><p class="hint">كل مدير يشوف جرد قسمه ويضيف مواده. وكاميرا الغرفة تنربط لحساب المدير، وهو يشوفها داخل التطبيق، والبث يفتح من XMEye (وإنت تشارك الجهاز له من هناك).</p>
+    ${table(["الموظف","العمل","القسم","مدير القسم","كاميرا غرفته"],L.map((e,i)=>{ const c=CAS[e.email]||{}; return `<tr><td data-l="الموظف"><b>${esc(e.name||"")}</b><br><small class="n">${esc(e.email||"")}</small></td><td data-l="العمل"><input id="mgJ${i}" value="${esc(e.job||"")}"></td><td data-l="القسم"><select id="mgD${i}">${DEPT_OPTS(e.dept||"other")}</select></td><td data-l="مدير القسم"><input type="checkbox" id="mgM${i}" ${e.mgr?"checked":""}></td><td data-l="كاميرا غرفته"><select id="mgC${i}"><option value="">بدون</option>${cams.map(x=>`<option value="${x.n}" ${(+c.ch===x.n)?"selected":""}>CAM${String(x.n).padStart(2,"0")} ${esc(x.name||"")}</option>`).join("")}</select></td></tr>`; }))}</div>`; } };
+A.mgrSave=async()=>{ const L0=(EMP.list||[]).filter(e=>e.email); if(!L0.length) return;
+  const L=L0.map((e,i)=>({...e,job:($("mgJ"+i)?.value||"").trim()||e.job||"",dept:$("mgD"+i)?.value||e.dept||"other",mgr:!!$("mgM"+i)?.checked}));
+  const mgrs=L.filter(e=>e.mgr).map(e=>e.email);
+  try{ await setDoc(doc(db,"staffcfg","list"),{...EMP,list:L,pharmMgrs:L.filter(e=>e.dept==="pharmacy"&&e.mgr).map(e=>e.email),mgrs,emails:L.map(e=>e.email),depts:Object.fromEntries(L.map(e=>[e.email,e.dept||"other"])),updatedMs:Date.now()});
+    const cams=camList(), jobs=[];
+    L.forEach((e,i)=>{ const want=e.mgr?(+($("mgC"+i)?.value)||0):0, have=CAS[e.email];
+      if(want&&(!have||+have.ch!==want)){ const cam=cams.find(c=>c.n===want)||{}; jobs.push(setDoc(doc(db,"camassign",e.email),{email:e.email,ch:want,name:cam.name||("CAM"+String(want).padStart(2,"0")),ms:Date.now(),by:(user.email||"").toLowerCase()})); }
+      else if(!want&&have) jobs.push(_deleteDoc(doc(db,"camassign",e.email))); });
+    await Promise.all(jobs); toast("انحفظ ✔"); }catch(e){ toast("ما انحفظ: "+e.code); } };
+
+V.mycam = {
+  ctrl:()=>`<div class="bar"><button class="btn" data-a="camApp">📱 افتح الكاميرات (XMEye Pro)</button></div>`,
+  body:()=>{ const c=MY.cam; if(!c) return `<div class="box"><h2>📹 كاميرا غرفتك</h2><p>ما انربطت لك كاميرا بعد. كلّم المالك يربطلك كاميرا غرفتك.</p></div>`;
+    return `<div class="box"><h2>📹 كاميرا غرفتك</h2><div class="cards"><div class="card"><span>رقم الكاميرا</span><b>CAM${String(+c.ch||0).padStart(2,"0")}</b></div><div class="card"><span>الغرفة</span><b style="font-size:16px">${esc(c.name||"")}</b></div></div><p class="kv" style="margin-top:10px">البث يفتح من تطبيق <b>XMEye Pro</b>، والمالك يشاركك الجهاز من هناك.</p><p style="font-size:13px;color:var(--mut)">ما تكدر تغيّر أي إعداد بالكاميرات، هذا للمالك بس.</p></div>`; } };
+
+A.viewerCode=()=>openModal(`<h2>🔔 كود إشعارات منار</h2><p>منار تنزّل تطبيق <b>ntfy</b> المجاني، وتضغط + وتكتب هذا الكود بالضبط، وبيوصلها كل طلب جديد من المرضى:</p><div class="code" dir="ltr" style="font-size:17px;letter-spacing:1px">${esc(CFG.ntfyViewer||"…ديتجهز، افتح تطبيق المرضى مرة كمالك")}</div><div class="acts"><button class="btn" data-a="copyTopic" data-t="${esc(CFG.ntfyViewer||"")}">📋 نسخ الكود</button><button class="btn sec" data-a="close">إغلاق</button></div>`);
+A.copyTopic=d=>{ if(!d.t) return toast("ما فيه كود بعد"); navigator.clipboard?.writeText(d.t).then(()=>toast("انسخ ✔")).catch(()=>toast(d.t,6000)); };
 
 /* ---------- pharmacy: stock, expiry, details, staff attendance ---------- */
 const PH_FORMS=["حبوب","كبسول","شراب","حقن","مرهم / كريم","قطرة","بخاخ","مستلزمات","أخرى"];
