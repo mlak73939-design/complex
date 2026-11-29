@@ -51,6 +51,13 @@ tr.click{cursor:pointer}tr.click:hover{background:var(--pri2)}
 body.ro [data-a]:not([data-a=close]):not([data-a=viewerCode]):not([data-a=copyTopic]):not([data-a=pmGo]):not([data-a=appRefresh]):not([data-a=logoutA]):not([data-a=devContact]):not([data-a=phCsv]):not([data-a=camApp]):not([data-a=camGuide]):not([data-a=goStock]):not([data-a=showPatient]):not([data-a=print]):not([data-a=csv]):not([data-a=backup]):not([data-a=suggest]):not([data-a=sendSuggest]):not([data-a=dailyWa]){display:none!important}
 body.ro #appv::before{content:"👁️ وضع المشاهدة فقط – ما تكدر تعدّل أي شي";display:block;text-align:center;background:#fff6e0;color:#7a5a17;font-weight:700;padding:6px;font-size:14px}
 .tag.low{background:#fdf1dc;color:var(--warn)}
+details.pcard>summary,details.pref>summary{cursor:pointer;font-weight:700;padding:4px 0;list-style-position:inside}
+details.pcard>summary small{color:var(--mut);font-weight:500}
+.pgrp{border-top:1px solid var(--line);margin-top:12px;padding-top:10px;display:grid;gap:6px}
+.pchk{display:flex;gap:10px;align-items:flex-start;padding:8px;border:1px solid var(--line);border-radius:10px;cursor:pointer}
+.pchk input{min-height:auto;width:22px;height:22px;flex:none;margin-top:2px}
+.pchk small{display:block;color:var(--mut);font-size:13px}
+.pchk.off{opacity:.6}
 #login{min-height:100vh;display:grid;place-items:center;padding:16px;background:linear-gradient(160deg,#1e5a8c,#123a5c)}
 .lcard{background:#fff;border-radius:16px;padding:28px;width:min(400px,100%);display:grid;gap:12px}
 .lcard h1{margin:0;font-size:22px;color:var(--pri);text-align:center}
@@ -220,7 +227,7 @@ tr.exp td{background:#fbeaea}tr.soon td{background:#fdf6e6}
   </header>
   <nav id="nav"></nav>
   <main><div id="ctrl"></div><div id="body"></div></main>
-  <div class="credit">صانع التطبيق: الدكتور محمد جاسم الشيخلي · 07880001013 · mlak73939@gmail.com<br>الإصدار 3.9</div>
+  <div class="credit">صانع التطبيق: الدكتور محمد جاسم الشيخلي · 07880001013 · mlak73939@gmail.com<br>الإصدار 4.0</div>
 </div>
 
 <div id="intro" class="hide" aria-label="مقدمة التطبيق">
@@ -343,18 +350,21 @@ onAuthStateChanged(auth,async u=>{
   unsubs.forEach(f=>f()); unsubs=[];
   user=u; tabHist=[];
   if(!u){ $("login").classList.remove("hide"); $("appv").classList.add("hide"); return; }
-  const em=(u.email||"").toLowerCase(); realOwner = em===OWNER; isViewer = em===VIEWER; isOwner = realOwner||isViewer; isEmp=false; me=null; isPharmMgr=false; isDeptMgr=false; PH={att:[]};
+  const em=(u.email||"").toLowerCase(); realOwner = em===OWNER; isViewer = em===VIEWER; isOwner = realOwner||isViewer; isEmp=false; me=null; isPharmMgr=false; isDeptMgr=false; PH={att:[]}; PERM=null; CAN=new Set(); PD=null; PDX=false;
   try{ const d=await getDoc(doc(db,"staffcfg","list")); EMP=d.exists()?d.data():{list:[]}; }catch(e){ EMP={list:[]}; }
   if(!isOwner && em!==SECRETARY){ me=(EMP.list||[]).find(x=>x.email===em);
     if(!me){ await signOut(auth); $("lerr").textContent=`هذا الحساب (${em}) مو مضاف كموظف. خلّي صاحب المجمع يضيفه من تطبيق المرضى ← المزيد ← الموظفين، ويفتح التطبيق مرة، وبعدها جرّب.`; return; }
-    isEmp=true; isPharmMgr=(EMP.pharmMgrs||[]).includes(em); isDeptMgr=(EMP.mgrs||[]).includes(em)&&me?.dept!=="pharmacy"; return startEmployee(u,em); }
+    isEmp=true; try{ const pd=await getDoc(doc(db,"staffcfg","perms")); PERM=pd.exists()?pd.data():null; }catch(e){ PERM=null; }
+    CAN=new Set(permsOf(me)); isPharmMgr=CAN.has("pharm"); isDeptMgr=CAN.has("mat")||CAN.has("matAll"); return startEmployee(u,em); }
   document.body.classList.toggle("ro",isViewer);
   $("login").classList.add("hide"); $("appv").classList.remove("hide");
   $("who").textContent = (realOwner?"المالك":isViewer?"منار · مشاهدة فقط":"السكرتارية")+" · "+u.email; updNet();
   logSession(u,realOwner?"owner":isViewer?"viewer":"secretary","complex",()=>{ signOut(auth); setTimeout(()=>{ $("lerr").textContent="تم تسجيل خروج هذا الجهاز من قبل المالك."; },300); });
-  if(realOwner){ applyRoleFixes();
+  if(realOwner) applyRoleFixes().then(seedPerms);
+  if(isOwner){
     unsubs.push(onSnapshot(doc(db,"staffcfg","list"),s=>{ EMP=s.exists()?s.data():{list:[]}; if(tab==="mgrs"||tab==="mat") refresh(); },()=>{}));
     unsubs.push(onSnapshot(collection(db,"camassign"),snap=>{ CAS={}; snap.docs.forEach(d=>CAS[d.id]=d.data()); if(tab==="mgrs") refresh(); },()=>{}));
+    unsubs.push(onSnapshot(doc(db,"staffcfg","perms"),s=>{ PERM=s.exists()?s.data():null; if(tab==="mgrs"&&!PDX) refresh(); },()=>{}));
   }
   unsubs.push(onSnapshot(doc(db,"config","app"),s=>{ CFG=s.exists()?s.data():{}; },()=>{}));
   if(realOwner) unsubs.push(onSnapshot(collection(db,"sessions"),snap=>{ sessions=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.lastMs||0)-(a.lastMs||0)); if(tab==="devices") refresh(); },()=>{}));
@@ -379,10 +389,13 @@ function startEmployee(u,em){
   sub("attendance","att",query(collection(db,"attendance"),where("uid","==",u.uid))); sub("m_shifts","shifts"); sub("m_leaves","leaves"); sub("m_advances","adv"); sub("salaries","sal");
   unsubs.push(onSnapshot(doc(db,"m_emp",em),d=>{ MY.prof={...(MY.prof||{}),...(d.exists()?d.data():{})}; refresh(); },()=>{}));
   unsubs.push(onSnapshot(doc(db,"users",u.uid),d=>{ if(d.exists()){ const x=d.data(); MY.prof={...(MY.prof||{}),photo:(MY.prof||{}).photo||x.photo,phone:(MY.prof||{}).phone||x.phone,dob:x.dob}; refresh(); } },()=>{}));
-  if(isDeptMgr){ unsubs.push(onSnapshot(query(collection(db,"m_mat"),where("dept","==",me.dept||"")),snap=>{ S.m_mat=snap.docs.map(d=>({id:d.id,...d.data()})); refresh(); },err=>toast("الجرد: "+err.code)));
-    unsubs.push(onSnapshot(doc(db,"camassign",em),d=>{ MY.cam=d.exists()?d.data():null; refresh(); },()=>{})); }
-  if(isPharmMgr){ ["m_pharm_stock","m_pharm_info"].forEach(c=>unsubs.push(onSnapshot(collection(db,c),snap=>{ S[c]=snap.docs.map(d=>({id:d.id,...d.data()})); refresh(); },err=>toast("الصيدلية: "+err.code))));
-    unsubs.push(onSnapshot(query(collection(db,"attendance"),where("dept","==","pharmacy")),snap=>{ PH.att=snap.docs.map(d=>({id:d.id,...d.data()})); if(tab==="pharm") refresh(); },()=>{})); }
+  if(CAN.has("mat")||CAN.has("matAll")) unsubs.push(onSnapshot(CAN.has("matAll")?collection(db,"m_mat"):query(collection(db,"m_mat"),where("dept","==",me.dept||"")),snap=>{ S.m_mat=snap.docs.map(d=>({id:d.id,...d.data()})); refresh(); },err=>toast("الجرد: "+err.code)));
+  if(CAN.has("cam")) unsubs.push(onSnapshot(doc(db,"camassign",em),d=>{ MY.cam=d.exists()?d.data():null; refresh(); },()=>{}));
+  if(CAN.has("pharm")) ["m_pharm_stock","m_pharm_info"].forEach(c=>unsubs.push(onSnapshot(collection(db,c),snap=>{ S[c]=snap.docs.map(d=>({id:d.id,...d.data()})); refresh(); },err=>toast("الصيدلية: "+err.code))));
+  if(CAN.has("deptAtt")) unsubs.push(onSnapshot(query(collection(db,"attendance"),where("dept","==",me.dept||"other")),snap=>{ PH.att=snap.docs.map(d=>({id:d.id,...d.data()})); if(tab==="pharm"||tab==="datt") refresh(); },()=>{}));
+  unsubs.push(onSnapshot(doc(db,"staffcfg","perms"),d=>{ const x=d.exists()?d.data():null, now=x&&x.map&&Array.isArray(x.map[em])?PK.filter(k=>x.map[em].includes(k)):legacyPerms(me,EMP);
+    if(now.join()!==PK.filter(k=>CAN.has(k)).join()){ toast("تغيّرت صلاحياتك، ديتحدّث التطبيق…",3000); setTimeout(()=>location.reload(),1800); } },()=>{}));
+  { const mb=V.me.body; V.me.body=()=>mb()+`<div class="box"><h2>🔐 صلاحياتك</h2>${PERMS.filter(p=>CAN.has(p.k)).map(p=>`<span class="tag" style="margin:2px">${p.ic} ${p.t}</span>`).join(" ")||"ماكو صلاحيات إضافية"}<p style="font-size:13px;color:var(--mut)">صاحب المجمع يحدد صلاحياتك.</p></div>`; }
   $("hlogo").src=MY.prof?.photo||"logo-secretary.png"; go(isPharmMgr?"pharm":"me",true); playIntro(false,em); }
 function regMe(){ V.me = {
   ctrl:()=>`<div class="bar"><label>الشهر<input type="month" id="meM" value="${thisMonth()}"></label></div>`,
@@ -541,10 +554,10 @@ function playIntroOld(owner,email){
   $("iskip").onclick=end;
 }
 /* ---------- navigation ---------- */
-const TABS = [["home","الرئيسية"],["patients","المرضى"],["visits","الزيارات"],["debts","الديون"],["expenses","المصاريف",1],["stock","المخزن",1],["reports","التقارير",1],["staffm","الكادر",1],["pharm","الصيدلية",1],["cams","📹 الكاميرات",1],["mat","📦 الجرد",1],["mgrs","👥 المدراء والكاميرات",2,"m"],["audit","سجل التعديلات",2,"m"],["devices","الأجهزة",2,"m"],["help","دليل الاستخدام",0,"m"]];
+const TABS = [["home","الرئيسية"],["patients","المرضى"],["visits","الزيارات"],["debts","الديون"],["expenses","المصاريف",1],["stock","المخزن",1],["reports","التقارير",1],["staffm","الكادر",1],["pharm","الصيدلية",1],["cams","📹 الكاميرات",1],["mat","📦 الجرد",1],["mgrs","🔐 صلاحيات الموظفين",1,"m"],["audit","سجل التعديلات",2,"m"],["devices","الأجهزة",2,"m"],["help","دليل الاستخدام",0,"m"]];
 let tabHist=[];
 window.addEventListener("popstate",()=>{ if(!$("modal").classList.contains("hide")){ closeModal(); try{ history.pushState({},""); }catch(e){} return; } const t=tabHist.pop(); if(t) go(t,true); });
-function go(t,noPush){ if(isEmp&&!["me","help",...(isPharmMgr?["pharm"]:[]),...(isDeptMgr?["mat","mycam"]:[])].includes(t)) t="me"; if(!noPush&&tab&&tab!==t&&user){ tabHist.push(tab); try{ history.pushState({},""); }catch(e){} } tab=t; $("nav").innerHTML=(tabHist.length?`<button data-back="1" style="font-weight:800">→ رجوع</button>`:"")+(isEmp?[...(isPharmMgr?[["pharm","💊 الصيدلية"]]:[]),...(isDeptMgr?[["mat","📦 جرد قسمي"],["mycam","📹 كاميرا غرفتي"]]:[]),["me","صفحتي"]]:TABS.filter(x=>!x[3]&&(!x[2]||(x[2]===1&&isOwner)||(x[2]===2&&realOwner)))).map(([k,n])=>`<button data-t="${k}" class="${k===t?"on":""}">${n}</button>`).join(""); $("ctrl").innerHTML=V[t].ctrl(); refresh(); }
+function go(t,noPush){ if(isEmp&&![...empTabs().map(x=>x[0]),"help"].includes(t)) t="me"; if(!noPush&&tab&&tab!==t&&user){ tabHist.push(tab); try{ history.pushState({},""); }catch(e){} } tab=t; $("nav").innerHTML=(tabHist.length?`<button data-back="1" style="font-weight:800">→ رجوع</button>`:"")+(isEmp?empTabs():TABS.filter(x=>!x[3]&&(!x[2]||(x[2]===1&&isOwner)||(x[2]===2&&realOwner)))).map(([k,n])=>`<button data-t="${k}" class="${k===t?"on":""}">${n}</button>`).join(""); $("ctrl").innerHTML=V[t].ctrl(); refresh(); }
 $("nav").addEventListener("click",e=>{ if(e.target.closest("button[data-back]")){ history.back(); return; } const b=e.target.closest("button[data-t]"); if(b) go(b.dataset.t); });
 let rfT=0; function refresh(){ if(!user||!V[tab]) return; clearTimeout(rfT); rfT=setTimeout(()=>{ if(user&&V[tab]) $("body").innerHTML=V[tab].body(); },60); }
 $("ctrl").addEventListener("input",refresh);
@@ -870,7 +883,7 @@ $("hlogo").addEventListener("click",()=>{ if(!user) return; const it=(ic,t,a,x="
   const role=isEmp?(me?.job||"موظف"):realOwner?"المالك":isViewer?"منار · مشاهدة فقط":"السكرتارية";
   openModal(`<div class="pmh"><img src="${esc($("hlogo").src)}" alt=""><div><b>${esc(isEmp?me?.name:user.email)}</b><small>${esc(role)}</small></div></div>
   <div class="pml">${isEmp?it("👤","صفحتي (الحضور، الإجازات، الراتب)","pmGo",'data-t="me"'):""}${isPharmMgr||isOwner?it("💊","الصيدلية: الجرد والانتهاء والحضور","pmGo",'data-t="pharm"'):""}
-  ${isOwner?it("📹","كاميرات المجمع","pmGo",'data-t="cams"')+it("👥","الكادر وملفاتهم","pmGo",'data-t="staffm"'):""}${realOwner?it("👥","المدراء والكاميرات","pmGo",'data-t="mgrs"'):""}${(realOwner||isViewer)?it("🔔","كود إشعارات منار","viewerCode"):""}${realOwner||isViewer?it("🧾","سجل التعديلات","pmGo",'data-t="audit"'):""}${realOwner?it("📱","الأجهزة المسجّلة","pmGo",'data-t="devices"'):""}
+  ${isOwner?it("📹","كاميرات المجمع","pmGo",'data-t="cams"')+it("👥","الكادر وملفاتهم","pmGo",'data-t="staffm"'):""}${isOwner?it("🔐","صلاحيات الموظفين والكاميرات","pmGo",'data-t="mgrs"'):""}${(realOwner||isViewer)?it("🔔","كود إشعارات منار","viewerCode"):""}${realOwner||isViewer?it("🧾","سجل التعديلات","pmGo",'data-t="audit"'):""}${realOwner?it("📱","الأجهزة المسجّلة","pmGo",'data-t="devices"'):""}
   ${it("📘","دليل الاستخدام","pmGo",'data-t="help"')}${it("💡","اقترح ميزة للتطبيق","suggest")}${it("👨‍💻","التواصل مع المطوّر","devContact")}${it("🔄","تحديث التطبيق لآخر إصدار","appRefresh")}${it("🚪","تسجيل الخروج","logoutA")}</div>
   <p style="text-align:center;font-size:12px;color:var(--mut)">${$("who").textContent} · ${document.querySelector(".credit")?.textContent.match(/الإصدار [\d.]+/)?.[0]||""}</p><div class="acts"><button class="btn sec" data-a="close">إغلاق</button></div>`); });
 A.pmGo=d=>{ closeModal(); go(d.t); };
@@ -942,46 +955,106 @@ const DEPTS={nursing:"التمريض المنزلي",lab:"التحاليل (ال
 const MAT_DEPTS=Object.entries(DEPTS).filter(([k])=>k!=="pharmacy");
 const DEPT_OPTS=(sel,list)=>(list||Object.entries(DEPTS)).map(([k,n])=>`<option value="${k}" ${sel===k?"selected":""}>${n}</option>`).join("");
 const mgrDept=()=>isDeptMgr?(me?.dept||""):"";
+/* ---------- صلاحيات الموظفين (نفس القائمة بتطبيق المرضى) ---------- */
+const PERMS=[
+ {k:"att",a:"p",ic:"🕘",t:"تسجيل الحضور والانصراف",d:"يسجّل حضوره وانصرافه بالموقع، والحضور ينسجل وحده لمن يوصل المجمع",def:1},
+ {k:"visits",a:"p",ic:"🚑",t:"الزيارات والتوصيلات المرسلة إله",d:"يشوف الزيارات المنزلية وطلبات التوصيل اللي ترسلها إله ويحدّث حالتها",def:1},
+ {k:"deptReqs",a:"p",ic:"📋",t:"طلبات قسمه",d:"يشوف طلبات المرضى الجديدة لقسمه وياخذها",def:1,no:["pharmacy","delivery","other"]},
+ {k:"pharmQ",a:"p",ic:"💊",t:"طلبات الأدوية من المرضى",d:"يشوف طلبات الأدوية ويوافق عليها ويجهّزها",def:1,only:["pharmacy"]},
+ {k:"chat",a:"p",ic:"💬",t:"محادثات المرضى",d:"يقرأ رسائل المرضى ويرد عليهم ويتصل بيهم من التطبيق"},
+ {k:"files",a:"p",ic:"📄",t:"ملفات المرضى الطبية",d:"يشوف المرضى ومعلوماتهم الصحية، ويضيف نتائج تحاليل ووصفات وتقارير (بدون فواتير)"},
+ {k:"queue",a:"p",ic:"🎫",t:"الدور بالعيادات",d:"ينادي الرقم التالي وينطي أرقام دور جديدة"},
+ {k:"mat",a:"m",ic:"📦",t:"جرد قسمه",d:"يشوف مواد قسمه ويضيف مواد ويعدّل الكميات",no:["pharmacy"]},
+ {k:"matDel",a:"m",ic:"🗑️",t:"حذف مواد من جرد قسمه",d:"يكدر يحذف مادة من جرد قسمه",no:["pharmacy"]},
+ {k:"matAll",a:"m",ic:"🗂️",t:"يشوف جرد كل الأقسام",d:"مشاهدة بس، والتعديل يبقى على قسمه"},
+ {k:"deptAtt",a:"m",ic:"🕒",t:"حضور موظفي قسمه",d:"يشوف منو حاضر اليوم، وأيام وساعات دوام موظفي قسمه"},
+ {k:"cam",a:"m",ic:"📹",t:"كاميرا غرفته",d:"يشوف كاميرا غرفته اللي إنت تربطها إله"},
+ {k:"pharm",a:"m",ic:"💊",t:"جرد الصيدلية وتفاصيلها",d:"الأدوية والكميات وتواريخ الانتهاء وتفاصيل الصيدلية",only:["pharmacy"]}
+];
+const PK=PERMS.map(p=>p.k);
+const permFits=(p,dept)=>{ const d=dept||"other"; return !(p.only&&!p.only.includes(d))&&!(p.no&&p.no.includes(d)); };
+const MGR_SET=dept=>dept==="pharmacy"?["pharm","deptAtt","cam"]:["mat","deptAtt","cam"];
+const BASE_SET=dept=>PERMS.filter(p=>p.def&&permFits(p,dept)).map(p=>p.k);
+function legacyPerms(e,ed){ const d=e.dept||"other", s=new Set(BASE_SET(d));
+  if(d==="pharmacy"&&(e.mgr||(ed?.pharmMgrs||[]).includes(e.email))){ s.add("pharm"); s.add("deptAtt"); }
+  else if(e.mgr) MGR_SET(d).forEach(k=>s.add(k));
+  return PK.filter(k=>s.has(k)); }
+let PERM=null, CAN=new Set();
+const permsOf=e=>{ const m=PERM&&PERM.map; return m&&Array.isArray(m[e.email])?PK.filter(k=>m[e.email].includes(k)):legacyPerms(e,EMP); };
+const empTabs=()=>[...(CAN.has("pharm")?[["pharm","💊 الصيدلية"]]:[]),...((CAN.has("mat")||CAN.has("matAll"))?[["mat",CAN.has("matAll")?"📦 الجرد":"📦 جرد قسمي"]]:[]),...(CAN.has("deptAtt")?[["datt","🕒 حضور قسمي"]]:[]),...(CAN.has("cam")?[["mycam","📹 كاميرا غرفتي"]]:[]),["me","صفحتي"]];
+async function seedPerms(){ if(!realOwner) return; try{ const x=await getDoc(doc(db,"staffcfg","perms")); if(x.exists()) return; const L=(EMP.list||[]).filter(e=>e.email); if(!L.length) return;
+  await setDoc(doc(db,"staffcfg","perms"),{map:Object.fromEntries(L.map(e=>[e.email,legacyPerms(e,EMP)])),emails:L.map(e=>e.email),by:"auto",updatedMs:Date.now()}); }catch(e){} }
+function attHtml(E,ALL,m,title,emptyMsg){ const A=ALL.filter(a=>(a.date||"").startsWith(m)).sort((a,b)=>a.ms-b.ms), tm=ms=>new Date(ms).toLocaleTimeString("ar-IQ",{hour:"2-digit",minute:"2-digit"});
+  const sum=e=>{ const X=A.filter(a=>a.email===e.email); let mins=0,open=null; const days=new Set(); X.forEach(a=>{ days.add(a.date); if(a.type==="in") open=a.ms; else if(open){ mins+=Math.min(960,(a.ms-open)/60000); open=null; } }); const td=ALL.filter(a=>a.email===e.email&&a.date===today()).sort((a,b)=>a.ms-b.ms).at(-1); return {days:days.size,h:Math.round(mins/60),td}; };
+  return `<div class="box"><h2>${title} (${esc(m)})</h2>${E.length?table(["الموظف","اليوم","أيام الدوام","الساعات"],E.map(e=>{ const r=sum(e); return `<tr><td data-l="الموظف"><b>${esc(e.name)}</b><br><small>${esc(e.job||"")}</small></td><td data-l="اليوم">${r.td?(r.td.type==="in"?`<span class="tag">✅ حاضر من ${tm(r.td.ms)}</span>`:`<span class="tag low">انصرف</span>`):`<span class="tag low">ما سجّل</span>`}</td><td class="n" data-l="أيام">${r.days}</td><td class="n" data-l="ساعات">${r.h}</td></tr>`; })):`<div class="empty">${emptyMsg}</div>`}</div>
+    <div class="box"><h2>السجل</h2>${table(["اليوم","الموظف","النوع","الوقت"],A.slice().reverse().slice(0,120).map(a=>`<tr><td class="n" data-l="اليوم">${esc(a.date)}</td><td data-l="الموظف">${esc(a.name||a.email)}</td><td data-l="النوع">${a.type==="in"?"حضور":"انصراف"}${a.auto?" (تلقائي)":""}</td><td class="n" data-l="الوقت">${tm(a.ms)}</td></tr>`))}</div>`; }
+
+
 const SEED_ROLE=[{email:"rasool@artohikmat.com",dept:"lab",mgr:true,job:"مدير المختبر"}];
 async function applyRoleFixes(){ const d=EMP||{}, done=d.seeded||[], list=(d.list||[]).map(e=>({...e}));
   const todo=SEED_ROLE.filter(r=>!done.includes("role:"+r.email)&&list.some(e=>e.email===r.email)); if(!todo.length) return;
   todo.forEach(r=>{ const x=list.find(e=>e.email===r.email); x.dept=r.dept; x.mgr=r.mgr; if(r.job) x.job=r.job; });
   try{ await setDoc(doc(db,"staffcfg","list"),{...d,list,pharmMgrs:list.filter(e=>e.dept==="pharmacy"&&e.mgr).map(e=>e.email),mgrs:list.filter(e=>e.mgr).map(e=>e.email),emails:list.map(e=>e.email),depts:Object.fromEntries(list.map(e=>[e.email,e.dept||"other"])),seeded:[...done,...todo.map(r=>"role:"+r.email)],updatedMs:Date.now()});
-    toast("تعدّلت صلاحية: "+todo.map(r=>r.email.split("@")[0]).join("، ")); }catch(e){ toast("ما انحفظ التعديل: "+e.code); } }
+    EMP={...d,list}; toast("تعدّلت صلاحية: "+todo.map(r=>r.email.split("@")[0]).join("، ")); }catch(e){ toast("ما انحفظ التعديل: "+e.code); } }
 function syncCamNames(n,name){ Object.entries(CAS).forEach(([em,x])=>{ if(+x.ch===n&&(x.name||"")!==(name||"")) setDoc(doc(db,"camassign",em),{name:name||("CAM"+String(n).padStart(2,"0"))},{merge:true}).catch(()=>{}); }); }
 
+const matEdit=x=>!isViewer&&(!isEmp||(CAN.has("mat")&&x.dept===(me?.dept||"")));
+const matDelOk=x=>!isViewer&&(!isEmp||(CAN.has("matDel")&&x.dept===(me?.dept||"")));
 V.mat = {
-  ctrl:()=>`<div class="bar">${isDeptMgr?`<span class="tag">قسمك: ${esc(DEPTS[me?.dept]||"")}</span>`:`<label>القسم<select id="mtD"><option value="">كل الأقسام</option>${DEPT_OPTS("",MAT_DEPTS)}</select></label>`}<label>بحث<input id="mtQ" placeholder="اسم المادة"></label>${isViewer?"":`<button class="btn" data-a="matItem">+ مادة جديدة</button>`}</div>`,
-  body:()=>{ const D=mgrDept()||($("mtD")?.value||""), Q=($("mtQ")?.value||"").trim(), all=S.m_mat||[];
+  ctrl:()=>{ const own=isEmp&&!CAN.has("matAll"); return `<div class="bar">${own?`<span class="tag">قسمك: ${esc(DEPTS[me?.dept]||"")}</span>`:`<label>القسم<select id="mtD"><option value="">كل الأقسام</option>${DEPT_OPTS(isEmp?(me?.dept||""):"",MAT_DEPTS)}</select></label>`}<label>بحث<input id="mtQ" placeholder="اسم المادة"></label>${(!isViewer&&(!isEmp||CAN.has("mat")))?`<button class="btn" data-a="matItem">+ مادة جديدة</button>`:""}</div>`; },
+  body:()=>{ const D=(isEmp&&!CAN.has("matAll"))?(me?.dept||""):($("mtD")?.value||""), Q=($("mtQ")?.value||"").trim(), all=S.m_mat||[];
     const L=all.filter(x=>(!D||x.dept===D)&&(!Q||String(x.name||"").includes(Q))).sort((a,b)=>String(a.dept).localeCompare(String(b.dept))||String(a.name||"").localeCompare(String(b.name||""),"ar"));
     const low=L.filter(x=>(+x.minQty||0)>0&&(+x.qty||0)<=(+x.minQty||0)), soon=L.filter(x=>x.expiry&&daysTo(x.expiry)>=0&&daysTo(x.expiry)<=60), gone=L.filter(x=>x.expiry&&daysTo(x.expiry)<0);
-    const canEdit=!isViewer, canDel=!isViewer&&!isDeptMgr;
     return `<div class="cards"><div class="card"><span>عدد المواد</span><b>${L.length}</b></div><div class="card"><span>ناقصة (تحت الحد)</span><b style="color:var(--warn)">${low.length}</b></div><div class="card"><span>تنتهي خلال شهرين</span><b style="color:var(--warn)">${soon.length}</b></div><div class="card"><span>منتهية</span><b style="color:var(--acc)">${gone.length}</b></div></div>
-    <div class="box"><h2>📦 الجرد${D?" – "+esc(DEPTS[D]||""):""}</h2>${table(["القسم","المادة","الكمية","الحد الأدنى","الصلاحية",""],L.map(x=>`<tr><td data-l="القسم">${esc(DEPTS[x.dept]||x.dept||"")}</td><td data-l="المادة"><b>${esc(x.name||"")}</b>${x.note?`<br><small style="color:var(--mut)">${esc(x.note)}</small>`:""}</td><td class="n" data-l="الكمية">${canEdit?`<button class="btn sm sec" data-a="matQty" data-id="${esc(x.id)}" data-n="-1">−</button> `:""}<b>${+x.qty||0}</b>${x.unit?` <small>${esc(x.unit)}</small>`:""}${canEdit?` <button class="btn sm sec" data-a="matQty" data-id="${esc(x.id)}" data-n="1">+</button>`:""}</td><td class="n" data-l="الحد الأدنى">${+x.minQty||0}</td><td data-l="الصلاحية">${x.expiry?expTag(x.expiry):"—"}</td><td>${canEdit?`<button class="btn sm sec" data-a="matItem" data-id="${esc(x.id)}">تعديل</button>`:""}${canDel?` <button class="btn sm red" data-a="matDel" data-id="${esc(x.id)}">حذف</button>`:""}</td></tr>`))}</div>`; } };
-A.matItem=d=>{ const x=(S.m_mat||[]).find(y=>y.id===d.id)||{}, dep=isDeptMgr?(me?.dept||""):(x.dept||""), f=(k,l,t="text",ex="")=>`<label>${l}<input id="mt_${k}" type="${t}" value="${esc(String(x[k]??""))}" ${ex}></label>`;
-  openModal(`<h2>${x.id?"تعديل مادة":"مادة جديدة"}</h2><div class="form">${f("name","اسم المادة *")}${isDeptMgr?`<label>القسم<input value="${esc(DEPTS[dep]||"")}" disabled></label>`:`<label>القسم *<select id="mt_dept">${DEPT_OPTS(dep,MAT_DEPTS)}</select></label>`}${f("unit","الوحدة (علبة، قنينة، كيس…)")}${f("qty","الكمية","number",'min="0"')}${f("minQty","الحد الأدنى (للتنبيه)","number",'min="0"')}${f("expiry","تاريخ الانتهاء (إذا فيه)","date")}${f("note","ملاحظة")}</div>
-  <div class="acts"><button class="btn" data-a="matSave" data-id="${esc(x.id||"")}">حفظ</button>${x.id&&!isDeptMgr&&!isViewer?`<button class="btn red" data-a="matDel" data-id="${esc(x.id)}">حذف</button>`:""}<button class="btn sec" data-a="close">إلغاء</button></div>`); };
-A.matSave=async d=>{ const g=k=>(document.getElementById("mt_"+k)?.value||"").trim(), dept=isDeptMgr?(me?.dept||""):g("dept");
+    <div class="box"><h2>📦 الجرد${D?" – "+esc(DEPTS[D]||""):""}</h2>${table(["القسم","المادة","الكمية","الحد الأدنى","الصلاحية",""],L.map(x=>{ const ce=matEdit(x), cd=matDelOk(x); return `<tr><td data-l="القسم">${esc(DEPTS[x.dept]||x.dept||"")}</td><td data-l="المادة"><b>${esc(x.name||"")}</b>${x.note?`<br><small style="color:var(--mut)">${esc(x.note)}</small>`:""}</td><td class="n" data-l="الكمية">${ce?`<button class="btn sm sec" data-a="matQty" data-id="${esc(x.id)}" data-n="-1">−</button> `:""}<b>${+x.qty||0}</b>${x.unit?` <small>${esc(x.unit)}</small>`:""}${ce?` <button class="btn sm sec" data-a="matQty" data-id="${esc(x.id)}" data-n="1">+</button>`:""}</td><td class="n" data-l="الحد الأدنى">${+x.minQty||0}</td><td data-l="الصلاحية">${x.expiry?expTag(x.expiry):"—"}</td><td>${ce?`<button class="btn sm sec" data-a="matItem" data-id="${esc(x.id)}">تعديل</button>`:""}${cd?` <button class="btn sm red" data-a="matDel" data-id="${esc(x.id)}">حذف</button>`:""}</td></tr>`; }))}</div>`; } };
+A.matItem=d=>{ const x=(S.m_mat||[]).find(y=>y.id===d.id)||{}; if(isViewer) return; if(isEmp&&(!CAN.has("mat")||(x.id&&x.dept!==(me?.dept||"")))) return toast("تكدر تعدّل بس مواد قسمك");
+  const dep=isEmp?(me?.dept||""):(x.dept||""), f=(k,l,t="text",ex="")=>`<label>${l}<input id="mt_${k}" type="${t}" value="${esc(String(x[k]??""))}" ${ex}></label>`;
+  openModal(`<h2>${x.id?"تعديل مادة":"مادة جديدة"}</h2><div class="form">${f("name","اسم المادة *")}${isEmp?`<label>القسم<input value="${esc(DEPTS[dep]||"")}" disabled></label>`:`<label>القسم *<select id="mt_dept">${DEPT_OPTS(dep,MAT_DEPTS)}</select></label>`}${f("unit","الوحدة (علبة، قنينة، كيس…)")}${f("qty","الكمية","number",'min="0"')}${f("minQty","الحد الأدنى (للتنبيه)","number",'min="0"')}${f("expiry","تاريخ الانتهاء (إذا فيه)","date")}${f("note","ملاحظة")}</div>
+  <div class="acts"><button class="btn" data-a="matSave" data-id="${esc(x.id||"")}">حفظ</button>${x.id&&matDelOk(x)?`<button class="btn red" data-a="matDel" data-id="${esc(x.id)}">حذف</button>`:""}<button class="btn sec" data-a="close">إلغاء</button></div>`); };
+A.matSave=async d=>{ if(isViewer||(isEmp&&!CAN.has("mat"))) return; const g=k=>(document.getElementById("mt_"+k)?.value||"").trim(), dept=isEmp?(me?.dept||""):g("dept");
   const data={name:g("name"),dept,unit:g("unit"),qty:Math.max(0,+g("qty")||0),minQty:Math.max(0,+g("minQty")||0),expiry:g("expiry"),note:g("note"),updBy:(user.email||"").toLowerCase(),updMs:Date.now()};
   if(!data.name) return toast("اكتب اسم المادة"); if(!data.dept) return toast("اختار القسم");
   try{ const W=phW(); if(d.id) await W.u(doc(db,"m_mat",d.id),data); else await W.a(collection(db,"m_mat"),{...data,createdMs:Date.now()}); closeModal(); toast("انحفظ ✔"); }catch(e){ toast("ما انحفظ: "+e.code); } };
-A.matQty=d=>{ const x=(S.m_mat||[]).find(y=>y.id===d.id); if(!x) return; const q=Math.max(0,(+x.qty||0)+(+d.n)); phW().u(doc(db,"m_mat",d.id),{qty:q,updBy:(user.email||"").toLowerCase(),updMs:Date.now()}).catch(e=>toast("ما انحفظ: "+e.code)); };
-A.matDel=async d=>{ if(isDeptMgr||isViewer) return; if(!confirm("تحذف هاي المادة من الجرد؟")) return; try{ await phW().d(doc(db,"m_mat",d.id)); closeModal(); toast("انحذفت"); }catch(e){ toast("ما انحذفت: "+e.code); } };
+A.matQty=d=>{ const x=(S.m_mat||[]).find(y=>y.id===d.id); if(!x||!matEdit(x)) return; const q=Math.max(0,(+x.qty||0)+(+d.n)); phW().u(doc(db,"m_mat",d.id),{qty:q,updBy:(user.email||"").toLowerCase(),updMs:Date.now()}).catch(e=>toast("ما انحفظ: "+e.code)); };
+A.matDel=async d=>{ const x=(S.m_mat||[]).find(y=>y.id===d.id); if(!x||!matDelOk(x)) return; if(!confirm("تحذف هاي المادة من الجرد؟")) return; try{ await phW().d(doc(db,"m_mat",d.id)); closeModal(); toast("انحذفت"); }catch(e){ toast("ما انحذفت: "+e.code); } };
 
+/* صفحة صلاحيات الموظفين (للمالك، ومنار تشوفها بس) */
+let PD=null, PDX=false; const PDO=new Set();
+const pdOf=em=>{ PD=PD||{}; if(!PD[em]){ const e=(EMP.list||[]).find(x=>x.email===em)||{email:em}; PD[em]={job:e.job||"",dept:e.dept||"other",cam:String((CAS[em]||{}).ch||""),perms:permsOf(e)}; } return PD[em]; };
 V.mgrs = {
-  ctrl:()=>`<div class="bar"><button class="btn" data-a="mgrSave">💾 حفظ التغييرات</button><span class="hint">علّم «مدير القسم» حتى يشوف جرد قسمه، وبعدين اختار كاميرا غرفته</span></div>`,
-  body:()=>{ const L=EMP.list||[]; if(!L.length) return `<div class="empty">ماكو موظفين بعد. أضفهم من تطبيق المرضى ← المزيد ← الموظفين</div>`; const cams=camList();
-    return `<div class="box"><h2>👥 الموظفين والمدراء (${L.length})</h2><p class="hint">كل مدير يشوف جرد قسمه ويضيف مواده. وكاميرا الغرفة تنربط لحساب المدير، وهو يشوفها داخل التطبيق، والبث يفتح من XMEye (وإنت تشارك الجهاز له من هناك).</p>
-    ${table(["الموظف","العمل","القسم","مدير القسم","كاميرا غرفته"],L.map((e,i)=>{ const c=CAS[e.email]||{}; return `<tr><td data-l="الموظف"><b>${esc(e.name||"")}</b><br><small class="n">${esc(e.email||"")}</small></td><td data-l="العمل"><input id="mgJ${i}" value="${esc(e.job||"")}"></td><td data-l="القسم"><select id="mgD${i}">${DEPT_OPTS(e.dept||"other")}</select></td><td data-l="مدير القسم"><input type="checkbox" id="mgM${i}" ${e.mgr?"checked":""}></td><td data-l="كاميرا غرفته"><select id="mgC${i}"><option value="">بدون</option>${cams.map(x=>`<option value="${x.n}" ${(+c.ch===x.n)?"selected":""}>CAM${String(x.n).padStart(2,"0")} ${esc(x.name||"")}</option>`).join("")}</select></td></tr>`; }))}</div>`; } };
-A.mgrSave=async()=>{ const L0=(EMP.list||[]).filter(e=>e.email); if(!L0.length) return;
-  const L=L0.map((e,i)=>({...e,job:($("mgJ"+i)?.value||"").trim()||e.job||"",dept:$("mgD"+i)?.value||e.dept||"other",mgr:!!$("mgM"+i)?.checked}));
-  const mgrs=L.filter(e=>e.mgr).map(e=>e.email);
-  try{ await setDoc(doc(db,"staffcfg","list"),{...EMP,list:L,pharmMgrs:L.filter(e=>e.dept==="pharmacy"&&e.mgr).map(e=>e.email),mgrs,emails:L.map(e=>e.email),depts:Object.fromEntries(L.map(e=>[e.email,e.dept||"other"])),updatedMs:Date.now()});
+  ctrl:()=>`<div class="bar"><button class="btn" data-a="mgrSave">💾 حفظ الصلاحيات</button><span style="font-size:13px;color:var(--mut)">افتح كل موظف واختار شنو ينطى ✔</span></div>`,
+  body:()=>{ const L=(EMP.list||[]).filter(e=>e.email); if(!L.length) return `<div class="empty">ماكو موظفين بعد. أضفهم من تطبيق المرضى ← المزيد ← الموظفين</div>`; const cams=camList();
+    const grp=(em,d,a,head)=>`<div class="pgrp"><b>${head}</b>${PERMS.filter(p=>p.a===a).map(p=>{ const on=d.perms.includes(p.k), fit=permFits(p,d.dept); return `<label class="pchk${fit?"":" off"}"><input type="checkbox" data-pk="${p.k}" ${on?"checked":""}><span>${p.ic} <b>${p.t}</b><small>${p.d}${fit?"":` · <i>${p.only?"لقسم "+p.only.map(x=>DEPTS[x]).join("، ")+" بس":"ما تفيد لقسمه"}</i>`}</small></span></label>`; }).join("")}</div>`;
+    return `<div class="box"><h2>🔐 صلاحيات الموظفين (${L.length})</h2><p style="margin:0 0 8px;color:var(--mut);font-size:14px">كل موظف ياخذ بس الصلاحيات المعلّمة ✔. الحضور وصفحته الشخصية (دوامه، إجازاته، راتبه) دايماً إله. بعد ما تحفظ، تطبيقه يتحدّث وحده.</p>
+      <details class="pref"><summary>📜 قائمة كل الصلاحيات وشنو تعني (${PERMS.length})</summary>${table(["الصلاحية","شنو تسوي","وين"],PERMS.map(p=>`<tr><td data-l="الصلاحية">${p.ic} <b>${p.t}</b></td><td data-l="شنو تسوي">${p.d}</td><td data-l="وين">${p.a==="p"?"تطبيق الكادر":"تطبيق الإدارة"}</td></tr>`))}</details></div>
+    ${L.map(e=>{ const em=e.email, d=pdOf(em), mg=d.perms.some(k=>["mat","pharm","deptAtt","cam"].includes(k)), rec=!!(PERM&&PERM.map&&Array.isArray(PERM.map[em]));
+      return `<details class="box pcard" data-em="${esc(em)}" ${PDO.has(em)?"open":""}><summary><b>${esc(e.name||em)}</b> <small>${esc(DEPTS[d.dept]||"عام")}${d.job?" · "+esc(d.job):""}</small> <span class="tag">${d.perms.length} صلاحية</span>${mg?` <span class="tag">👔 مدير</span>`:""}</summary>
+      <p style="font-size:13px;color:var(--mut);margin:6px 0" dir="ltr">${esc(em)}</p>
+      <div class="form"><label>العمل<input data-f="job" value="${esc(d.job)}"></label><label>القسم<select data-f="dept">${DEPT_OPTS(d.dept)}</select></label><label>كاميرا غرفته (تحتاج صلاحية 📹)<select data-f="cam"><option value="">بدون</option>${cams.map(x=>`<option value="${x.n}" ${(+d.cam===x.n)?"selected":""}>CAM${String(x.n).padStart(2,"0")} ${esc(x.name||"")}</option>`).join("")}</select></label></div>
+      <div class="acts" style="justify-content:flex-start"><button class="btn sm sec" data-a="pmSet" data-em="${esc(em)}" data-p="mgr">👔 مدير قسم</button><button class="btn sm sec" data-a="pmSet" data-em="${esc(em)}" data-p="base">👤 موظف عادي</button><button class="btn sm sec" data-a="pmSet" data-em="${esc(em)}" data-p="all">✅ الكل</button><button class="btn sm red" data-a="pmSet" data-em="${esc(em)}" data-p="none">⛔ ولا شي</button></div>
+      ${grp(em,d,"p","📱 بتطبيق الكادر (نفس تطبيق المرضى)")}${grp(em,d,"m","🖥️ بتطبيق الإدارة")}
+      ${rec?"":`<p style="font-size:13px;color:var(--warn)">هذا الموظف بعده على الصلاحيات الافتراضية. اضغط حفظ حتى تثبت.</p>`}</details>`; }).join("")}
+    <div class="acts"><button class="btn" data-a="mgrSave">💾 حفظ الصلاحيات</button></div>`; } };
+const pdEdit=e=>{ const t=e.target; if(tab!=="mgrs"||!t.closest) return; const box=t.closest("[data-em]"); if(!box||!t.closest("#body")) return; const d=pdOf(box.dataset.em);
+  if(t.dataset.pk){ const st=new Set(d.perms); t.checked?st.add(t.dataset.pk):st.delete(t.dataset.pk); d.perms=PK.filter(k=>st.has(k)); PDX=true; if(e.type==="change") refresh(); }
+  else if(t.dataset.f){ d[t.dataset.f]=t.value; PDX=true; if(e.type==="change"&&t.dataset.f!=="job") refresh(); } };
+document.addEventListener("input",pdEdit); document.addEventListener("change",pdEdit);
+document.addEventListener("toggle",e=>{ const x=e.target; if(x&&x.dataset&&x.dataset.em) x.open?PDO.add(x.dataset.em):PDO.delete(x.dataset.em); },true);
+A.pmSet=d=>{ const x=pdOf(d.em), dep=x.dept||"other"; x.perms=d.p==="none"?[]:d.p==="all"?PERMS.filter(p=>permFits(p,dep)).map(p=>p.k):d.p==="mgr"?PK.filter(k=>BASE_SET(dep).includes(k)||MGR_SET(dep).includes(k)):BASE_SET(dep); PDX=true; PDO.add(d.em); refresh(); };
+A.mgrSave=async()=>{ if(!realOwner) return; const L0=(EMP.list||[]).filter(e=>e.email); if(!L0.length) return;
+  const L=L0.map(e=>{ const d=pdOf(e.email), P=PK.filter(k=>d.perms.includes(k)); return {...e,job:(d.job||"").trim()||e.job||"",dept:d.dept||e.dept||"other",mgr:P.some(k=>["mat","pharm","deptAtt","cam"].includes(k)),_p:P,_c:P.includes("cam")?(+d.cam||0):0}; });
+  const list=L.map(({_p,_c,...e})=>e), emails=list.map(e=>e.email);
+  try{ await setDoc(doc(db,"staffcfg","list"),{...EMP,list,pharmMgrs:L.filter(e=>e.dept==="pharmacy"&&e._p.includes("pharm")).map(e=>e.email),mgrs:L.filter(e=>e._p.includes("mat")).map(e=>e.email),emails,depts:Object.fromEntries(list.map(e=>[e.email,e.dept||"other"])),updatedMs:Date.now()});
+    await setDoc(doc(db,"staffcfg","perms"),{map:Object.fromEntries(L.map(e=>[e.email,e._p])),emails,by:(user.email||"").toLowerCase(),updatedMs:Date.now()});
     const cams=camList(), jobs=[];
-    L.forEach((e,i)=>{ const want=e.mgr?(+($("mgC"+i)?.value)||0):0, have=CAS[e.email];
+    L.forEach(e=>{ const want=e._c, have=CAS[e.email];
       if(want&&(!have||+have.ch!==want)){ const cam=cams.find(c=>c.n===want)||{}; jobs.push(setDoc(doc(db,"camassign",e.email),{email:e.email,ch:want,name:cam.name||("CAM"+String(want).padStart(2,"0")),ms:Date.now(),by:(user.email||"").toLowerCase()})); }
       else if(!want&&have) jobs.push(_deleteDoc(doc(db,"camassign",e.email))); });
-    await Promise.all(jobs); toast("انحفظ ✔"); }catch(e){ toast("ما انحفظ: "+e.code); } };
+    await Promise.all(jobs); PD=null; PDX=false; toast("انحفظت الصلاحيات ✔ وتوصل للموظفين على طول"); refresh(); }catch(e){ toast("ما انحفظ: "+e.code); } };
+
+V.datt = {
+  ctrl:()=>`<div class="bar"><label>الشهر<input type="month" id="daM" value="${thisMonth()}"></label></div>`,
+  body:()=>attHtml((EMP.list||[]).filter(e=>(e.dept||"other")===(me?.dept||"other")),PH.att||[],val("daM")||thisMonth(),"🕒 حضور موظفي "+esc(DEPTS[me?.dept]||"قسمك"),"ماكو موظفين بقسمك") };
 
 V.mycam = {
   ctrl:()=>`<div class="bar"><button class="btn" data-a="camApp">📱 افتح الكاميرات (XMEye Pro)</button></div>`,
@@ -998,7 +1071,7 @@ const daysTo = d => d?Math.ceil((new Date(d).getTime()-new Date(today()).getTime
 const expTag = d => { const n=daysTo(d); return !d?"":n<0?`<span class="tag" style="background:#fbeaea;color:var(--acc)">منتهي من ${-n} يوم</span>`:n<=30?`<span class="tag low">باقي ${n} يوم</span>`:n<=90?`<span class="tag low">باقي ${Math.round(n/30)} شهر</span>`:`<span class="tag">${esc(d)}</span>`; };
 const phInfo = () => S.m_pharm_info.find(x=>x.id==="main")||{};
 V.pharm = {
-  ctrl:()=>`<div class="bar"><label>القسم<select id="phSec"><option value="stock">📦 الجرد (المواد)</option><option value="exp">⏳ تواريخ الانتهاء</option><option value="att">🕒 حضور موظفي الصيدلية</option><option value="info">🏥 تفاصيل الصيدلية</option></select></label>
+  ctrl:()=>`<div class="bar"><label>القسم<select id="phSec"><option value="stock">📦 الجرد (المواد)</option><option value="exp">⏳ تواريخ الانتهاء</option>${(!isEmp||CAN.has("deptAtt"))?`<option value="att">🕒 حضور موظفي الصيدلية</option>`:""}<option value="info">🏥 تفاصيل الصيدلية</option></select></label>
     <label>بحث<input id="phQ" placeholder="اسم المادة أو الباجة"></label><label>الشهر (للحضور)<input type="month" id="phM" value="${thisMonth()}"></label>
     ${isViewer?"":`<button class="btn" data-a="phItem">+ مادة جديدة</button>`}<button class="btn sec" data-a="phCsv">⬇️ تصدير الجرد</button></div>`,
   body:()=>{ const sec=val("phSec")||"stock", q=(val("phQ")||"").trim().toLowerCase(), L=S.m_pharm_stock.filter(x=>!q||[x.name,x.batch,x.supplier,x.form].join(" ").toLowerCase().includes(q));
@@ -1009,10 +1082,7 @@ V.pharm = {
       return head+`<div class="box"><h2>🏥 تفاصيل الصيدلية</h2><div class="form">${f("name","اسم الصيدلية")}${f("pharmacist","الصيدلاني المسؤول")}${f("license","رقم الإجازة")}${f("licenseExp","تاريخ انتهاء الإجازة","date")}${f("phone","هاتف الصيدلية","tel")}${f("hours","أوقات الدوام")}${f("suppliers","المذاخر / الموردين")}${f("notes","ملاحظات")}</div>
         ${I.licenseExp&&daysTo(I.licenseExp)<=60?`<p style="color:var(--acc);font-weight:700">⚠️ إجازة الصيدلية ${daysTo(I.licenseExp)<0?"منتهية":"تنتهي خلال "+daysTo(I.licenseExp)+" يوم"}</p>`:""}
         ${isViewer?"":`<div class="acts"><button class="btn" data-a="phInfoSave">حفظ</button></div>`}${I.updBy?`<p style="font-size:12px;color:var(--mut)">آخر تعديل: ${esc(I.updBy)}</p>`:""}</div>`; }
-    if(sec==="att"){ const m=val("phM")||thisMonth(), E=(EMP.list||[]).filter(e=>e.dept==="pharmacy"), A=PH.att.filter(a=>(a.date||"").startsWith(m)).sort((a,b)=>a.ms-b.ms);
-      const sum=e=>{ const X=A.filter(a=>a.email===e.email); let mins=0,open=null; const days=new Set(); X.forEach(a=>{ days.add(a.date); if(a.type==="in") open=a.ms; else if(open){ mins+=Math.min(960,(a.ms-open)/60000); open=null; } }); const td=PH.att.filter(a=>a.email===e.email&&a.date===today()).sort((a,b)=>a.ms-b.ms).at(-1); return {days:days.size,h:Math.round(mins/60),td}; };
-      return head+`<div class="box"><h2>🕒 حضور موظفي الصيدلية (${esc(m)})</h2>${E.length?table(["الموظف","اليوم","أيام الدوام","الساعات"],E.map(e=>{ const r=sum(e); return `<tr><td data-l="الموظف"><b>${esc(e.name)}</b><br><small>${esc(e.job||"")}</small></td><td data-l="اليوم">${r.td?(r.td.type==="in"?`<span class="tag">✅ حاضر من ${new Date(r.td.ms).toLocaleTimeString("ar-IQ",{hour:"2-digit",minute:"2-digit"})}</span>`:`<span class="tag low">انصرف</span>`):`<span class="tag low">ما سجّل</span>`}</td><td class="n" data-l="أيام">${r.days}</td><td class="n" data-l="ساعات">${r.h}</td></tr>`; })):`<div class="empty">ماكو موظفين بقسم الصيدلية. صاحب المجمع يضيفهم من تطبيق المرضى ← الموظفين ← القسم: الصيدلية.</div>`}</div>
-        <div class="box"><h2>السجل</h2>${table(["اليوم","الموظف","النوع","الوقت"],A.slice().reverse().slice(0,120).map(a=>`<tr><td class="n" data-l="اليوم">${esc(a.date)}</td><td data-l="الموظف">${esc(a.name||a.email)}</td><td data-l="النوع">${a.type==="in"?"حضور":"انصراف"}${a.auto?" (تلقائي)":""}</td><td class="n" data-l="الوقت">${new Date(a.ms).toLocaleTimeString("ar-IQ",{hour:"2-digit",minute:"2-digit"})}</td></tr>`))}</div>`; }
+    if(sec==="att"){ if(isEmp&&!CAN.has("deptAtt")) return head+`<div class="empty">ما عندك صلاحية تشوف الحضور</div>`; return head+attHtml((EMP.list||[]).filter(e=>e.dept==="pharmacy"),PH.att,val("phM")||thisMonth(),"🕒 حضور موظفي الصيدلية","ماكو موظفين بقسم الصيدلية. صاحب المجمع يضيفهم من تطبيق المرضى ← الموظفين ← القسم: الصيدلية."); }
     const rows = (sec==="exp"?L.filter(x=>x.expiry).sort((a,b)=>a.expiry.localeCompare(b.expiry)):L.slice().sort((a,b)=>String(a.name).localeCompare(String(b.name),"ar")));
     return head+`<div class="box"><h2>${sec==="exp"?"⏳ المواد حسب تاريخ الانتهاء":"📦 جرد الصيدلية"}</h2>${table(["المادة","الكمية","الانتهاء","السعر",""],rows.map(x=>{ const n=daysTo(x.expiry);
       return `<tr class="${x.expiry&&n<0?"exp":x.expiry&&n<=90?"soon":""}"><td data-l="المادة"><b>${esc(x.name)}</b><br><small>${esc([x.form,x.strength,x.batch?"باجة "+x.batch:"",x.place].filter(Boolean).join(" · "))}</small></td>
