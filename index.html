@@ -279,7 +279,7 @@ const firebaseConfig = {
   messagingSenderId: "362065503238",
   appId: "1:362065503238:web:f9ef6aeecd94a003020f87"
 };
-const OWNER = "mlak73939@gmail.com", VIEWER = "manar@artohikmat.com", SECRETARY = "secretary@artohikmat.com";
+const OWNER = "mlak73939@gmail.com", VIEWER = "manar@artohikmat.com", SECRETARY = "secretary@artohikmat.com"; const SECRETARIES=[SECRETARY,"sundus@artohikmat.com"], SEC_NAMES={"sundus@artohikmat.com":"سندس خالد"};
 const SECTIONS = ["عيادة التجميل","الورشة التدريبية","المختبر الطبي","العيادة التمريضية","عيادة د. فليح حسن طخاخ","عيادة د. أشواق (النسائية)"];
 const EXP_CATS = ["رواتب","إيجار","كهرباء ومولدة","مواد ومستلزمات","صيانة","أخرى"];
 
@@ -366,7 +366,7 @@ onAuthStateChanged(auth,async u=>{
   if(!u){ $("login").classList.remove("hide"); $("appv").classList.add("hide"); return; }
   const em=(u.email||"").toLowerCase(); realOwner = em===OWNER; isViewer = em===VIEWER; isOwner = realOwner||isViewer; isEmp=false; me=null; isPharmMgr=false; isDeptMgr=false; PH={att:[]}; PERM=null; CAN=new Set(); PD=null; PDX=false; DD=null; DDX=false; CX=null; CXX=false; TH=null; SEC={}; PDR={};
   try{ const d=await getDoc(doc(db,"staffcfg","list")); EMP=d.exists()?d.data():{list:[]}; }catch(e){ EMP={list:[]}; }
-  if(!isOwner && em!==SECRETARY){ me=(EMP.list||[]).find(x=>x.email===em);
+  if(!isOwner && !SECRETARIES.includes(em)){ me=(EMP.list||[]).find(x=>x.email===em);
     if(!me){ await signOut(auth); $("lerr").textContent=`هذا الحساب (${em}) مو مضاف كموظف. خلّي صاحب المجمع يضيفه من تطبيق المرضى ← المزيد ← الموظفين، ويفتح التطبيق مرة، وبعدها جرّب.`; return; }
     isEmp=true; try{ const pd=await getDoc(doc(db,"staffcfg","perms")); PERM=pd.exists()?pd.data():null; }catch(e){ PERM=null; }
     CAN=new Set(permsOf(me)); isPharmMgr=CAN.has("pharm"); isDeptMgr=CAN.has("mat")||CAN.has("matAll"); return startEmployee(u,em); }
@@ -389,7 +389,7 @@ onAuthStateChanged(auth,async u=>{
   if(isOwner) unsubs.push(onSnapshot(query(collection(db,"attendance"),where("dept","==","pharmacy")),snap=>{ PH.att=snap.docs.map(d=>({id:d.id,...d.data()})); if(tab==="pharm") refresh(); },()=>{}));
   tcSub();
   go("home",true);
-  if(realOwner||em===SECRETARY) setTimeout(dailyJob,8000); if(realOwner) setTimeout(ownerDaily,10000); if(realOwner) setTimeout(backfillDept,9000);
+  if(realOwner||SECRETARIES.includes(em)) setTimeout(dailyJob,8000); if(realOwner) setTimeout(ownerDaily,10000); if(realOwner) setTimeout(backfillDept,9000);
   $("hlogo").src = isOwner ? "icon-192.png" : "logo-secretary.png";
   playIntro(isOwner,(u.email||"").toLowerCase());
 });
@@ -1745,7 +1745,7 @@ V.team = {
     const other=R.filter(([k])=>k!==r).map(([k,n])=>{ const c=TC.filter(m=>m.room===k&&m.uid!==my&&(m.at||0)>tcSeen(k)).length; return c?`<span class="tag" style="margin:2px">${esc(n)}: ${c} جديدة</span>`:""; }).join("");
     return `${other?`<div class="box" style="padding:8px 12px">📬 ${other}</div>`:""}<div class="box"><h2>💬 ${esc((R.find(x=>x[0]===r)||[])[1]||"")} <small style="color:var(--mut);font-weight:400">· آخر 14 يوم · الأحدث فوق</small></h2>${L.length?L.map(m=>{ const mine=m.uid===my; return `<div class="tcm" style="margin:8px 0;padding:8px 12px;border-radius:12px;max-width:88%;${mine?"margin-inline-start:auto;background:rgba(46,160,90,.13)":"background:rgba(120,130,150,.13)"};${m.imp?"border:2px solid #e0a100":""}"><div style="font-size:12px;color:var(--mut)">${m.imp?"📣 ":""}<b>${esc(m.name||"")}</b>${m.deptName?` · ${esc(m.deptName)}`:""} · ${tcTime(m.at)}${(mine||realOwner)&&!isViewer?` <button class="btn sm sec" style="padding:0 6px;min-height:0" data-a="tcDel" data-id="${esc(m.id)}" title="حذف">🗑</button>`:""}</div><div style="white-space:pre-wrap;word-break:break-word">${esc(m.text||"")}</div></div>`; }).join(""):`<p style="color:var(--mut)">ماكو رسائل بعد بهاي الغرفة. اكتب أول رسالة 👋</p>`}</div>`; } };
 A.tcSend=async()=>{ if(isViewer||!user) return; const t=$("tcT"), text=(t?.value||"").trim(), r=$("tcR")?.value||"all"; if(!text) return toast("اكتب رسالة"); if(!tcMyRooms().some(x=>x[0]===r)) return;
-  const imp=!!$("tcI")?.checked, em=(user.email||"").toLowerCase(), dp=isEmp?(me?.dept||""):"", name=realOwner?"د. محمد (المالك)":isEmp?(me?.name||em):"الاستقبال";
+  const imp=!!$("tcI")?.checked, em=(user.email||"").toLowerCase(), dp=isEmp?(me?.dept||""):"", name=realOwner?"د. محمد (المالك)":isEmp?(me?.name||em):SEC_NAMES[em]?SEC_NAMES[em]+" (الاستقبال)":"الاستقبال";
   const data={room:r,uid:user.uid,email:em,name,role:realOwner?"owner":isEmp?"employee":"secretary",dept:dp,deptName:dp?(DEPTS[dp]||""):"",text,imp,at:Date.now(),app:"complex"};
   if(t) t.value=""; if($("tcI")) $("tcI").checked=false;
   try{ await _addDoc(collection(db,"teamchat"),data); if(imp) ntfyPost(r==="all"?(CFG.ntfyAll||CFG.ntfyStaff):(CFG.ntfyDept||{})[r],"📣 رسالة مهمة بدردشة الفريق","من "+name+" — افتح التطبيق وشوفها",4,"speech_balloon"); }
@@ -1859,7 +1859,7 @@ function dailyStats(day){ const c=DAS[day]||{}, mats=isOwner?(S.m_mat||[]):(c.ma
 const dailyText=r=>[`🧑‍⚕️ زيارات بالمجمع: ${r.visits}`,`🆕 مرضى جدد: ${r.newPat}`,r.req!==null?`🏠 طلبات من تطبيق المرضى: ${r.req} (خلصت ${r.reqDone})`:"",r.asks!==null?`🛍️ طلبات صيدلية ومتجر: ${r.asks}`:"",r.att!==null?`🕘 الحضور: ${r.att} من ${r.staff} موظف`:"",`📦 الجرد: ${r.low} ناقصة · ${r.exp} تنتهي خلال شهر`,r.mreq?`📝 طلبات مواد تنتظر موافقتك: ${r.mreq}`:""].filter(Boolean).join("\n");
 function dailyBox(d){ const c=DAS[d]; if(!c||(d===today()&&Date.now()-c.at>120000)) dailyAsync(d).then(()=>{ if(tab==="home") refresh(); });
   return `<div class="box"><h2>📊 ملخص ${esc(d)}</h2><p style="margin:0;white-space:pre-line">${esc(dailyText(dailyStats(d)))}</p>${c?"":`<small style="color:var(--mut)">ديحسب الطلبات والحضور…</small>`}</div>`; }
-async function dailyJob(){ if(isEmp||!user||paidOn("server")) return; const em=(user.email||"").toLowerCase(); if(!(realOwner||em===SECRETARY)||new Date().getHours()<6) return;
+async function dailyJob(){ if(isEmp||!user||paidOn("server")) return; const em=(user.email||"").toLowerCase(); if(!(realOwner||SECRETARIES.includes(em))||new Date().getHours()<6) return;
   const day=ydayStr(), key="ahDaily"+day; try{ if(localStorage.getItem(key)) return; }catch(e){}
   try{ const ref=doc(db,"m_daily",day); const won=await runTransaction(db,async tx=>{ const x=await tx.get(ref); if(x.exists()) return false; tx.set(ref,{day,ms:Date.now(),by:em}); return true; });
     try{ localStorage.setItem(key,"1"); }catch(e){} if(!won) return;
