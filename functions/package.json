@@ -1,6 +1,6 @@
 {
   "name": "artohikmat-functions",
-  "description": "Scheduled reports for Arto Hikmat Medical Complex (needs the Firebase Blaze plan)",
+  "description": "Scheduled reports and WhatsApp forwarding of new requests for Arto Hikmat Medical Complex (needs the Firebase Blaze plan)",
   "main": "index.js",
   "engines": { "node": "20" },
   "dependencies": {

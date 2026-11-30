@@ -4,6 +4,7 @@
 // Deploy: firebase deploy --only functions   (from the root of the complex repository)
 
 const { onSchedule } = require("firebase-functions/v2/scheduler");
+const { onDocumentCreated } = require("firebase-functions/v2/firestore");
 const admin = require("firebase-admin");
 admin.initializeApp();
 const db = admin.firestore();
@@ -104,3 +105,59 @@ exports.opsAlerts = onSchedule({ schedule: "30 8 * * *", timeZone: TZ }, async (
   if (ex.length) await ntfy(c.ntfyStaff, "📑 وثائق تنتهي", `${ex.length} عقد أو إجازة رسمية تنتهي خلال شهر أو منتهية`, 4, "page_facing_up");
   if (bills.length) await ntfy(c.ntfyStaff, "🧾 فواتير يستحق دفعها", bills.map((f) => f.name).join("، "), 4, "receipt");
 });
+
+
+// ---------------------------------------------------------------------------
+// 📲 Every new patient request goes to the clinic WhatsApp numbers by itself
+// (official WhatsApp Business Cloud API). Runs only when, in the management app:
+//   🛠️ مركز التحكم ← 🔌 الخدمات المدفوعة: «واتساب تلقائي» and «خادم Firebase» are on, and
+//   📲 الطلبات للواتساب ← «تلقائي رسمي» is chosen  (waauto/cfg.mode == "server").
+// The numbers come from config/app.clinicPhone and config/app.ownerPhone (patient app ← الإعدادات).
+// A message the business starts needs an approved template: new_request, Utility, Arabic,
+// body "طلب جديد من تطبيق مجمع آرتو حكمت الطبي: {{1}}".
+// If the deploy says the region does not match your Firestore location, change REGION below.
+// ---------------------------------------------------------------------------
+const REGION = "us-central1";
+const GRAPH = "https://graph.facebook.com/v26.0";
+const okPh = (p, d) => { const x = String(p || "").replace(/\D/g, ""); return /^07\d{9}$/.test(x) ? x : d; };
+const intl = (p) => "964" + p.slice(1);
+
+async function waSetup() {
+  const [cfgS, autoS, secS] = await Promise.all([db.doc("config/app").get(), db.doc("waauto/cfg").get(), db.doc("secrets/integrations").get()]);
+  const c = cfgS.exists ? cfgS.data() : {}, a = autoS.exists ? autoS.data() : {}, wa = (secS.exists && secS.data().wa) || {};
+  if (!(c.paid && c.paid.server && c.paid.server.on) || a.mode !== "server" || !wa.on || !wa.phoneId || !wa.token) return null;
+  const nums = [...new Set([okPh(c.clinicPhone, "07701112711"), okPh(c.ownerPhone, "07880001013")])];
+  return { wa, nums };
+}
+
+async function waSendSrv(wa, to, text) {
+  // template parameters may not contain new lines, tabs or 4+ spaces
+  const flat = String(text).replace(/\s*\n+\s*/g, " · ").replace(/\t/g, " ").replace(/ {4,}/g, " ").slice(0, 1000);
+  const body = wa.tpl
+    ? { messaging_product: "whatsapp", to: intl(to), type: "template", template: { name: wa.tpl, language: { code: wa.lang || "ar" }, components: [{ type: "body", parameters: [{ type: "text", text: flat }] }] } }
+    : { messaging_product: "whatsapp", to: intl(to), type: "text", text: { body: String(text).slice(0, 4000) } };
+  const r = await fetch(`${GRAPH}/${encodeURIComponent(wa.phoneId)}/messages`, { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + wa.token }, body: JSON.stringify(body) });
+  if (!r.ok) throw new Error("HTTP " + r.status + " " + (await r.text().catch(() => "")).slice(0, 200));
+}
+
+async function forward(text) {
+  const s = await waSetup();
+  if (!s) return;
+  let ok = true, err = "";
+  for (const n of s.nums) { try { await waSendSrv(s.wa, n, text); } catch (e) { ok = false; err = String(e.message || e); console.error("WA", n, err); } }
+  await db.doc("waauto/status").set({ lastMs: Date.now(), lastOk: ok, lastErr: err }, { merge: true });
+}
+
+const KIND = { shop: "🛍️ طلب من المتجر", pharmacy: "💊 طلب أدوية (الصيدلية)", rental: "♿ تأجير جهاز طبي", package: "📦 اشتراك باقة شهرية", report: "📄 طلب تقرير / إجازة مرضية", gift: "🎁 بطاقة هدية", alert: "🚨 تنبيه قراءة صحية خطرة" };
+const line = (k, v) => (v || v === 0) && String(v).trim() ? `${k}: ${v}` : null;
+
+function requestText(r) {
+  if (r.type === "clinic") return ["📅 حجز موعد بالعيادة", line("رقم الحجز", r.code), line("عند", r.target), line("المريض", [r.patientName, r.patientAge && "العمر " + r.patientAge, r.patientGender].filter(Boolean).join(" – ")), r.forOther ? line("صاحب الطلب", r.accountName) : null, line("الهاتف", r.phone), line("الموعد", r.when)].filter(Boolean).join("\n");
+  return ["🩺 طلب خدمة منزلية جديد", line("رقم الطلب", r.code), line("الخدمة", r.serviceName), line("المريض", [r.patientName, r.patientAge && "العمر " + r.patientAge, r.patientGender].filter(Boolean).join(" – ")), r.forOther ? line("صاحب الطلب", r.accountName) : null, line("الهاتف", r.phone), line("الموعد", r.when), line("العنوان", r.landmark), r.lat ? `الموقع: https://maps.google.com/?q=${r.lat},${r.lng}` : null].filter(Boolean).join("\n");
+}
+function askText(x) {
+  return [(KIND[x.kind] || x.kind) + " — طلب جديد", line("الاسم", x.name), line("الهاتف", x.phone), line("الطلب", x.title), x.text && x.text !== x.title ? line("التفاصيل", x.text) : null, line("لمن", x.forWhom), line("الوقت", x.when), line("العنوان", x.address || x.landmark), x.lat ? `الموقع: https://maps.google.com/?q=${x.lat},${x.lng}` : null, x.photo ? "📷 الصورة بتطبيق المجمع ← الطلبات" : null].filter(Boolean).join("\n");
+}
+
+exports.waNewRequest = onDocumentCreated({ document: "requests/{id}", region: REGION }, async (ev) => { if (ev.data) await forward(requestText(ev.data.data())); });
+exports.waNewAsk = onDocumentCreated({ document: "o_asks/{id}", region: REGION }, async (ev) => { if (ev.data) await forward(askText(ev.data.data())); });
