@@ -313,6 +313,7 @@ const BOOT_ACT=lastAct();
 { let la=0; const mk=f=>{ const n=Date.now(); if(!f&&n-la<15000) return; la=n; try{ localStorage.setItem("ahLastAct",String(n)); }catch(e){} };
   ["pointerdown","keydown","touchstart"].forEach(ev=>document.addEventListener(ev,()=>mk(),{capture:true,passive:true}));
   document.addEventListener("visibilitychange",()=>{ if(document.hidden) mk(1); }); addEventListener("pagehide",()=>mk(1)); }
+let CLINIC_V=""; const clinicTel=()=>CLINIC_V||"07701112711"; /* رقم المجمع = رقم السكرتارية */
 const bootOff=()=>{ const b=document.getElementById("boot"); if(b) b.remove(); };
 function accNote(u,name,photo){ if(!u) return; const em=String(u.email||u.phoneNumber||"").toLowerCase(); photo=String(photo||""); if(photo.length>60000) photo="";
   const L=accList().filter(x=>x.slot===ACC_SLOT||!(em&&x.email===em)), i=L.findIndex(x=>x.slot===ACC_SLOT), o={slot:ACC_SLOT,email:em,name:String(name||em).slice(0,60),photo,ms:Date.now()};
@@ -410,7 +411,7 @@ $("gbtn").addEventListener("click",async()=>{ $("lerr").textContent=""; const pr
 
 onAuthStateChanged(auth,async u=>{
   unsubs.forEach(f=>f()); unsubs=[];
-  user=u; tabHist=[];
+  user=u; tabHist=[]; if(u&&!CLINIC_V) getDoc(doc(db,"config","app")).then(d=>{ const p=String(d.exists()&&d.data().clinicPhone||"").replace(/\D/g,""); if(/^07\d{9}$/.test(p)) CLINIC_V=p; }).catch(()=>{});
   if(!u){ bootOff(); accDrop(ACC_SLOT); accLogin(); $("login").classList.remove("hide"); $("appv").classList.add("hide"); return; }
   const em=(u.email||"").toLowerCase(); realOwner = em===OWNER; isViewer = em===VIEWER; isOwner = realOwner||isViewer; isEmp=false; me=null; isPharmMgr=false; isDeptMgr=false; PH={att:[]}; PERM=null; CAN=new Set(); PD=null; PDX=false; DD=null; DDX=false; CX=null; CXX=false; TH=null; SEC={}; PDR={};
   try{ const d=await fastGet(doc(db,"staffcfg","list"),true); EMP=d.exists()?d.data():{list:[]}; }catch(e){ EMP={list:[]}; }
@@ -690,7 +691,7 @@ V.visits = {
   }
 };
 function debtWa(v){ const ph=String(pat(v.patientId)?.phone||"").replace(/[^\d]/g,"").replace(/^0/,"");
-  const m=`مرحبًا ${v.patientName||""} 🌷\nنذكّرك بلطف بوجود مبلغ متبقي ${money(debtOf(v))} من زيارتك لـ${v.section||"المجمع"} بتاريخ ${v.date}.\nتكدر تسدده بأي زيارة جاية للمجمع.\nشكراً لثقتك بمجمع آرتو حكمت الطبي\nللاستفسار: 07880001013`;
+  const m=`مرحبًا ${v.patientName||""} 🌷\nنذكّرك بلطف بوجود مبلغ متبقي ${money(debtOf(v))} من زيارتك لـ${v.section||"المجمع"} بتاريخ ${v.date}.\nتكدر تسدده بأي زيارة جاية للمجمع.\nشكراً لثقتك بمجمع آرتو حكمت الطبي\nللاستفسار: ${clinicTel()}`;
   return `https://wa.me/964${ph}?text=${encodeURIComponent(m)}`; }
 V.debts = {
   ctrl:()=>`<div class="bar"><label>بحث<input id="dq" placeholder="اسم المريض"></label>${isViewer?"":`<button class="btn wa" data-a="debtAll">📤 ذكّر الكل بالواتساب</button>`}</div>`,
@@ -1176,7 +1177,7 @@ function receiptHtml(o){ const P=PRT_CFG(), rows=(o.rows||[]).filter(r=>r&&r[1]!
   ${o.big?`<div class="big">${esc(o.big)}</div>`:""}${o.svg?`<div class="c" style="margin:6px auto;max-width:42mm">${o.svg}</div>`:""}${rows.length?`<div class="ln"></div><table>${rows.map(r=>`<tr><td>${esc(r[0])}</td><td><b>${esc(r[1])}</b></td></tr>`).join("")}</table>`:""}
   ${(o.sums||[]).length?`<div class="ln"></div><table class="sum">${o.sums.map(r=>`<tr><td>${esc(r[0])}</td><td><b>${esc(r[1])}</b></td></tr>`).join("")}</table>`:""}
   ${o.text?`<div class="ln"></div><div class="sm" style="white-space:pre-line;text-align:right;line-height:1.8">${esc(o.text)}</div>`:""}${o.sig?`<div class="ln"></div><div class="c sm">توقيع المريض</div><div class="c"><img src="${o.sig}" alt="" style="width:auto;max-width:90%;height:80px;object-fit:contain"></div>`:""}
-  ${o.note?`<div class="ln"></div><div class="c sm">${esc(o.note)}</div>`:""}<div class="ln"></div><div class="c sm">${esc(P.foot||"شكراً لثقتكم · 07880001013")}</div></div>`; }
+  ${o.note?`<div class="ln"></div><div class="c sm">${esc(o.note)}</div>`:""}<div class="ln"></div><div class="c sm">${esc(String(P.foot||"شكراً لثقتكم · 07880001013").replaceAll("07880001013",clinicTel()))}</div></div>`; }
 (()=>{ const st=document.createElement("style"); st.id="prtStyle"; st.textContent=PRT_CSS+"#prtArea{display:none}"; document.head.appendChild(st); })();
 let PRT_LAST=null;
 function printPreview(o){ PRT_LAST=o; const z=prtSize();
@@ -1243,7 +1244,7 @@ V.ctl = {
   body:()=>{ const off=(CFG||{}).off||{}, P=(CFG||{}).print||{}, dis=isViewer?"disabled":"", b=(ic,t,k)=>`<button class="ctlb" data-a="pmGo" data-t="${k}"><span>${ic}</span>${t}</button>`;
     return `<div class="box"><h2>⚙️ لوحة التحكم</h2><div class="ctlg">${b("🛠️","مركز التحكم الكامل: كل الإعدادات والألوان والمميزات","cfgx")}${b("🏥","الأقسام","depts")}${b("🚚","الموردين وفواتير الشراء","purch")}${b("🎁","الحوافز المقترحة للكادر","incent")}${b("🔐","صلاحيات الموظفين والكاميرات","mgrs")}${b("🪪","الكادر والمناوبات","staffm")}${b("🔄","طلبات تبديل المناوبات","swap")}${b("📺","شاشة المؤشرات","kpi")}${b("💲","أسعار الموردين","sprices")}${b("📜","شهادات الكادر","certs")}${b("🪪","باجات الموظفين (طباعة)","badges")}${b("🧾","السكرتارية: قفل وبصمة","secs")}${b("💬","دردشة الفريق","team")}${b("📦","الجرد","mat")}${b("📝","طلبات المواد","mreq")}${b("💊","الصيدلية","pharm")}${b("📹","الكاميرات","cams")}${b("📊","التقارير والنسخة الاحتياطية","reports")}${realOwner?b("📱","الأجهزة المسجّلة","devices")+b("📜","سجل التعديلات","audit"):""}${b("📈","التحليلات والرسوم","stats")}${b("📣","رسائل جماعية واتساب","bulk")}${b("🖼️","بوستر العروض وصورة الانستا","poster")}${b("📌","لوحة الكادر والمهام","board")}${b("🎟️","كوبونات الخصم","coupons")}${b("💵","الصندوق اليومي","cash")}${b("💲","قائمة الأسعار","prices")}${b("🔧","صيانة الأجهزة","equip")}${b("📑","العقود والإجازات الرسمية","odocs")}${b("📖","دليل الاستخدام","help")}<button class="ctlb" data-a="viewerCode"><span>🔔</span>كود إشعارات منار</button></div></div>
     <div class="box"><h2>📱 شنو يبين للمرضى بتطبيقهم</h2><p style="margin:0 0 10px;color:var(--mut);font-size:14px">شيل الصح ✔ عن أي ميزة حتى تختفي من تطبيق المرضى، وترجع لمن ترجّع الصح. يتغير على طول.</p><div class="ctls">${SWITCHES.map(([k,n])=>`<label class="pchk"><input type="checkbox" data-off="${k}" ${off[k]?"":"checked"} ${dis}><span>${n}</span></label>`).join("")}</div></div>
-    <div class="box"><h2>🖨️ الوصل والطباعة</h2><div class="form"><label>اسم المجمع بالوصل<input id="pr_head" value="${esc(P.head||"مجمع آرتو حكمت الطبي")}" ${dis}></label><label>سطر تحت الاسم (عنوان أو هاتف)<input id="pr_sub" value="${esc(P.sub||"")}" ${dis}></label><label>آخر سطر بالوصل<input id="pr_foot" value="${esc(P.foot||"شكراً لثقتكم · 07880001013")}" ${dis}></label><label>الحجم الافتراضي<select id="pr_size" ${dis}>${PRT_SIZES.map(([k,n])=>`<option value="${k}" ${(P.size||"80")===k?"selected":""}>${n}</option>`).join("")}</select></label></div>
+    <div class="box"><h2>🖨️ الوصل والطباعة</h2><div class="form"><label>اسم المجمع بالوصل<input id="pr_head" value="${esc(P.head||"مجمع آرتو حكمت الطبي")}" ${dis}></label><label>سطر تحت الاسم (عنوان أو هاتف)<input id="pr_sub" value="${esc(P.sub||"")}" ${dis}></label><label>آخر سطر بالوصل<input id="pr_foot" value="${esc(String(P.foot||"شكراً لثقتكم · 07880001013").replaceAll("07880001013",clinicTel()))}" ${dis}></label><label>الحجم الافتراضي<select id="pr_size" ${dis}>${PRT_SIZES.map(([k,n])=>`<option value="${k}" ${(P.size||"80")===k?"selected":""}>${n}</option>`).join("")}</select></label></div>
       <label class="pchk" style="margin-top:10px"><input type="checkbox" id="pr_after" ${P.after===false?"":"checked"} ${dis}><span>يطلع الوصل للطباعة بعد كل زيارة أو تسديد</span></label>
       <div class="acts">${isViewer?"":`<button class="btn" data-a="prSave">حفظ</button>`}<button class="btn sec" data-a="prTest">🖨️ وصل تجربة</button></div></div>`; } };
 document.addEventListener("change",e=>{ const t=e.target; if(!t.dataset||t.dataset.off===undefined||!realOwner) return; const k=t.dataset.off;
@@ -1320,7 +1321,7 @@ A.onSave=async d=>{ if(!realOwner) return; try{ await setDoc(doc(db,"onotes",d.i
 
 /* 💰 تذكير الديون بالواتساب */
 function debtWaP(pid,total,name){ const ph=String(pat(pid)?.phone||"").replace(/[^\d]/g,"").replace(/^0/,"");
-  const m=`مرحبًا ${name||""} 🌷\nنذكّرك بلطف بوجود مبلغ متبقي ${money(total)} من زياراتك لمجمع آرتو حكمت الطبي.\nتكدر تسدده بأي زيارة جاية.\nشكراً لثقتك 🌸\nللاستفسار: 07880001013`; return ph?`https://wa.me/964${ph}?text=${encodeURIComponent(m)}`:""; }
+  const m=`مرحبًا ${name||""} 🌷\nنذكّرك بلطف بوجود مبلغ متبقي ${money(total)} من زياراتك لمجمع آرتو حكمت الطبي.\nتكدر تسدده بأي زيارة جاية.\nشكراً لثقتك 🌸\nللاستفسار: ${clinicTel()}`; return ph?`https://wa.me/964${ph}?text=${encodeURIComponent(m)}`:""; }
 A.debtAll=()=>{ const G={}; S.visits.filter(v=>debtOf(v)>0).forEach(v=>{ const g=G[v.patientId]=G[v.patientId]||{pid:v.patientId,name:v.patientName,total:0,rem:0}; g.total+=debtOf(v); g.rem=Math.max(g.rem,+v.remMs||0); });
   const L=Object.values(G).sort((a,b)=>a.rem-b.rem||b.total-a.total);
   openModal(`<h2>📤 تذكير كل المدينين (${L.length})</h2><p style="margin:0 0 8px;color:var(--mut);font-size:14px">اضغط على كل واحد، تنفتح رسالة الواتساب جاهزة. واللي ذكّرته ينكتب يمه التاريخ.</p>${autoSendOn()?`<div class="acts" style="justify-content:flex-start;margin:0 0 8px"><button class="btn" data-a="debtAuto">🚀 ذكّرهم كلهم تلقائياً</button></div>`:""}${table(["المريض","الدين","آخر تذكير",""],L.map(g=>{ const u=debtWaP(g.pid,g.total,g.name); return `<tr><td data-l="المريض"><b>${esc(g.name)}</b></td><td class="n" data-l="الدين">${money(g.total)}</td><td class="n" data-l="آخر تذكير">${g.rem?new Date(g.rem).toLocaleDateString("ar-IQ",{day:"numeric",month:"short"}):"—"}</td><td>${u?`<a class="btn sm wa" target="_blank" rel="noopener" href="${esc(u)}" data-rem="${esc(g.pid)}">واتساب</a>`:"ماكو رقم"}</td></tr>`; }))}<div class="acts"><button class="btn sec" data-a="close">إغلاق</button></div>`); };
@@ -1390,7 +1391,7 @@ async function scanOpen(txt){ const id=txt.slice(4); if(txt.startsWith("AHM:")){
     closeModal(); toast(`${x.name||"المريض"} ما عنده ملف بالإدارة بعد. سجّله كمريض جديد.`,4500); }catch(e){ toast("ما كدرت أفتح ملفه: "+e.code); } }
 
 /* 📣 رسائل جماعية بالواتساب */
-const BULK_T=[["🌙 رمضان","رمضان كريم {name} 🌙\nكل عام وإنت بخير من أسرة مجمع آرتو حكمت الطبي.\nعدنا عروض خاصة بالشهر الفضيل، راسلنا أو زورنا 🌷"],["🎉 العيد","عيدكم مبارك {name} 🎉\nأسرة مجمع آرتو حكمت الطبي تتمنالك عيد سعيد وصحة دايمة 🌷"],["🎁 عرض","مرحبًا {name} 🌷\nعدنا عرض جديد بمجمع آرتو حكمت الطبي:\n\nللحجز: 07880001013"],["🩺 فحص دوري","مرحبًا {name} 🌷\nصار وقت الفحص الدوري. احجز موعدك من تطبيق المجمع أو اتصل: 07880001013"],["💬 رسالة عامة","مرحبًا {name} 🌷\n"]];
+const BULK_T=[["🌙 رمضان","رمضان كريم {name} 🌙\nكل عام وإنت بخير من أسرة مجمع آرتو حكمت الطبي.\nعدنا عروض خاصة بالشهر الفضيل، راسلنا أو زورنا 🌷"],["🎉 العيد","عيدكم مبارك {name} 🎉\nأسرة مجمع آرتو حكمت الطبي تتمنالك عيد سعيد وصحة دايمة 🌷"],["🎁 عرض","مرحبًا {name} 🌷\nعدنا عرض جديد بمجمع آرتو حكمت الطبي:\n\nللحجز: "+clinicTel()],["🩺 فحص دوري","مرحبًا {name} 🌷\nصار وقت الفحص الدوري. احجز موعدك من تطبيق المجمع أو اتصل: "+clinicTel()],["💬 رسالة عامة","مرحبًا {name} 🌷\n"]];
 let BK={t:BULK_T[4][1],sent:new Set()};
 const bulkList=()=>{ const f=$("bkF")?.value||"all", last={}; S.visits.forEach(v=>{ if(v.date&&(!last[v.patientId]||v.date>last[v.patientId])) last[v.patientId]=v.date; });
   const debt=new Set(S.visits.filter(v=>debtOf(v)>0).map(v=>v.patientId)), sec=f.startsWith("s:")?f.slice(2):"", secP=sec?new Set(S.visits.filter(v=>v.section===sec).map(v=>v.patientId)):null, D=n=>addDays(today(),-n);
@@ -1467,7 +1468,7 @@ A.pstImg=async()=>{ try{ const q=await pstQr(), W=1080, H=1350, c=document.creat
     const wrap=(t,y,size,lh,maxL)=>{ x.font=`800 ${size}px Cairo, Tahoma, sans-serif`; const words=String(t||"").split(/\s+/); let line="", lines=[]; words.forEach(w=>{ const tt=line?line+" "+w:w; if(x.measureText(tt).width>W-160&&line){ lines.push(line); line=w; } else line=tt; }); if(line) lines.push(line); lines.slice(0,maxL).forEach((l,i)=>x.fillText(l,W/2,y+i*lh)); return y+Math.min(lines.length,maxL)*lh; };
     x.fillStyle="#f3c969"; let y=wrap(PST.t||"عرض خاص",470,88,104,3); x.fillStyle="#fff"; y=wrap(PST.b||"",y+40,44,62,5);
     const qi=await img(q.createDataURL(10,1)); const qs=300, qx=W/2-qs/2, qy=Math.max(y+40,H-520); x.fillStyle="#fff"; x.fillRect(qx-20,qy-20,qs+40,qs+40); if(qi) x.drawImage(qi,qx,qy,qs,qs);
-    x.fillStyle="#fff"; x.font="600 36px Cairo, Tahoma, sans-serif"; x.fillText("امسح الباركود واحجز من التطبيق",W/2,qy+qs+80); x.font="600 34px Cairo, Tahoma, sans-serif"; x.fillText("📞 07880001013",W/2,qy+qs+135);
+    x.fillStyle="#fff"; x.font="600 36px Cairo, Tahoma, sans-serif"; x.fillText("امسح الباركود واحجز من التطبيق",W/2,qy+qs+80); x.font="600 34px Cairo, Tahoma, sans-serif"; x.fillText("📞 "+clinicTel(),W/2,qy+qs+135);
     const url=c.toDataURL("image/png"); $("pstOut").innerHTML=`<img src="${url}" style="max-width:100%;border-radius:12px"><div class="acts"><a class="btn" href="${url}" download="offer-artohikmat.png">⬇️ نزّل الصورة</a></div>`;
   }catch(e){ toast("ما كدرت أسوي الصورة: "+(e.message||e)); } };
 A.kickAll=async()=>{ if(!realOwner) return; const meS=curSid("complex",user), L=sessions.filter(x=>!x.revoked&&x.id!==meS); if(!L.length) return toast("ماكو أجهزة ثانية داخلة");
@@ -1607,9 +1608,9 @@ async function autoSend(list,txtOf,done){ if(!autoSendOn()) return; if(!confirm(
   toast(`✔ انرسلت ${ok}${bad?` · ما انرسلت ${bad}`:""}`,6000); refresh(); }
 A.bkAuto=()=>autoSend(bulkList().filter(p=>!BK.sent.has(p.id)),p=>String(BK.t||"").replaceAll("{name}",p.name||""),p=>BK.sent.add(p.id));
 A.debtAuto=()=>{ const G={}; S.visits.filter(v=>debtOf(v)>0).forEach(v=>{ const g=G[v.patientId]=G[v.patientId]||{id:v.patientId,name:v.patientName,phone:pat(v.patientId)?.phone||"",total:0}; g.total+=debtOf(v); });
-  autoSend(Object.values(G).filter(g=>String(g.phone).replace(/\D/g,"").length>=10),g=>`مرحبًا ${g.name||""} 🌷\nنذكّرك بلطف بوجود مبلغ متبقي ${money(g.total)} من زياراتك لمجمع آرتو حكمت الطبي.\nشكراً لثقتك 🌸 للاستفسار: 07880001013`,g=>{ const ms=Date.now(); S.visits.filter(v=>v.patientId===g.id&&debtOf(v)>0).forEach(v=>_updateDoc(doc(db,"visits",v.id),{remMs:ms}).catch(()=>{})); }); };
+  autoSend(Object.values(G).filter(g=>String(g.phone).replace(/\D/g,"").length>=10),g=>`مرحبًا ${g.name||""} 🌷\nنذكّرك بلطف بوجود مبلغ متبقي ${money(g.total)} من زياراتك لمجمع آرتو حكمت الطبي.\nشكراً لثقتك 🌸 للاستفسار: ${clinicTel()}`,g=>{ const ms=Date.now(); S.visits.filter(v=>v.patientId===g.id&&debtOf(v)>0).forEach(v=>_updateDoc(doc(db,"visits",v.id),{remMs:ms}).catch(()=>{})); }); };
 A.aiBulk=async()=>{ const occ=(prompt("الرسالة عن شنو؟ (مثال: عرض خصم 20% على تنظيف البشرة لنهاية الشهر)")||"").trim(); if(!occ) return; toast("✨ ديكتب…",4000);
-  try{ const t=await aiAsk(`اكتب رسالة واتساب قصيرة وودية بلهجة عراقية بيضاء لمرضى "مجمع آرتو حكمت الطبي" عن: ${occ}. ابدأ بـ "مرحبًا {name} 🌷" وخليها أقل من 60 كلمة، وبالنهاية رقم الحجز 07880001013. اكتب الرسالة بس.`); BK.t=t; const x=$("bkT"); if(x) x.value=t; }catch(e){ toast("❌ "+(e.message||e),6000); } };
+  try{ const t=await aiAsk(`اكتب رسالة واتساب قصيرة وودية بلهجة عراقية بيضاء لمرضى "مجمع آرتو حكمت الطبي" عن: ${occ}. ابدأ بـ "مرحبًا {name} 🌷" وخليها أقل من 60 كلمة، وبالنهاية رقم الحجز ${clinicTel()}. اكتب الرسالة بس.`); BK.t=t; const x=$("bkT"); if(x) x.value=t; }catch(e){ toast("❌ "+(e.message||e),6000); } };
 A.aiSum=async d=>{ const p=pat(d.id); if(!p) return; const vs=S.visits.filter(v=>v.patientId===d.id).sort(byDate).slice(0,40).map(v=>`${v.date}: ${v.section} – ${v.service||""}${v.notes?" ("+v.notes+")":""}`).join("\n"); toast("✨ ديلخّص…",4000);
   try{ const t=await aiAsk(`لخّص بالعربي وبنقاط قصيرة (5 نقاط كحد أقصى) سجل زيارات هذا المريض بمجمع طبي، وشنو الخدمات اللي يتكرر عليها:\n${vs||"ماكو زيارات"}`); openModal(`<h2>✨ ملخص ${esc(p.name)}</h2><p style="white-space:pre-line">${esc(t)}</p><p style="font-size:12px;color:var(--mut)">ملخص آلي، راجعه قبل ما تعتمد عليه.</p><div class="acts"><button class="btn sec" data-a="showPatient" data-id="${esc(p.id)}">رجوع لملفه</button></div>`); }catch(e){ toast("❌ "+(e.message||e),6000); } };
 
