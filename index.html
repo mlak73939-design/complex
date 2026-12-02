@@ -435,7 +435,7 @@ onAuthStateChanged(auth,async u=>{
   unsubs.push(onSnapshot(doc(db,"config","app"),s=>{ CFG=s.exists()?s.data():{}; applyDepts(); applyAdmTheme(); if(tab==="cfgx"&&CXT!=="app"&&CXT!=="paid") refresh(); if(tab==="ctl"||(tab==="depts"&&!DDX)) refresh(); },()=>{}));
   if(realOwner) unsubs.push(onSnapshot(collection(db,"sessions"),snap=>{ sessions=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.lastMs||0)-(a.lastMs||0)); if(tab==="devices") refresh(); },()=>{}));
   const cols = isOwner ? Object.keys(S).filter(c=>(c!=="m_audit"||realOwner||isViewer)&&(c!=="onotes"||realOwner)) : ["patients","visits","payments","m_shifts","m_leaves","m_cash","m_prices","m_coupons","m_consent","m_mat"];
-  cols.forEach(c=>unsubs.push(onSnapshot(collection(db,c),snap=>{ S[c]=snap.docs.map(d=>({id:d.id,...d.data()})); refresh(); if(c==="m_prices") labPubSync(); },err=>toast("خطأ بالقراءة: "+err.code))));
+  cols.forEach(c=>unsubs.push(onSnapshot(collection(db,c),snap=>{ S[c]=snap.docs.map(d=>({id:d.id,...d.data()})); refresh(); if(c==="m_prices"){ labPubSync(); setTimeout(async()=>{ await fixK(); seedFees(); },4500); } },err=>toast("خطأ بالقراءة: "+err.code))));
   if(isOwner) unsubs.push(onSnapshot(doc(db,"camcfg","main"),d=>{ CAM=d.exists()?d.data():{}; if(tab==="cams") refresh(); },()=>{ CAM={}; }));
   if(isOwner) unsubs.push(onSnapshot(query(collection(db,"attendance"),where("dept","==","pharmacy")),snap=>{ PH.att=snap.docs.map(d=>({id:d.id,...d.data()})); if(tab==="pharm") refresh(); },()=>{}));
   if(!isOwner) secGuard(em);
@@ -869,6 +869,15 @@ function visitForm(pid,pname){
   const fc=$("fCoup"), cpInfo=()=>{ const x=cpFind(fc.value), a=num("fAmt"), i=$("fCoupI"); if(!i) return; if(!fc.value.trim()){ i.textContent=""; return; } i.innerHTML=!x?'<span style="color:var(--acc)">الكود غلط</span>':!cpOk(x)?'<span style="color:var(--acc)">الكوبون منتهي أو متوقف</span>':`<span style="color:var(--ok)">✔ خصم ${money(cpDisc(x,a))}${a?" · الصافي "+money(a-cpDisc(x,a)):""}</span>`; };
   if(fc){ fc.addEventListener("input",cpInfo); $("fAmt")?.addEventListener("input",cpInfo); }
 }
+/* 💵 كل المبالغ بالألف: الرقم الصغير (أقل من 1000) ينفهم ألف — 15 = 15,000 · 369 = 369,000 · 2.5 = 2,500 */
+const k1000=v=>{ const n=+v||0; return n>0&&n<1000?Math.round(n*1000):n; };
+const MONEY_RX=/د\.ع|دينار|المبلغ|السعر|سعر|المدفوع|المسدد|راتب|سلفة|الدين|كلفة|مكافأة/, NOT_MONEY_RX=/%|نسبة|عدد|كمية|الكمية|العمر|نقاط|رقم|كود|يوم|ساعة|دقيقة|كم وحدة/, NOT_MONEY_IDS=["rVal","cp_value","tTot0"];
+function isMoneyInp(el){ if(!el||el.tagName!=="INPUT"||/^(date|time|checkbox|radio|file|email|tel)$/.test(el.type)||el.dataset.iqd==="0"||NOT_MONEY_IDS.includes(el.id)) return false; if(el.dataset.iqd==="1") return true;
+  const lab=el.closest("label"), t=((lab?lab.textContent:"")+" "+(el.placeholder||"")).replace(/\(د\.ع\)/g," د.ع "); return MONEY_RX.test(t)&&!NOT_MONEY_RX.test(t); }
+let K1000_TIP=false;
+document.addEventListener("focusout",e=>{ const el=e.target; if(!isMoneyInp(el)) return; const raw=String(el.value||"").replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[,،\s]/g,"");
+  if(!/^\d+(\.\d+)?$/.test(raw)) return; const n=parseFloat(raw); if(!(n>0&&n<1000)) return; el.value=String(Math.round(n*1000)); el.dispatchEvent(new Event("input",{bubbles:true}));
+  if(!K1000_TIP){ K1000_TIP=true; toast(`💵 ${raw} صارت ${Math.round(n*1000).toLocaleString("en-US")} (الأرقام تنكتب بالألف)`,3500); } },true);
 /* ---------- 🩺 اختيار خدمات القسم بأسعارها (كل الأقسام) — الأسعار يحددها المالك من «💲 الخدمات والأسعار» ---------- */
 let PICKED=[], LAST_RC=null;
 function svcPickWire(pre){ PICKED=[]; const fs=$("fServ"), fsec=$("fSec"), pk=$("fPick"), PL=S.m_prices||[]; if(!fs||!fsec) return;
@@ -899,8 +908,8 @@ const _editVisit=d=>{ if(isViewer) return; const v=S.visits.find(x=>x.id===d.id)
     <label class="full">ملاحظات<textarea id="fNotes" rows="2">${esc(v.notes||"")}</textarea></label></div>
     <div class="acts"><button class="btn sec" data-a="close">إلغاء</button><button class="btn" data-a="saveVisitEdit" data-id="${esc(v.id)}">حفظ التعديل</button></div>`);
   svcPickWire((v.items||[]).map(it=>((S.m_prices||[]).find(p=>p.sec===v.section&&p.name===it.name)||{}).id));
-  const ai=()=>{ const a=num("fAmt"), r=a-(+v.paid||0), i=$("fAmtI"); if(i) i.innerHTML=r>0?`الباقي عليه يصير: <b>${money(r)}</b>`:r<0?`<span style="color:var(--acc)">أقل من اللي دفعه (${money(v.paid)})</span>`:"✔ مسدد بالكامل"; }; $("fAmt").addEventListener("input",ai); ai(); };
-const _saveVisitEdit=async d=>{ if(isViewer) return; const v=S.visits.find(x=>x.id===d.id); if(!v) return; const amount=num("fAmt"), service=val("fServ"), section=val("fSec");
+  const ai=()=>{ const a=k1000(num("fAmt")), r=a-(+v.paid||0), i=$("fAmtI"); if(i) i.innerHTML=r>0?`الباقي عليه يصير: <b>${money(r)}</b>`:r<0?`<span style="color:var(--acc)">أقل من اللي دفعه (${money(v.paid)})</span>`:"✔ مسدد بالكامل"; }; $("fAmt").addEventListener("input",ai); ai(); };
+const _saveVisitEdit=async d=>{ if(isViewer) return; const v=S.visits.find(x=>x.id===d.id); if(!v) return; const amount=k1000(num("fAmt")), service=val("fServ"), section=val("fSec");
   if(amount<(+v.paid||0)) return toast("السعر أقل من اللي دفعه المريض ("+money(v.paid)+")");
   const pi=pickedItems(), items=pi.length?pi:(service===v.service?(v.items||[]):[]);
   const b=writeBatch(db), up={section,service,amount,notes:val("fNotes"),items,editedBy:(user.email||"").toLowerCase(),editedMs:Date.now(),...(v.discount?{gross:amount+(+v.discount||0)}:{})};
@@ -915,7 +924,7 @@ function saveVisit(){
   if(window.__intakeP){ p=window.__intakeP; window.__intakeP=null; }
   if(!p) return toast("اختار المريض من القائمة، أو سجّله أول كمريض جديد");
   const cc=val("fCoup"), cp=cc?cpFind(cc):null; if(cc&&!cpOk(cp)) return toast("كود الخصم غلط أو منتهي");
-  const gross=num("fAmt"), disc=cp?cpDisc(cp,gross):0, amount=gross-disc, paid=val("fPaid")===""?amount:num("fPaid");
+  const gross=k1000(num("fAmt")), disc=cp?cpDisc(cp,gross):0, amount=gross-disc, paid=val("fPaid")===""?amount:k1000(num("fPaid"));
   if(paid>amount) return toast("المدفوع أكثر من المبلغ");
   const b=writeBatch(db), vref=doc(collection(db,"visits")), date=val("fDate")||today(), section=val("fSec");
   const kits=kitsFor(val("fServ"));
@@ -935,7 +944,7 @@ function payForm(id){
     <div class="acts"><button class="btn sec" data-a="close">إلغاء</button><button class="btn" data-a="savePay" data-id="${esc(id)}">تسديد</button></div>`);
 }
 function savePay(id){
-  const v=S.visits.find(x=>x.id===id), x=num("fPay"); if(!v) return;
+  const v=S.visits.find(x=>x.id===id), x=k1000(num("fPay")); if(!v) return;
   if(!x) return toast("اكتب المبلغ"); if(x>debtOf(v)) return toast("المبلغ أكثر من الباقي");
   const b=writeBatch(db);
   b.update(doc(db,"visits",id),{paid:increment(x)});
@@ -1150,8 +1159,21 @@ function syncCamNames(n,name){ Object.entries(CAS).forEach(([em,x])=>{ if(+x.ch=
 
 /* ---------- 🧪 قائمة التحاليل وأسعارها للمرضى والسكرتارية (pub_labtests/list) تنسخ وحدها من 💲 الأسعار ← المختبر الطبي ---------- */
 const LAB_SEC="المختبر الطبي"; let LABPUB=null, labPubT=0;
-function labPubSync(){ if(!realOwner) return; clearTimeout(labPubT); labPubT=setTimeout(async()=>{ const items=(S.m_prices||[]).filter(x=>x.sec===LAB_SEC&&String(x.name||"").trim()).map(x=>({name:String(x.name).trim(),price:+x.price||0,...(x.note?{note:String(x.note)}:{})})).sort((a,b)=>a.name.localeCompare(b.name,"ar")), j=JSON.stringify(items);
-  try{ if(LABPUB===null){ const d=await getDoc(doc(db,"pub_labtests","list")); LABPUB=d.exists()?JSON.stringify(d.data().items||[]):""; } if(j===LABPUB) return; await setDoc(doc(db,"pub_labtests","list"),{items,updMs:Date.now()}); LABPUB=j; }catch(e){} },1500); }
+const docKey=sec=>String(sec||"").replace(/^عيادة\s+/,"").replace(/\s*\(.*\)\s*$/,"").trim();
+function labPubSync(){ if(!realOwner) return; clearTimeout(labPubT); labPubT=setTimeout(async()=>{ const items=(S.m_prices||[]).filter(x=>x.sec===LAB_SEC&&String(x.name||"").trim()).map(x=>({name:String(x.name).trim(),price:+x.price||0,...(x.note?{note:String(x.note)}:{})})).sort((a,b)=>a.name.localeCompare(b.name,"ar"));
+  const fees={}; (S.m_prices||[]).filter(x=>/^عيادة د\./.test(x.sec||"")&&/كشف/.test(x.name||"")).forEach(x=>{ fees[docKey(x.sec)]=+x.price||0; }); const j=JSON.stringify({items,fees});
+  try{ if(LABPUB===null){ const d=await getDoc(doc(db,"pub_labtests","list")); LABPUB=d.exists()?JSON.stringify({items:d.data().items||[],fees:d.data().fees||{}}):""; } if(j===LABPUB) return; await setDoc(doc(db,"pub_labtests","list"),{items,fees,updMs:Date.now()}); LABPUB=j; }catch(e){} },1500); }
+async function fixK(){ if(!realOwner||fixK.done||fixK.busy) return; fixK.busy=1;
+  try{ const mk=await getDoc(doc(db,"m_seeds","k1000")); if(mk.exists()){ fixK.done=1; return; }
+    const P1=(S.m_prices||[]).filter(x=>+x.price>0&&+x.price<1000), P2=(S.m_matcost||[]).filter(c=>(+c.buyPack>0&&+c.buyPack<1000)||(+c.sell>0&&+c.sell<1000));
+    const b=writeBatch(db); P1.forEach(x=>b.update(doc(db,"m_prices",x.id),{price:k1000(x.price)})); P2.forEach(c=>b.update(doc(db,"m_matcost",c.id),{buyPack:k1000(c.buyPack),sell:k1000(c.sell)})); b.set(doc(db,"m_seeds","k1000"),{ms:Date.now(),prices:P1.length,costs:P2.length}); await b.commit(); fixK.done=1;
+    if(P1.length||P2.length) toast(`💵 صلّحت ${P1.length+P2.length} سعر كان مكتوب بالألف (مثل 369 صار 369,000)`,6000); }catch(e){} finally{ fixK.busy=0; } }
+/* 🩺 كشفية الأطباء 15,000 د.ع — تنضاف مرة وحدة لكل عيادة طبيب، وبعدها تتعدّل من «💲 الخدمات والأسعار» */
+async function seedFees(){ if(!realOwner||seedFees.busy||seedFees.done) return; seedFees.busy=1;
+  try{ const mk=await getDoc(doc(db,"m_seeds","fee15")); if(mk.exists()){ seedFees.done=1; return; }
+    const add=SECTIONS.filter(sec=>/^عيادة د\./.test(sec)&&!(S.m_prices||[]).some(p=>p.sec===sec&&/كشف/.test(p.name||"")));
+    const b=writeBatch(db); add.forEach(sec=>b.set(doc(collection(db,"m_prices")),{sec,name:"كشفية",price:15000,note:"كشفية الطبيب",ms:Date.now()})); b.set(doc(db,"m_seeds","fee15"),{ms:Date.now(),added:add.length}); await b.commit(); seedFees.done=1;
+    if(add.length) toast(`🩺 انضافت كشفية 15,000 د.ع لـ ${add.length} عيادة. تغيّرها من «💲 الخدمات والأسعار»`,6000); }catch(e){} finally{ seedFees.busy=0; } }
 A.prFromKits=async()=>{ if(!realOwner) return; const have=new Set((S.m_prices||[]).filter(x=>x.sec===LAB_SEC).map(x=>normKw(x.name)));
   const L=[...new Map((S.m_mat||[]).filter(x=>x.dept==="lab"&&/[A-Za-z]/.test(x.name||"")).map(x=>[normKw(x.name),x])).values()].filter(x=>!have.has(normKw(x.name)));
   if(!L.length) return toast("كل تحاليل الجرد موجودة بقائمة الأسعار ✔"); if(!confirm(`تضيف ${L.length} تحليل من الجرد لقائمة الأسعار؟\n${L.map(x=>String(x.name).trim()).join("، ")}\nبعدين تكتب سعر كل واحد من «تعديل».`)) return;
@@ -1221,15 +1243,15 @@ A.matItem=d=>{ const dr=d.draft?MAT_DRAFT:null, x0=(S.m_mat||[]).find(y=>y.id===
   openModal(`<h2>${x.id?"تعديل مادة":"مادة جديدة"}</h2><div class="form">${f("name","اسم المادة *")}${isEmp?`<label>القسم<input value="${esc(DEPTS[dep]||"")}" disabled></label>`:`<label>القسم *<select id="mt_dept">${DEPT_OPTS(dep,MAT_DEPTS)}</select></label>`}${f("unit","الوحدة (تحليل، علبة، قنينة…)",'text','list="mtUL"')}${f("qty","الكمية","number",'min="0"')}${f("perPack","كم وحدة بالكت/العلبة الواحدة","number",'min="1" placeholder="1"')}${f("tests","🔗 ينقص وحده لمن ينسجل هذا التحليل بالزيارة (اسم التحليل، وإذا أكثر من اسم افصل بفاصلة)","text",'dir="auto" placeholder="مثال: TSH"')}${realOwner?(()=>{ const c=matCost(x.id||""); return `<label>💲 سعر شراء الكت/العلبة (د.ع)<input id="mt_buyPack" inputmode="numeric" dir="ltr" value="${esc(String(c.buyPack||""))}"></label><label>💲 سعر بيع الوحدة/التحليل (د.ع)<input id="mt_sell" inputmode="numeric" dir="ltr" value="${esc(String(c.sell||""))}" placeholder="فارغ = من قائمة الأسعار"></label><div class="full" id="mt_pinfo" style="font-size:13px;color:var(--mut)"></div>`; })():""}<datalist id="mtUL">${[...new Set([...UNIT_SUG,...(S.m_mat||[]).map(y=>String(y.unit||"").trim()).filter(Boolean)])].map(u=>`<option value="${esc(u)}">`).join("")}</datalist>${f("minQty","الحد الأدنى (للتنبيه)","number",'min="0"')}${f("expiry","تاريخ الانتهاء (إذا فيه)","date")}${f("note","ملاحظة")}<label>الباركود<span style="display:flex;gap:6px"><input id="mt_barcode" value="${esc(x.barcode||"")}" dir="ltr" inputmode="numeric" style="flex:1"><button type="button" class="btn sm sec" data-a="matBcIn" data-id="${esc(x.id||"")}" title="امسح الباركود">📷</button></span></label><label class="full">📸 صورة المادة (حتى تعرفها بالجرد)<input type="file" id="mt_ph" accept="image/*"></label><div id="mt_phv" class="full">${x.photo?`<img src="${esc(x.photo)}" alt="" style="height:100px;border-radius:10px;border:1px solid var(--line)">`:""}</div></div>
   <div class="acts"><button class="btn" data-a="matSave" data-id="${esc(x.id||"")}">حفظ</button>${x.id&&matDelOk(x)?`<button class="btn red" data-a="matDel" data-id="${esc(x.id)}">حذف</button>`:""}<button class="btn sec" data-a="close">إلغاء</button></div>`);
   if(dr&&!x0.id&&dr.dept&&$("mt_dept")) $("mt_dept").value=dr.dept;
-  const pinf=()=>{ const i=$("mt_pinfo"); if(!i) return; const per=Math.max(1,+($("mt_perPack")?.value)||1), buy=+String($("mt_buyPack")?.value||"").replace(/\D/g,"")||0, sell=+String($("mt_sell")?.value||"").replace(/\D/g,"")||0, u=buy/per;
-    i.innerHTML=(buy?`كلفة الوحدة: <b>${money(Math.round(u))}</b>${sell?` · الربح بالوحدة: <b style="color:${sell-u>=0?"var(--ok)":"var(--acc)"}">${money(Math.round(sell-u))}</b> (${Math.round((sell-u)/u*100)}%)`:""}`:"")+((buy&&buy<1000)||(sell&&sell<250)?`<br><span style="color:var(--warn)">⚠️ اكتب السعر كامل بالدينار. مثلاً 369 ألف تنكتب 369000.</span>`:""); };
+  const pinf=()=>{ const i=$("mt_pinfo"); if(!i) return; const per=Math.max(1,+($("mt_perPack")?.value)||1), buy=k1000(parseFloat(String($("mt_buyPack")?.value||"").replace(/[^\d.]/g,""))||0), sell=k1000(parseFloat(String($("mt_sell")?.value||"").replace(/[^\d.]/g,""))||0), u=buy/per;
+    i.innerHTML=(buy?`كلفة الوحدة: <b>${money(Math.round(u))}</b>${sell?` · الربح بالوحدة: <b style="color:${sell-u>=0?"var(--ok)":"var(--acc)"}">${money(Math.round(sell-u))}</b> (${Math.round((sell-u)/u*100)}%)`:""}`:"")+`<br><small>💡 الأسعار تنكتب بالألف: 369 = 369,000</small>`; };
   ["mt_perPack","mt_buyPack","mt_sell"].forEach(k=>$(k)?.addEventListener("input",pinf)); pinf();
   const fp=$("mt_ph"); if(fp) fp.onchange=async()=>{ const f=fp.files[0]; if(!f) return; MAT_PH=await cmpImg2(f,480,60000); $("mt_phv").innerHTML=`<img src="${MAT_PH}" alt="" style="height:100px;border-radius:10px;border:1px solid var(--line)">`; }; };
 A.matSave=async d=>{ if(isViewer||(isEmp&&!CAN.has("mat"))) return; const g=k=>(document.getElementById("mt_"+k)?.value||"").trim(), dept=isEmp?(me?.dept||""):g("dept");
   const data={name:g("name"),dept,unit:g("unit"),perPack:Math.max(1,Math.round(+g("perPack")||1)),tests:g("tests"),qty:Math.max(0,+g("qty")||0),minQty:Math.max(0,+g("minQty")||0),expiry:g("expiry"),note:g("note"),barcode:g("barcode").replace(/\s/g,""),photo:MAT_PH||"",updBy:(user.email||"").toLowerCase(),updMs:Date.now()};
   if(!data.name) return toast("اكتب اسم المادة"); if(!data.dept) return toast("اختار القسم");
   try{ const W=phW(); const old=d.id?(S.m_mat||[]).find(y=>y.id===d.id):null; let mid=d.id; if(d.id) await W.u(doc(db,"m_mat",d.id),data); else mid=(await W.a(collection(db,"m_mat"),{...data,createdMs:Date.now()}))?.id;
-    if(realOwner&&mid&&$("mt_buyPack")){ const nb=+String($("mt_buyPack").value).replace(/\D/g,"")||0, ns=+String($("mt_sell").value).replace(/\D/g,"")||0, oc=matCost(mid); if(nb!==(+oc.buyPack||0)||ns!==(+oc.sell||0)) await setDoc(doc(db,"m_matcost",mid),{buyPack:nb,sell:ns,updMs:Date.now(),updBy:(user.email||"").toLowerCase()},{merge:true}); }
+    if(realOwner&&mid&&$("mt_buyPack")){ const nb=k1000(parseFloat(String($("mt_buyPack").value).replace(/[^\d.]/g,""))||0), ns=k1000(parseFloat(String($("mt_sell").value).replace(/[^\d.]/g,""))||0), oc=matCost(mid); if(nb!==(+oc.buyPack||0)||ns!==(+oc.sell||0)) await setDoc(doc(db,"m_matcost",mid),{buyPack:nb,sell:ns,updMs:Date.now(),updBy:(user.email||"").toLowerCase()},{merge:true}); }
     closeModal(); toast("انحفظ ✔"); matBarcodeSave(data.barcode,data); matAlert(old?{...data,qty:old.qty}:{...data,qty:undefined},data.qty); }catch(e){ toast("ما انحفظ: "+e.code); } };
 A.matQty=d=>{ const x=(S.m_mat||[]).find(y=>y.id===d.id); if(!x||!matEdit(x)) return; const q=Math.max(0,(+x.qty||0)+(+d.n)); phW().u(doc(db,"m_mat",d.id),{qty:q,updBy:(user.email||"").toLowerCase(),updMs:Date.now()}).then(()=>matAlert(x,q)).catch(e=>toast("ما انحفظ: "+e.code)); };
 A.matDel=async d=>{ const x=(S.m_mat||[]).find(y=>y.id===d.id); if(!x||!matDelOk(x)) return; if(!confirm("تحذف هاي المادة من الجرد؟")) return; try{ await phW().d(doc(db,"m_mat",d.id)); if(realOwner&&(S.m_matcost||[]).some(c=>c.id===d.id)) _deleteDoc(doc(db,"m_matcost",d.id)).catch(()=>{}); closeModal(); toast("انحذفت"); }catch(e){ toast("ما انحذفت: "+e.code); } };
@@ -1392,7 +1414,7 @@ V.prices = {
     return `<div class="box"><h2>💲 قائمة الأسعار (${L.length})</h2><p style="margin:0 0 8px;color:var(--mut);font-size:14px">لمن تكتب الخدمة بالزيارة الجديدة، سعرها يطلع وحده. أسعار «المختبر الطبي» تطلع للسكرتارية وللمرضى لمن يختارون التحاليل بتطبيق المرضى (المرضى يشوفون الأسعار بس إذا مفعّلة).</p>${table(["القسم","الخدمة","السعر",""],L.map(x=>`<tr><td data-l="القسم">${esc(x.sec||"")}</td><td data-l="الخدمة"><b>${esc(x.name)}</b>${x.note?`<br><small style="color:var(--mut)">${esc(x.note)}</small>`:""}</td><td class="n" data-l="السعر">${money(x.price)}</td><td>${realOwner?`<button class="btn sm sec" data-a="prItem" data-id="${esc(x.id)}">تعديل</button> <button class="btn sm red" data-a="delM" data-c="m_prices" data-id="${esc(x.id)}">حذف</button>`:""}</td></tr>`))}</div>`; } };
 A.prItem=d=>{ if(!realOwner) return; const x=(S.m_prices||[]).find(y=>y.id===d.id)||{sec:$("prS")?.value||SECTIONS[0]};
   openModal(`<h2>${x.id?"تعديل سعر":"سعر جديد"}</h2><div class="form"><label>القسم<select id="pi_sec">${SECTIONS.map(n=>`<option ${x.sec===n?"selected":""}>${esc(n)}</option>`).join("")}</select></label><label>الخدمة *<input id="pi_name" value="${esc(x.name||"")}"></label><label>السعر (د.ع) *<input id="pi_price" inputmode="numeric" dir="ltr" value="${x.price??""}"></label><label>ملاحظة<input id="pi_note" value="${esc(x.note||"")}"></label></div><div class="acts"><button class="btn" data-a="prItemSave" data-id="${esc(x.id||"")}">حفظ</button><button class="btn sec" data-a="close">إلغاء</button></div>`); };
-A.prItemSave=async d=>{ if(!realOwner) return; const data={sec:val("pi_sec"),name:val("pi_name"),price:num("pi_price"),note:val("pi_note")}; if(!data.name) return toast("اكتب اسم الخدمة");
+A.prItemSave=async d=>{ if(!realOwner) return; const data={sec:val("pi_sec"),name:val("pi_name"),price:k1000(num("pi_price")),note:val("pi_note")}; if(!data.name) return toast("اكتب اسم الخدمة");
   try{ if(d.id) await updateDoc(doc(db,"m_prices",d.id),data); else await addDoc(collection(db,"m_prices"),{...data,ms:Date.now()}); closeModal(); }catch(e){ toast("ما انحفظ: "+e.code); } };
 A.prPrint=()=>{ const sec=$("prS")?.value||"", L=(S.m_prices||[]).filter(x=>!sec||x.sec===sec).sort(prSort); if(!L.length) return toast("ماكو أسعار بعد"); printPreview({title:"قائمة الأسعار"+(sec?" – "+sec:""),rows:L.map(x=>[(sec?"":(x.sec||"")+" · ")+x.name,money(x.price)]),note:"الأسعار قابلة للتغيير حسب الحالة"}); };
 
@@ -1549,7 +1571,7 @@ V.coupons = {
     return `<div class="box"><h2>🎟️ كوبونات الخصم (${L.length})</h2><p style="margin:0 0 8px;color:var(--mut);font-size:14px">انطي الكود للمريض (بعرض أو منشور)، والاستقبال يكتبه بالزيارة الجديدة والخصم ينطبق وحده.</p>${table(["الكود","الخصم","لغاية","الاستعمال","",""],L.map(x=>`<tr><td data-l="الكود"><b dir="ltr">${esc(x.code)}</b>${x.note?`<br><small>${esc(x.note)}</small>`:""}</td><td data-l="الخصم">${x.type==="pct"?(+x.value||0)+"%":money(x.value)}</td><td data-l="لغاية">${x.until?dTag(x.until):"مفتوح"}</td><td class="n" data-l="الاستعمال">${+x.used||0}${+x.max?" / "+(+x.max):""}</td><td>${cpOk(x)?'<span class="tag">شغّال</span>':'<span class="tag low">متوقف</span>'}</td><td>${realOwner?`<button class="btn sm sec" data-a="cpItem" data-id="${esc(x.id)}">تعديل</button> <button class="btn sm red" data-a="delM" data-c="m_coupons" data-id="${esc(x.id)}">حذف</button>`:""}</td></tr>`))}</div>`; } };
 A.cpItem=d=>{ if(!realOwner) return; const x=(S.m_coupons||[]).find(y=>y.id===d.id)||{type:"pct",on:true};
   openModal(`<h2>${x.id?"تعديل كوبون":"كوبون جديد"}</h2><div class="form"><label>الكود * (حروف إنكليزية أو أرقام)<input id="cp_code" dir="ltr" value="${esc(x.code||"")}" style="text-transform:uppercase"></label><label>نوع الخصم<select id="cp_type"><option value="pct" ${x.type==="pct"?"selected":""}>نسبة %</option><option value="amt" ${x.type==="amt"?"selected":""}>مبلغ ثابت</option></select></label><label>قيمة الخصم *<input id="cp_value" inputmode="numeric" dir="ltr" value="${x.value??""}"></label><label>ينتهي بتاريخ (اختياري)<input id="cp_until" type="date" value="${esc(x.until||"")}"></label><label>أقصى عدد استعمال (اختياري)<input id="cp_max" inputmode="numeric" dir="ltr" value="${x.max||""}"></label><label>ملاحظة<input id="cp_note" value="${esc(x.note||"")}"></label></div><label class="pchk" style="margin-top:8px"><input type="checkbox" id="cp_on" ${x.on===false?"":"checked"}><span>شغّال</span></label><div class="acts"><button class="btn" data-a="cpSave" data-id="${esc(x.id||"")}">حفظ</button><button class="btn sec" data-a="close">إلغاء</button></div>`); };
-A.cpSave=async d=>{ if(!realOwner) return; const code=val("cp_code").toUpperCase().replace(/\s+/g,""), data={code,type:val("cp_type"),value:num("cp_value"),until:val("cp_until"),max:num("cp_max"),note:val("cp_note"),on:!!$("cp_on")?.checked};
+A.cpSave=async d=>{ if(!realOwner) return; const code=val("cp_code").toUpperCase().replace(/\s+/g,""), data={code,type:val("cp_type"),value:val("cp_type")==="amt"?k1000(num("cp_value")):num("cp_value"),until:val("cp_until"),max:num("cp_max"),note:val("cp_note"),on:!!$("cp_on")?.checked};
   if(!/^[A-Z0-9_-]{3,20}$/.test(code)) return toast("الكود لازم 3 إلى 20 حرف إنكليزي أو رقم"); if(!data.value) return toast("اكتب قيمة الخصم"); if(data.type==="pct"&&data.value>100) return toast("النسبة أكثر من 100%");
   const dup=(S.m_coupons||[]).find(y=>String(y.code).toUpperCase()===code&&y.id!==d.id); if(dup) return toast("هذا الكود موجود");
   try{ if(d.id) await updateDoc(doc(db,"m_coupons",d.id),data); else await addDoc(collection(db,"m_coupons"),{...data,used:0,ms:Date.now()}); closeModal(); }catch(e){ toast("ما انحفظ: "+e.code); } };
