@@ -263,7 +263,7 @@ tr.exp td{background:#fbeaea}tr.soon td{background:#fdf6e6}
   </header>
   <nav id="nav"></nav>
   <main><div id="ctrl"></div><div id="body"></div></main>
-  <div class="credit">صانع التطبيق: الدكتور محمد جاسم الشيخلي · 07880001013 · mlak73939@gmail.com<br>الإصدار 5.6</div>
+  <div class="credit">صانع التطبيق: الدكتور محمد جاسم الشيخلي · 07880001013 · mlak73939@gmail.com<br>الإصدار 5.7</div>
 </div>
 
 <div id="intro" class="hide" aria-label="مقدمة التطبيق">
@@ -719,6 +719,9 @@ V.expenses = {
   }
 };
 const expState = i => { if(!i.expiry) return null; const d=Math.floor((new Date(i.expiry)-new Date(today()))/864e5); if(d<0) return ["x","منتهية الصلاحية"]; if(d<=30) return ["s",`تنتهي خلال ${d} يوم`]; return null; };
+/* 📦 مواد الجرد تطلع بالمخزن نفسها (مو نسخة): أي إدخال أو صرف من هنا يتغيّر بالجرد */
+const matSec=d=>d==="lab"?LAB_SEC:(SECTIONS.find(s=>(({beauty:/تجميل/,nursing:/تمريض/,women:/نسائي/,dental:/أسنان/})[d]||/^\b$/).test(s))||DEPTS[d]||"عام");
+const stkMat=(q,sec)=>(S.m_mat||[]).filter(x=>(!q||(x.name||"").toLowerCase().includes(q)||String(x.barcode||"").includes(q))&&(!sec||matSec(x.dept)===sec));
 V.stock = {
   ctrl:()=>`<div class="bar"><label>بحث<input id="sq" placeholder="اسم المادة"></label><label>القسم<select id="sSec"><option value="">كل الأقسام</option>${opts(SECTIONS)}</select></label><button class="btn" data-a="newItem">+ مادة جديدة</button><button class="btn sec" data-a="bcScan">📷 امسح باركود</button><button class="btn sec" data-a="xlsStock">⬇️ Excel</button><button class="btn sec" data-a="pmGo" data-t="sprices">💲 أسعار الموردين</button></div>`,
   body:()=>{
@@ -730,9 +733,13 @@ V.stock = {
       <td data-l=""><button class="btn sm" data-a="move" data-t="in" data-id="${esc(i.id)}">إدخال</button> <button class="btn sm sec" data-a="move" data-t="out" data-id="${esc(i.id)}">صرف</button> <button class="btn sm red" data-a="move" data-t="damaged" data-id="${esc(i.id)}">تالف</button> <button class="btn sm sec" data-a="move" data-t="ret_in" data-id="${esc(i.id)}" title="مرتجع من مريض">↩️</button> <button class="btn sm sec" data-a="move" data-t="ret_out" data-id="${esc(i.id)}" title="مرتجع للمورد">↪️</button> <button class="btn sm red" data-a="delItem" data-id="${esc(i.id)}">حذف</button></td></tr>`; });
     const TN={in:"إدخال",out:"صرف",damaged:"تالف",ret_in:"↩️ مرتجع من مريض",ret_out:"↪️ مرتجع للمورد"};
     const mv=[...S.stockMoves].sort(byDate).slice(0,40).map(m=>`<tr><td class="n" data-l="التاريخ">${esc(m.date)}</td><td data-l="المادة">${esc(m.itemName)}</td><td data-l="الحركة">${TN[m.type]||""}</td><td class="n" data-l="الكمية">${+m.qty||0}</td><td data-l="ملاحظة">${esc(m.note)}</td></tr>`);
-    return `<div class="box"><h2>المخزن (${list.length})</h2>${table(["المادة","القسم","الموجود","التالف","الحد الأدنى",""],rows)}</div>
+    const ML=stkMat(q,sec).sort((a,b)=>matSec(a.dept).localeCompare(matSec(b.dept),"ar")||String(a.name||"").localeCompare(String(b.name||""),"ar"));
+    const mrows=ML.map(x=>{ const qn=+x.qty||0, low=(+x.minQty||0)>0&&qn<=(+x.minQty||0), ex=expState(x), id=esc(x.id);
+      return `<tr><td data-l="المادة"><b>${esc(x.name)}</b> <span class="tag" title="من الجرد">📦 الجرد</span> ${qn<=0?'<span class="tag low" style="background:#fde8e6;color:#c0392b">خلصت</span>':low?'<span class="tag low">قليل</span>':""} ${ex?`<span class="tag low" style="${ex[0]==="x"?"background:#fde8e6;color:#c0392b":""}">${ex[1]}</span>`:""}${x.expiry?`<br><small class="n">ينتهي ${esc(x.expiry)}</small>`:""}${x.barcode?`<br><small class="n">🏷️ ${esc(x.barcode)}</small>`:""}</td><td data-l="القسم">${esc(matSec(x.dept))}</td><td class="n" data-l="الموجود">${qn} ${esc(x.unit||"")}</td><td class="n" data-l="التالف">${+x.damaged||0}</td><td class="n" data-l="الحد الأدنى">${+x.minQty||0}</td>
+      <td data-l=""><button class="btn sm" data-a="move" data-t="in" data-m="1" data-id="${id}">إدخال</button> <button class="btn sm sec" data-a="move" data-t="out" data-m="1" data-id="${id}">صرف</button> <button class="btn sm red" data-a="move" data-t="damaged" data-m="1" data-id="${id}">تالف</button> <button class="btn sm sec" data-a="move" data-t="ret_in" data-m="1" data-id="${id}" title="مرتجع من مريض">↩️</button> <button class="btn sm sec" data-a="move" data-t="ret_out" data-m="1" data-id="${id}" title="مرتجع للمورد">↪️</button>${realOwner?` <button class="btn sm sec" data-a="matItem" data-id="${id}" title="تعديل بالجرد">✏️</button>`:""}</td></tr>`; });
+    return `<div class="box"><h2>المخزن (${list.length+ML.length})</h2>${ML.length?`<p style="margin:0 0 8px;color:var(--mut);font-size:14px">المواد المعلّمة <span class="tag">📦 الجرد</span> هي نفسها مواد الجرد، أي إدخال أو صرف هنا يتغيّر بالجرد وحده.</p>`:""}${table(["المادة","القسم","الموجود","التالف","الحد الأدنى",""],[...rows,...mrows])}</div>
       <div class="box"><h2>آخر الحركات</h2>${table(["التاريخ","المادة","الحركة","الكمية","ملاحظة"],mv)}</div>
-      <div class="box"><h2>طلبيات الموردين</h2><div class="form"><label>المورّد<input id="oSup" list="supL"><datalist id="supL">${[...new Set(S.stock.map(i=>i.supplier).filter(Boolean))].map(x=>`<option>${esc(x)}</option>`).join("")}</datalist></label><label>رقم المورّد (واتساب)<input id="oPh" dir="ltr" inputmode="tel"></label><label class="full">المواد المطلوبة<textarea id="oItems" rows="2" placeholder="${esc(S.stock.filter(i=>(+i.qty||0)<=(+i.minQty||0)).map(i=>i.name).join("، ")||"مثال: إبر 5 مل – 2 كارتون")}"></textarea></label></div>
+      <div class="box"><h2>طلبيات الموردين</h2><div class="form"><label>المورّد<input id="oSup" list="supL"><datalist id="supL">${[...new Set(S.stock.map(i=>i.supplier).filter(Boolean))].map(x=>`<option>${esc(x)}</option>`).join("")}</datalist></label><label>رقم المورّد (واتساب)<input id="oPh" dir="ltr" inputmode="tel"></label><label class="full">المواد المطلوبة<textarea id="oItems" rows="2" placeholder="${esc([...S.stock.filter(i=>(+i.qty||0)<=(+i.minQty||0)),...(S.m_mat||[]).filter(x=>(+x.qty||0)<=0||((+x.minQty||0)>0&&(+x.qty||0)<=(+x.minQty||0)))].map(i=>i.name).filter((n,i,A)=>A.indexOf(n)===i).join("، ")||"مثال: إبر 5 مل – 2 كارتون")}"></textarea></label></div>
         <div class="acts"><button class="btn" data-a="saveOrder">حفظ الطلبية</button></div>
         ${table(["التاريخ","المورّد","المواد","الحالة",""],[...S.m_orders].sort(byDate).slice(0,30).map(o=>`<tr><td class="n" data-l="التاريخ">${esc(o.date)}</td><td data-l="المورّد">${esc(o.supplier)}</td><td data-l="المواد">${esc(o.items)}</td><td data-l="الحالة">${o.status==="done"?'<span class="tag">وصلت</span>':'<span class="tag low">بالانتظار</span>'}</td>
           <td data-l="">${o.phone?`<a class="btn sm wa" target="_blank" rel="noopener" href="https://wa.me/964${esc(String(o.phone).replace(/^0/,""))}?text=${encodeURIComponent("مرحبا، طلبية من مجمع آرتو حكمت الطبي:\n"+o.items)}">واتساب</a> `:""}${o.status!=="done"?`<button class="btn sm sec" data-a="orderDone" data-id="${esc(o.id)}">وصلت</button>`:""}</td></tr>`))}</div>`;
@@ -999,21 +1006,23 @@ function saveItem(){
   addDoc(collection(db,"stock"),{barcode:bcTake(),name,section:val("fSec"),unit:val("fUnit"),qty:num("fQty"),minQty:num("fMin"),expiry:val("fExp"),supplier:val("fSup"),damaged:0,createdAt:serverTimestamp()}).catch(e=>toast("صار خطأ: "+e.code));
   toast("انضافت المادة"); closeModal();
 }
-function moveForm(id,type){
-  const i=S.stock.find(x=>x.id===id); if(!i) return;
+function moveForm(id,type,m){
+  const i=(m?(S.m_mat||[]):S.stock).find(x=>x.id===id); if(!i) return;
   const T={in:"إدخال كمية",out:"صرف كمية",damaged:"تسجيل تالف",ret_in:"↩️ مرتجع من مريض (يرجع للمخزن)",ret_out:"↪️ مرتجع للمورد (يطلع من المخزن)"}[type];
   openModal(`<h2>${T} – ${esc(i.name)}</h2><p style="margin:0 0 10px;color:var(--mut)">الموجود: ${+i.qty||0} ${esc(i.unit)}</p><div class="form">
     <label>الكمية<input id="fQty" inputmode="numeric" dir="ltr"></label><label>التاريخ<input type="date" id="fDate" value="${today()}"></label>
     ${type.startsWith("ret")?`<label>المبلغ المرجّع (اختياري)<input id="fAmt" inputmode="numeric" dir="ltr"></label>`:""}<label class="full">ملاحظة<input id="fNote" placeholder="${type==="damaged"?"سبب التلف":type.startsWith("ret")?"سبب الإرجاع":"اختياري"}"></label></div>
-    <div class="acts"><button class="btn sec" data-a="close">إلغاء</button><button class="btn" data-a="saveMove" data-id="${esc(id)}" data-t="${type}">حفظ</button></div>`);
+    <div class="acts"><button class="btn sec" data-a="close">إلغاء</button><button class="btn" data-a="saveMove" data-id="${esc(id)}" data-t="${type}" ${m?'data-m="1"':""}>حفظ</button></div>`);
 }
-function saveMove(id,type){
-  const i=S.stock.find(x=>x.id===id), q=num("fQty"); if(!i) return; if(!q) return toast("اكتب الكمية");
+function saveMove(id,type,m){
+  const i=(m?(S.m_mat||[]):S.stock).find(x=>x.id===id), q=num("fQty"); if(!i) return; if(!q) return toast("اكتب الكمية");
   const add=["in","ret_in"].includes(type); if(!add && q>(+i.qty||0)) return toast("الكمية أكثر من الموجود");
   const b=writeBatch(db), upd={qty:increment(add?q:-q)}; if(type==="damaged") upd.damaged=increment(q);
-  b.update(doc(db,"stock",id),upd);
-  b.set(doc(collection(db,"stockMoves")),{itemId:id,itemName:i.name,type,qty:q,amount:$("fAmt")?num("fAmt"):0,note:val("fNote"),date:val("fDate")||today(),by:user.email,createdAt:serverTimestamp()});
-  b.commit().catch(e=>toast("صار خطأ: "+e.code)); toast("انحفظت الحركة"); closeModal();
+  if(m){ upd.updMs=Date.now(); upd.updBy=(user.email||"").toLowerCase(); }
+  b.update(doc(db,m?"m_mat":"stock",id),upd);
+  b.set(doc(collection(db,"stockMoves")),{itemId:id,itemName:i.name,...(m?{matId:id,dept:i.dept||""}:{}),type,qty:q,amount:$("fAmt")?num("fAmt"):0,note:val("fNote"),date:val("fDate")||today(),by:user.email,createdAt:serverTimestamp()});
+  b.commit().catch(e=>toast("صار خطأ: "+e.code)); toast("انحفظت الحركة"+(m?" · وتغيّرت بالجرد ✔":"")); closeModal();
+  if(m&&!add){ try{ matAlert(i,Math.max(0,(+i.qty||0)-q)); }catch(e){} }
 }
 /* 📊 ملف Excel حقيقي (.xlsx) بدون مكتبات: كل قسم بورقة، يمين لليسار، عناوين عريضة، أرقام بفواصل */
 const CRC_T=(()=>{ const t=new Uint32Array(256); for(let n=0;n<256;n++){ let c=n; for(let k=0;k<8;k++) c=c&1?0xEDB88320^(c>>>1):c>>>1; t[n]=c>>>0; } return t; })();
@@ -1085,7 +1094,7 @@ const A = {
   delPatient:d=>{ if(confirm("تحذف هذا المريض؟")){ deleteDoc(doc(db,"patients",d.id)).catch(e=>toast("صار خطأ: "+e.code)); closeModal(); toast("انحذف"); } },
   saveVisit, pay:d=>payForm(d.id), savePay:d=>savePay(d.id), delVisit:d=>delVisit(d.id),
   newExpense:expenseForm, saveExpense, delExpense:d=>{ if(confirm("تحذف هذا المصروف؟")) deleteDoc(doc(db,"expenses",d.id)).then(()=>toast("انحذف")).catch(e=>toast("صار خطأ: "+e.code)); },
-  newItem:itemForm, saveItem, move:d=>moveForm(d.id,d.t), saveMove:d=>saveMove(d.id,d.t),
+  newItem:itemForm, saveItem, move:d=>moveForm(d.id,d.t,d.m), saveMove:d=>saveMove(d.id,d.t,d.m),
   delItem:d=>{ if(confirm("تحذف هاي المادة من المخزن؟")) deleteDoc(doc(db,"stock",d.id)).then(()=>toast("انحذفت")).catch(e=>toast("صار خطأ: "+e.code)); },
   backup, csv, print:()=>window.print()
 };
@@ -1403,6 +1412,7 @@ A.matCard=d=>{ const Z=matSets(), k=d.k, money3=["bv","sv","pf"].includes(k);
 
 /* ---------- 📢 «شنو الجديد»: لمن ينزل تحديث، كل واحد يشوف مميزاته أول ما يفتح، والكادر يوصلهم إشعار ntfy ---------- */
 const CHANGES=[
+ {v:"5.7",d:"2026-12-02",items:["📦 مواد الجرد تطلع بالمخزن نفسها، وأي إدخال أو صرف أو تالف من المخزن يتغيّر بالجرد وحده","🏷️ مسح الباركود بالمخزن يلكى مواد الجرد هم","⬇️ Excel المخزن يطلّع مواد المخزن والجرد سوية"]},
  {v:"5.6",d:"2026-12-02",items:["📊 النسخة الاحتياطية صارت ملف Excel مرتب: كل قسم بورقة (الجرد بأسعاره، المرضى، الزيارات، الدفعات، المصاريف، الصندوق…) ومن اليمين لليسار","⬇️ كل ملفات Excel اللي تنزل من التطبيق صارت Excel حقيقي بدل CSV"]},
  {v:"5.5",d:"2026-12-02",items:["💵 «المدفوع» يطلع بقائمة المرضى وبملف كل مريض ويّا دفعاته","🧮 تسكير الصندوق: يطلعلك بالرئيسية آخر تسكير (المقبوض، المعدود، الفرق) ويوصلك إشعار كل ما السكرتيرة تسكّره","⚠️ إذا صندوق البارحة ما انسكّر يطلعلك تنبيه","💵 أرقام الصندوق هم صارت بالألف (150 = 150,000)","👥 ما يتكرر المريض: إذا نفس الاسم والرقم مسجّل يسألك تستخدم ملفه"]},
  {v:"5.4",d:"2026-12-02",items:["📁 «الملف الطبي» داخل ملف كل مريض: النتائج وفورمات التحاليل والوصفات والتقارير والصور اللي يرفعها الكادر، ومعلوماته الصحية (حساسية، فصيلة دم، أمراض مزمنة)","🏠 بنفس الملف: زياراته المنزلية ومواعيده وملاحظات الكادر","🔗 ربط حساب المريض بتطبيق المرضى بملفه بضغطة"]},
@@ -2091,7 +2101,8 @@ async function bcScan(cb,title){ BC_CB=cb; BC_STOP(); openModal(`<h2>📷 ${esc(
     v.srcObject=st; await v.play().catch(()=>{}); const tick=async()=>{ if(gone) return; try{ const r=await det.detect(v); if(r[0]?.rawValue) return hit(r[0].rawValue); }catch(e){} setTimeout(tick,200); }; tick(); return; }
   try{ await loadJs2("https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js"); if(gone) return; zr=new ZXing.BrowserMultiFormatReader(); zr.decodeFromVideoDevice(null,"bcv",res=>{ if(res) hit(res.getText()); }); }catch(e){ const m=$("bcm"); if(m) m.textContent="المسح بالكاميرا ما يشتغل هنا، اكتب الرقم بيدك"; } }
 A.bcManual=()=>{ const t=val("bcIn"); if(!t) return toast("اكتب الرقم"); BC_STOP(); closeModal(); BC_CB&&BC_CB(t.trim()); };
-function bcStock(code){ const i=S.stock.find(x=>String(x.barcode||"")===code);
+function bcStock(code){ const i=S.stock.find(x=>String(x.barcode||"")===code), mt=!i&&(S.m_mat||[]).find(x=>String(x.barcode||"")===code);
+  if(mt) return openModal(`<h2>📦 ${esc(mt.name)} <span class="tag">الجرد</span></h2><p>الباركود <b dir="ltr">${esc(code)}</b> · الموجود: <b>${+mt.qty||0} ${esc(mt.unit||"")}</b> · ${esc(matSec(mt.dept))}</p><div class="acts"><button class="btn" data-a="move" data-t="in" data-m="1" data-id="${esc(mt.id)}">إدخال</button><button class="btn sec" data-a="move" data-t="out" data-m="1" data-id="${esc(mt.id)}">صرف</button><button class="btn sec" data-a="move" data-t="ret_in" data-m="1" data-id="${esc(mt.id)}">↩️ مرتجع</button><button class="btn sec" data-a="close">إغلاق</button></div>`);
   if(i) return openModal(`<h2>📦 ${esc(i.name)}</h2><p>الباركود <b dir="ltr">${esc(code)}</b> · الموجود: <b>${+i.qty||0} ${esc(i.unit||"")}</b></p><div class="acts"><button class="btn" data-a="move" data-t="in" data-id="${esc(i.id)}">إدخال</button><button class="btn sec" data-a="move" data-t="out" data-id="${esc(i.id)}">صرف</button><button class="btn sec" data-a="move" data-t="ret_in" data-id="${esc(i.id)}">↩️ مرتجع</button><button class="btn sec" data-a="close">إغلاق</button></div>`);
   BC_NEW=code; openModal(`<h2>🏷️ باركود جديد <span dir="ltr">${esc(code)}</span></h2><p>هالباركود مو مربوط بأي مادة. اربطه بمادة موجودة، أو سوّي مادة جديدة وينربط وحده.</p><div class="form"><label class="full">المادة<select id="bcItem">${S.stock.filter(x=>!x.barcode).sort((a,b)=>String(a.name).localeCompare(String(b.name),"ar")).map(x=>`<option value="${esc(x.id)}">${esc(x.name)}</option>`).join("")}</select></label></div><div class="acts"><button class="btn" data-a="bcLink">🔗 اربط</button><button class="btn sec" data-a="newItem">➕ مادة جديدة</button><button class="btn sec" data-a="close">إلغاء</button></div>`); }
 A.bcScan=()=>bcScan(bcStock,"امسح باركود المادة");
@@ -2148,7 +2159,8 @@ function xlsAuto(name,L){ if(!L.length) return toast("ماكو بيانات به
   xlsxSave(name,[{name:name.slice(0,31),rows:[ks.map(k=>KEY_AR2[k]||KEY_AR[k]||k),...L.map(x=>ks.map(k=>typeof x[k]==="object"?"":x[k]))]}]); toast("انحفظ ملف Excel بالتنزيلات ⬇️"); }
 A.xlsPay=()=>{ const m=val("rMonth")||thisMonth(); xlsAuto("المدفوعات-"+m,S.payments.filter(p=>(p.date||"").startsWith(m))); };
 A.xlsExp=()=>{ const m=val("rMonth")||thisMonth(); xlsAuto("المصاريف-"+m,S.expenses.filter(p=>(p.date||"").startsWith(m))); };
-A.xlsPat=()=>xlsAuto("المرضى",S.patients); A.xlsStock=()=>xlsAuto("المخزن",S.stock);
+A.xlsPat=()=>xlsAuto("المرضى",S.patients); A.xlsStock=()=>{ const R=[["المادة","القسم","الموجود","الوحدة","الحد الأدنى","التالف","الصلاحية","المورد","الباركود","المصدر"],...S.stock.map(i=>[i.name||"",i.section||"",+i.qty||0,i.unit||"",+i.minQty||0,+i.damaged||0,i.expiry||"",i.supplier||"",i.barcode||"","المخزن"]),...(S.m_mat||[]).map(x=>[x.name||"",matSec(x.dept),+x.qty||0,x.unit||"",+x.minQty||0,+x.damaged||0,x.expiry||"",x.supplier||"",x.barcode||"","الجرد"])];
+  if(R.length<2) return toast("ماكو مواد"); xlsxSave("المخزن-"+today(),[{name:"المخزن",rows:R}]); toast("انحفظ ملف Excel بالتنزيلات ⬇️"); };
 
 /* 💾 النسخة الاحتياطية الأسبوعية */
 const bkLast=()=>{ try{ return +localStorage.getItem("ahLastBk")||0; }catch(e){ return 0; } }, bkAutoOn=()=>{ try{ return localStorage.getItem("ahAutoBk")==="1"; }catch(e){ return false; } };
