@@ -263,7 +263,7 @@ tr.exp td{background:#fbeaea}tr.soon td{background:#fdf6e6}
   </header>
   <nav id="nav"></nav>
   <main><div id="ctrl"></div><div id="body"></div></main>
-  <div class="credit">صانع التطبيق: الدكتور محمد جاسم الشيخلي · 07880001013 · mlak73939@gmail.com<br>الإصدار 5.5</div>
+  <div class="credit">صانع التطبيق: الدكتور محمد جاسم الشيخلي · 07880001013 · mlak73939@gmail.com<br>الإصدار 5.6</div>
 </div>
 
 <div id="intro" class="hide" aria-label="مقدمة التطبيق">
@@ -371,7 +371,7 @@ function closeModal(){ $("modal").classList.add("hide"); $("mbox").innerHTML="";
 $("modal").addEventListener("click",e=>{ if(e.target.id==="modal") closeModal(); });
 async function run(fn,okMsg){ try{ await fn(); if(okMsg) toast(okMsg); return true; }catch(e){ console.error(e); toast("صار خطأ: "+(e.code||e.message)); return false; } }
 function table(heads,rows,cls="stack"){ if(!rows.length) return `<div class="empty">ماكو بيانات</div>`; return `<div class="scroll"><table class="${cls}"><thead><tr>${heads.map(h=>`<th>${h}</th>`).join("")}</tr></thead><tbody>${rows.join("")}</tbody></table></div>`; }
-function download(name,text,type){ const b=new Blob([text],{type}); const a=document.createElement("a"); a.href=URL.createObjectURL(b); a.download=name; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500); }
+function download(name,text,type){ const b=text instanceof Blob?text:new Blob([text],{type}); const a=document.createElement("a"); a.href=URL.createObjectURL(b); a.download=name; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500); }
 const updNet=()=>{$("net").textContent=navigator.onLine?"متصل":"بدون انترنت – يحفظ ويرفع بعدين";};
 addEventListener("online",updNet); addEventListener("offline",updNet);
 
@@ -781,7 +781,7 @@ const HELP=[["👩‍💼 السكرتارية والاستقبال",["«+ مر�
 V.help = { ctrl:()=>`<div class="bar"><button class="btn" data-a="suggest">💡 اقترح ميزة للتطبيق</button></div>`, body:()=>HELP.map(([h,L])=>`<div class="box"><h2>${h}</h2><ol style="line-height:1.9;margin:0;padding-inline-start:22px">${L.map(x=>`<li>${esc(x)}</li>`).join("")}</ol></div>`).join("") };
 V.reports = {
   ctrl:()=>`<div class="bar"><label>الشهر<input type="month" id="rMonth" value="${thisMonth()}"></label>
-    <button class="btn" data-a="backup">تنزيل نسخة احتياطية كاملة</button><button class="btn sec" data-a="csv">تنزيل زيارات الشهر (Excel)</button><button class="btn sec" data-a="xlsPay">⬇️ المدفوعات</button><button class="btn sec" data-a="xlsExp">⬇️ المصاريف</button><button class="btn sec" data-a="xlsPat">⬇️ المرضى</button><button class="btn sec" data-a="xlsStock">⬇️ المخزن</button><button class="btn sec" data-a="print">طباعة التقرير</button></div>`,
+    <button class="btn" data-a="backup">📊 تنزيل نسخة احتياطية كاملة (Excel)</button><button class="btn sec" data-a="csv">تنزيل زيارات الشهر (Excel)</button><button class="btn sec" data-a="xlsPay">⬇️ المدفوعات</button><button class="btn sec" data-a="xlsExp">⬇️ المصاريف</button><button class="btn sec" data-a="xlsPat">⬇️ المرضى</button><button class="btn sec" data-a="xlsStock">⬇️ المخزن</button><button class="btn sec" data-a="print">طباعة التقرير</button></div>`,
   body:()=>{
     const m=val("rMonth")||thisMonth(), inM=x=>(x.date||"").startsWith(m);
     const vis=S.visits.filter(inM), pays=S.payments.filter(inM), exps=S.expenses.filter(inM), mv=S.stockMoves.filter(inM);
@@ -1015,18 +1015,67 @@ function saveMove(id,type){
   b.set(doc(collection(db,"stockMoves")),{itemId:id,itemName:i.name,type,qty:q,amount:$("fAmt")?num("fAmt"):0,note:val("fNote"),date:val("fDate")||today(),by:user.email,createdAt:serverTimestamp()});
   b.commit().catch(e=>toast("صار خطأ: "+e.code)); toast("انحفظت الحركة"); closeModal();
 }
+/* 📊 ملف Excel حقيقي (.xlsx) بدون مكتبات: كل قسم بورقة، يمين لليسار، عناوين عريضة، أرقام بفواصل */
+const CRC_T=(()=>{ const t=new Uint32Array(256); for(let n=0;n<256;n++){ let c=n; for(let k=0;k<8;k++) c=c&1?0xEDB88320^(c>>>1):c>>>1; t[n]=c>>>0; } return t; })();
+const crc32=u=>{ let c=0xFFFFFFFF; for(let i=0;i<u.length;i++) c=CRC_T[(c^u[i])&255]^(c>>>8); return (c^0xFFFFFFFF)>>>0; };
+function zipStore(files,type){ const enc=new TextEncoder(), parts=[], cen=[]; let off=0;
+  files.forEach(f=>{ const nm=enc.encode(f.name), d=typeof f.data==="string"?enc.encode(f.data):f.data, crc=crc32(d), h=new DataView(new ArrayBuffer(30));
+    h.setUint32(0,0x04034b50,true); h.setUint16(4,20,true); h.setUint16(6,0x0800,true); h.setUint16(8,0,true); h.setUint16(10,0,true); h.setUint16(12,0x21,true); h.setUint32(14,crc,true); h.setUint32(18,d.length,true); h.setUint32(22,d.length,true); h.setUint16(26,nm.length,true); h.setUint16(28,0,true);
+    parts.push(new Uint8Array(h.buffer),nm,d);
+    const c=new DataView(new ArrayBuffer(46)); c.setUint32(0,0x02014b50,true); c.setUint16(4,20,true); c.setUint16(6,20,true); c.setUint16(8,0x0800,true); c.setUint16(10,0,true); c.setUint16(12,0,true); c.setUint16(14,0x21,true); c.setUint32(16,crc,true); c.setUint32(20,d.length,true); c.setUint32(24,d.length,true); c.setUint16(28,nm.length,true); c.setUint16(30,0,true); c.setUint16(32,0,true); c.setUint16(34,0,true); c.setUint16(36,0,true); c.setUint32(38,0,true); c.setUint32(42,off,true);
+    cen.push(new Uint8Array(c.buffer),nm); off+=30+nm.length+d.length; });
+  const cs=cen.reduce((t,x)=>t+x.length,0), e=new DataView(new ArrayBuffer(22)); e.setUint32(0,0x06054b50,true); e.setUint16(4,0,true); e.setUint16(6,0,true); e.setUint16(8,files.length,true); e.setUint16(10,files.length,true); e.setUint32(12,cs,true); e.setUint32(16,off,true); e.setUint16(20,0,true);
+  return new Blob([...parts,...cen,new Uint8Array(e.buffer)],{type:type||"application/zip"}); }
+const xE=v=>String(v??"").replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F￾￿]/g,"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+const colL=i=>{ let s="", n=i+1; while(n){ const m=(n-1)%26; s=String.fromCharCode(65+m)+s; n=Math.floor((n-1)/26); } return s; };
+function sheetXml(rows,head=true){ const body=rows.map((r,ri)=>`<row r="${ri+1}">${r.map((v,ci)=>{ if(v==null||v==="") return ""; const ref=colL(ci)+(ri+1);
+      if(ri===0&&head) return `<c r="${ref}" t="inlineStr" s="1"><is><t>${xE(v)}</t></is></c>`;
+      if(typeof v==="number"&&isFinite(v)) return `<c r="${ref}" s="${Number.isInteger(v)?2:3}"><v>${v}</v></c>`;
+      if(typeof v==="boolean") return `<c r="${ref}" t="inlineStr"><is><t>${v?"✔":"✘"}</t></is></c>`;
+      return `<c r="${ref}" t="inlineStr"><is><t xml:space="preserve">${xE(String(v).slice(0,32000))}</t></is></c>`; }).join("")}</row>`).join("");
+  const nc=Math.max(0,...rows.map(r=>r.length)), cols=nc&&head?Array.from({length:nc},(_,i)=>`<col min="${i+1}" max="${i+1}" width="${Math.min(55,Math.max(9,...rows.slice(0,300).map(r=>String(r[i]??"").length+2)))}" customWidth="1"/>`).join(""):"";
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView rightToLeft="1" workbookViewId="0">${head&&rows.length>1?`<pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/>`:""}</sheetView></sheetViews>${cols?`<cols>${cols}</cols>`:""}<sheetData>${body}</sheetData></worksheet>`; }
+function xlsxBuild(sheets){ const used=new Set(); sheets=sheets.filter(Boolean).map(sh=>{ let n=String(sh.name||"ورقة").replace(/[\[\]:*?\/\\]/g," ").trim().slice(0,31)||"ورقة", b=n, i=2; while(used.has(n)){ n=(b.slice(0,28)+" "+i++); } used.add(n); return {...sh,name:n}; });
+  const NS="http://schemas.openxmlformats.org", ws=sheets.map((sh,i)=>({name:`xl/worksheets/sheet${i+1}.xml`,data:sheetXml(sh.rows,sh.head!==false)}));
+  const files=[
+   {name:"[Content_Types].xml",data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Types xmlns="${NS}/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${sheets.map((_,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join("")}</Types>`},
+   {name:"_rels/.rels",data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="${NS}/package/2006/relationships"><Relationship Id="rId1" Type="${NS}/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`},
+   {name:"xl/workbook.xml",data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<workbook xmlns="${NS}/spreadsheetml/2006/main" xmlns:r="${NS}/officeDocument/2006/relationships"><bookViews><workbookView activeTab="0"/></bookViews><sheets>${sheets.map((sh,i)=>`<sheet name="${xE(sh.name)}" sheetId="${i+1}"${sh.hidden?' state="hidden"':""} r:id="rId${i+1}"/>`).join("")}</sheets></workbook>`},
+   {name:"xl/_rels/workbook.xml.rels",data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="${NS}/package/2006/relationships">${sheets.map((_,i)=>`<Relationship Id="rId${i+1}" Type="${NS}/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join("")}<Relationship Id="rId${sheets.length+1}" Type="${NS}/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`},
+   {name:"xl/styles.xml",data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<styleSheet xmlns="${NS}/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFDCE8F5"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="4"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/><xf numFmtId="3" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="4" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`},
+   ...ws];
+  return zipStore(files,"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"); }
+const xlsxSave=(name,sheets)=>download(name.replace(/\.(csv|xlsx)$/,"")+".xlsx",xlsxBuild(sheets));
+const KEY_AR2={inc:"المقبوض",out:"الصرفيات",expected:"المفروض",counted:"المعدود",diff:"الفرق",byName:"بواسطة",day:"اليوم",description:"التفاصيل",kind:"النوع",dept:"القسم",from:"من",to:"إلى",reason:"السبب",status:"الحالة",sup:"المورّد",items:"المواد",value:"القيمة",code:"الكود",used:"مرات الاستخدام",place:"المكان",last:"آخر صيانة",every:"كل كم يوم",next:"الجاية",no:"الرقم",job:"الوظيفة",email:"الإيميل",empId:"الرقم الوظيفي",tests:"مربوطة بالتحاليل",perPack:"كم وحدة بالكت",sec:"القسم",target:"الهدف",day0:"اليوم",createdDate:"تاريخ التسجيل",buy:"سعر الشراء",sell:"سعر البيع",gross:"قبل الخصم",discount:"الخصم",coupon:"كوبون",who:"منو",action:"العملية",col:"المكان بالتطبيق",summary:"الملخص",body:"النص",due:"الموعد",done:"خلصت",month:"الشهر",on:"شغّال",strength:"التركيز",repaid:"المسدّد",docId:"رقم السجل",ok:"تمام",kind0:"النوع"};
+function autoRows(L){ const ks=[...new Set(L.slice(0,300).flatMap(x=>Object.keys(x)))].filter(k=>k!=="id"&&!/At$|Ms$|^ms$|Id$|photo|sig|img|file|audio|^uid$/i.test(k)&&L.some(x=>x[k]!=null&&x[k]!==""&&(typeof x[k]!=="object"||(Array.isArray(x[k])&&x[k].length&&x[k].every(y=>typeof y!=="object")))&&String(x[k]).length<2000));
+  const cell=v=>Array.isArray(v)?v.join("، "):typeof v==="object"&&v?(v.seconds?new Date(v.seconds*1000).toLocaleString("en-GB"):""):v;
+  return [ks.map(k=>KEY_AR2[k]||KEY_AR[k]||k),...L.map(x=>ks.map(k=>cell(x[k])))]; }
+function bkSheets(){ const sh=[], cost=realOwner||isViewer, byD=(a,b)=>String(b.date||"").localeCompare(String(a.date||""));
+  const mat=(S.m_mat||[]).slice().sort((a,b)=>String(DEPTS[a.dept]||"").localeCompare(String(DEPTS[b.dept]||""),"ar")||String(a.name||"").localeCompare(String(b.name||""),"ar"));
+  sh.push({name:"الجرد",rows:[["المادة","القسم","الكمية","الوحدة","الحد الأدنى","الصلاحية",...(cost?["سعر شراء الكت","كم وحدة بالكت","كلفة الوحدة","سعر البيع للوحدة","الربح بالوحدة","قيمة المخزون (شراء)"]:[]),"مربوطة بالتحاليل","الباركود","ملاحظة"],
+    ...mat.map(x=>{ const p=matPrice(x), q=+x.qty||0; return [x.name||"",DEPTS[x.dept]||x.dept||"",q,x.unit||"",+x.minQty||0,x.expiry||"",...(cost?[p.buy||"",p.per,p.unit?Math.round(p.unit):"",p.sell||"",p.unit&&p.sell?Math.round(p.profit):"",p.unit?Math.round(p.unit*q):""]:[]),x.tests||"",x.barcode||"",x.note||""]; })]});
+  const pv=id=>S.visits.filter(v=>v.patientId===id);
+  sh.push({name:"المرضى",rows:[["الاسم","الهاتف","العمر","الجنس","العنوان","تاريخ التسجيل","الزيارات","المدفوع","الدين","ملاحظات"],...S.patients.slice().sort((a,b)=>String(b.createdDate||"").localeCompare(String(a.createdDate||""))).map(p=>{ const V=pv(p.id); return [p.name||"",p.phone||"",p.age||"",p.gender||"",p.address||"",p.createdDate||"",V.length,sum(V,v=>v.paid),sum(V,debtOf),p.notes||""]; })]});
+  sh.push({name:"الزيارات",rows:[["التاريخ","المريض","الهاتف","القسم","الخدمة","المبلغ","المدفوع","الباقي","الخصم","ملاحظات","سجّلها"],...S.visits.slice().sort(byD).map(v=>[v.date||"",v.patientName||"",pat(v.patientId)?.phone||"",v.section||"",v.service||"",+v.amount||0,+v.paid||0,debtOf(v),+v.discount||"",v.notes||"",String(v.by||"").split("@")[0]])]});
+  sh.push({name:"الدفعات",rows:[["التاريخ","المريض","القسم","النوع","المبلغ","سجّلها"],...S.payments.slice().sort(byD).map(p=>[p.date||"",p.patientName||"",p.section||"",p.kind||"",+p.amount||0,String(p.by||"").split("@")[0]])]});
+  sh.push({name:"المصاريف",rows:[["التاريخ","النوع","التفاصيل","المبلغ","سجّلها"],...S.expenses.slice().sort(byD).map(e=>[e.date||"",e.category||"",e.description||"",+e.amount||0,String(e.by||"").split("@")[0]])]});
+  sh.push({name:"الصندوق",rows:[["اليوم","المقبوض","الصرفيات","المفروض","المعدود","الفرق","بواسطة","ملاحظة"],...(S.m_cash||[]).slice().sort((a,b)=>String(b.id).localeCompare(String(a.id))).map(c=>[c.id,+c.inc||0,+c.out||0,+c.expected||0,+c.counted||0,+c.diff||0,c.byName||"",c.note||""])]});
+  const done=new Set(["m_mat","m_matcost","patients","visits","payments","expenses","m_cash","m_cfgbak","m_settings"]);
+  Object.keys(S).filter(k=>!done.has(k)&&(S[k]||[]).length).forEach(k=>{ const L=S[k]; if(!Array.isArray(L)) return; const r=autoRows(L); if(r[0].length) sh.push({name:COL_AR[k]||({m_pharm_stock:"الصيدلية",m_pharm_info:"معلومات الصيدلية",m_emp:"ملفات الكادر",m_audit:"سجل التعديلات",onotes:"ملاحظاتي السرية",m_shifts:"المناوبات"})[k]||k,rows:r}); });
+  return sh; }
+function backupJsonText(){ const clean=a=>a.map(x=>{ const o={...x}; if(o.createdAt?.seconds) o.createdAt=new Date(o.createdAt.seconds*1000).toISOString(); return o; });
+  const data={app:"Arto Hikmat Medical Complex",exportedAt:new Date().toISOString(),by:user.email}; Object.keys(S).forEach(k=>data[k]=clean(S[k])); return JSON.stringify(data); }
+function backupJson(){ download(`نسخة-احتياطية-مجمع-آرتو-حكمت-${today()}.json`,JSON.stringify(JSON.parse(backupJsonText()),null,1),"application/json"); toast("انحفظت نسخة JSON بالتنزيلات"); }
 function backup(){ try{ localStorage.setItem("ahLastBk",String(Date.now())); }catch(e){}
-  const clean=a=>a.map(x=>{ const o={...x}; if(o.createdAt?.seconds) o.createdAt=new Date(o.createdAt.seconds*1000).toISOString(); return o; });
-  const data={app:"Arto Hikmat Medical Complex",exportedAt:new Date().toISOString(),by:user.email};
-  Object.keys(S).forEach(k=>data[k]=clean(S[k]));
-  download(`نسخة-احتياطية-مجمع-آرتو-حكمت-${today()}.json`,JSON.stringify(data,null,1),"application/json");
-  toast("انحفظت النسخة الاحتياطية بالتنزيلات");
-}
+  try{ const sh=bkSheets(), js=backupJsonText(), J=[]; for(let i=0;i<js.length;i+=30000) J.push([js.slice(i,i+30000)]);
+    const idx={name:"الفهرس",rows:[["نسخة احتياطية · مجمع آرتو حكمت الطبي",""],["التاريخ",new Date().toLocaleString("en-GB")],["نزّلها",user.email||""],["",""],["الورقة","عدد الصفوف"],...sh.map(x=>[x.name,Math.max(0,x.rows.length-1)])],head:true};
+    xlsxSave(`نسخة-احتياطية-مجمع-آرتو-حكمت-${today()}`,[idx,...sh,{name:"backup_json",rows:J,head:false,hidden:true}]);
+    toast("📊 انحفظت النسخة الاحتياطية (Excel) بالتنزيلات",4500); }catch(e){ backupJson(); } }
 function csv(){
   const m=val("rMonth")||thisMonth(), q=s=>`"${String(s??"").replace(/"/g,'""')}"`;
   const rows=[["التاريخ","المريض","الهاتف","القسم","الخدمة","المبلغ","المدفوع","الباقي"]].concat(
     S.visits.filter(v=>(v.date||"").startsWith(m)).sort((a,b)=>(a.date||"").localeCompare(b.date||"")).map(v=>[v.date,v.patientName,pat(v.patientId)?.phone,v.section,v.service,v.amount,v.paid,debtOf(v)]));
-  download(`زيارات-${m}.csv`,"﻿"+rows.map(r=>r.map(q).join(",")).join("\r\n"),"text/csv;charset=utf-8");
+  xlsxSave(`زيارات-${m}`,[{name:"زيارات "+m,rows}]); toast("انحفظ ملف Excel بالتنزيلات ⬇️");
 }
 
 const A = {
@@ -1354,6 +1403,7 @@ A.matCard=d=>{ const Z=matSets(), k=d.k, money3=["bv","sv","pf"].includes(k);
 
 /* ---------- 📢 «شنو الجديد»: لمن ينزل تحديث، كل واحد يشوف مميزاته أول ما يفتح، والكادر يوصلهم إشعار ntfy ---------- */
 const CHANGES=[
+ {v:"5.6",d:"2026-12-02",items:["📊 النسخة الاحتياطية صارت ملف Excel مرتب: كل قسم بورقة (الجرد بأسعاره، المرضى، الزيارات، الدفعات، المصاريف، الصندوق…) ومن اليمين لليسار","⬇️ كل ملفات Excel اللي تنزل من التطبيق صارت Excel حقيقي بدل CSV"]},
  {v:"5.5",d:"2026-12-02",items:["💵 «المدفوع» يطلع بقائمة المرضى وبملف كل مريض ويّا دفعاته","🧮 تسكير الصندوق: يطلعلك بالرئيسية آخر تسكير (المقبوض، المعدود، الفرق) ويوصلك إشعار كل ما السكرتيرة تسكّره","⚠️ إذا صندوق البارحة ما انسكّر يطلعلك تنبيه","💵 أرقام الصندوق هم صارت بالألف (150 = 150,000)","👥 ما يتكرر المريض: إذا نفس الاسم والرقم مسجّل يسألك تستخدم ملفه"]},
  {v:"5.4",d:"2026-12-02",items:["📁 «الملف الطبي» داخل ملف كل مريض: النتائج وفورمات التحاليل والوصفات والتقارير والصور اللي يرفعها الكادر، ومعلوماته الصحية (حساسية، فصيلة دم، أمراض مزمنة)","🏠 بنفس الملف: زياراته المنزلية ومواعيده وملاحظات الكادر","🔗 ربط حساب المريض بتطبيق المرضى بملفه بضغطة"]},
  {v:"5.3",d:"2026-12-02",items:["🔍 كل المربعات (الأرقام) تنضغط وتطلّع تفاصيلها: الزيارات، الدخل، المصاريف، الديون، الصندوق، التقارير، الكاميرات، الصيدلية…","👤 من التفاصيل تكدر تفتح ملف أي مريض بضغطة"]},
@@ -2095,7 +2145,7 @@ const myCertsBox=()=>{ const L=MY.certs||[]; return L.length?`<div class="box"><
 /* ⬇️ تصدير Excel لأي جدول */
 const KEY_AR={date:"التاريخ",name:"الاسم",patientName:"المريض",amount:"المبلغ",paid:"المدفوع",section:"القسم",note:"ملاحظة",notes:"ملاحظات",phone:"الهاتف",qty:"الكمية",unit:"الوحدة",minQty:"الحد الأدنى",expiry:"الانتهاء",supplier:"المورد",method:"الطريقة",by:"بواسطة",type:"النوع",category:"الصنف",cat:"الصنف",dob:"المواليد",gender:"الجنس",address:"العنوان",barcode:"الباركود",damaged:"التالف",doctor:"الطبيب",title:"العنوان",item:"المادة",price:"السعر",service:"الخدمة",age:"العمر",batch:"الوجبة",form:"الشكل"};
 function xlsAuto(name,L){ if(!L.length) return toast("ماكو بيانات بهالفترة"); const ks=[...new Set(L.slice(0,120).flatMap(x=>Object.keys(x)))].filter(k=>k!=="id"&&!/At$|Ms$|^ms$|photo|sig|img|file|^uid$/i.test(k)&&L.some(x=>x[k]!=null&&x[k]!==""&&typeof x[k]!=="object"&&String(x[k]).length<400));
-  const q=v=>`"${String(v??"").replace(/"/g,'""')}"`; download(name+".csv","﻿"+[ks.map(k=>q(KEY_AR[k]||k)).join(","),...L.map(x=>ks.map(k=>q(typeof x[k]==="object"?"":x[k])).join(","))].join("\r\n"),"text/csv;charset=utf-8"); toast("انحفظ ملف Excel بالتنزيلات ⬇️"); }
+  xlsxSave(name,[{name:name.slice(0,31),rows:[ks.map(k=>KEY_AR2[k]||KEY_AR[k]||k),...L.map(x=>ks.map(k=>typeof x[k]==="object"?"":x[k]))]}]); toast("انحفظ ملف Excel بالتنزيلات ⬇️"); }
 A.xlsPay=()=>{ const m=val("rMonth")||thisMonth(); xlsAuto("المدفوعات-"+m,S.payments.filter(p=>(p.date||"").startsWith(m))); };
 A.xlsExp=()=>{ const m=val("rMonth")||thisMonth(); xlsAuto("المصاريف-"+m,S.expenses.filter(p=>(p.date||"").startsWith(m))); };
 A.xlsPat=()=>xlsAuto("المرضى",S.patients); A.xlsStock=()=>xlsAuto("المخزن",S.stock);
