@@ -48,7 +48,7 @@ tr.click{cursor:pointer}tr.click:hover{background:var(--pri2)}
 .empty{color:var(--mut);text-align:center;padding:24px}
 .tag{display:inline-block;padding:2px 8px;border-radius:20px;font-size:12px;background:var(--pri2);color:var(--pri)}
 .btn.wa{background:#25d366;color:#fff;border-color:#25d366;text-decoration:none}
-body.ro [data-a]:not([data-a=close]):not([data-a=pStmt]):not([data-a=csPrint]):not([data-a=puView]):not([data-a=inPrint]):not([data-a=cxTab]):not([data-a=cxDown]):not([data-a=pstImg]):not([data-a=pstPrint]):not([data-a=pstPick]):not([data-a=pCard]):not([data-a=pScan]):not([data-a=cashPrint]):not([data-a=prPrint]):not([data-a=eqLog]):not([data-a=odView]):not([data-a=prtVisit]):not([data-a=prtGo]):not([data-a=prTest]):not([data-a=viewerCode]):not([data-a=copyTopic]):not([data-a=pmGo]):not([data-a=appRefresh]):not([data-a=logoutA]):not([data-a=devContact]):not([data-a=phCsv]):not([data-a=camApp]):not([data-a=camGuide]):not([data-a=goStock]):not([data-a=showPatient]):not([data-a=print]):not([data-a=csv]):not([data-a=backup]):not([data-a=suggest]):not([data-a=sendSuggest]):not([data-a=dailyWa]):not([data-a=accMenu]):not([data-a=accGo]):not([data-a=accAdd]):not([data-a=accForget]):not([data-a=pwEye]):not([data-a=matPTog]):not([data-a=matCard]):not([data-a=prtRc]){display:none!important}
+body.ro [data-a]:not([data-a=close]):not([data-a=pStmt]):not([data-a=csPrint]):not([data-a=puView]):not([data-a=inPrint]):not([data-a=cxTab]):not([data-a=cxDown]):not([data-a=pstImg]):not([data-a=pstPrint]):not([data-a=pstPick]):not([data-a=pCard]):not([data-a=pScan]):not([data-a=cashPrint]):not([data-a=prPrint]):not([data-a=eqLog]):not([data-a=odView]):not([data-a=prtVisit]):not([data-a=prtGo]):not([data-a=prTest]):not([data-a=viewerCode]):not([data-a=copyTopic]):not([data-a=pmGo]):not([data-a=appRefresh]):not([data-a=logoutA]):not([data-a=devContact]):not([data-a=phCsv]):not([data-a=camApp]):not([data-a=camGuide]):not([data-a=goStock]):not([data-a=showPatient]):not([data-a=print]):not([data-a=csv]):not([data-a=backup]):not([data-a=suggest]):not([data-a=sendSuggest]):not([data-a=dailyWa]):not([data-a=accMenu]):not([data-a=accGo]):not([data-a=accAdd]):not([data-a=accForget]):not([data-a=pwEye]):not([data-a=matPTog]):not([data-a=matCard]):not([data-a=prtRc]):not([data-a=wnShow]){display:none!important}
 body.ro #appv::before{content:"👁️ وضع المشاهدة فقط – ما تكدر تعدّل أي شي";display:block;text-align:center;background:#fff6e0;color:#7a5a17;font-weight:700;padding:6px;font-size:14px}
 .tag.low{background:#fdf1dc;color:var(--warn)}
 details.pcard>summary,details.pref>summary{cursor:pointer;font-weight:700;padding:4px 0;list-style-position:inside}
@@ -228,6 +228,7 @@ tr.exp td{background:#fbeaea}tr.soon td{background:#fdf6e6}
 .accX{background:none;border:0;font-size:17px;padding:10px 14px;color:var(--mut,#889);cursor:pointer}
 .pwEye{display:block;margin:0 auto;background:none;border:0;color:var(--pri,#1d4e7e);font:inherit;font-size:13px;cursor:pointer;padding:4px}
 .mtc .card{cursor:pointer;transition:transform .15s}.mtc .card:hover{transform:translateY(-2px);box-shadow:0 4px 14px rgba(0,0,0,.08)}
+#verBan{position:fixed;inset-inline:12px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:9990;display:flex;align-items:center;justify-content:space-between;gap:10px;background:#1d4e7e;color:#fff;border-radius:16px;padding:10px 14px;box-shadow:0 8px 24px rgba(0,0,0,.25);font-weight:700}#verBan button{background:#fff;color:#1d4e7e;border:0;border-radius:12px;padding:8px 14px;font:inherit;font-weight:800;cursor:pointer}
 </style>
 </head>
 <body>
@@ -261,7 +262,7 @@ tr.exp td{background:#fbeaea}tr.soon td{background:#fdf6e6}
   </header>
   <nav id="nav"></nav>
   <main><div id="ctrl"></div><div id="body"></div></main>
-  <div class="credit">صانع التطبيق: الدكتور محمد جاسم الشيخلي · 07880001013 · mlak73939@gmail.com<br>الإصدار 5.0</div>
+  <div class="credit">صانع التطبيق: الدكتور محمد جاسم الشيخلي · 07880001013 · mlak73939@gmail.com<br>الإصدار 5.1</div>
 </div>
 
 <div id="intro" class="hide" aria-label="مقدمة التطبيق">
@@ -442,7 +443,7 @@ onAuthStateChanged(auth,async u=>{
   tcSub();
   go("home",true);
   if(realOwner||isSecEm(em)) setTimeout(dailyJob,8000); if(realOwner) setTimeout(ownerDaily,10000); if(realOwner) setTimeout(backfillDept,9000);
-  $("hlogo").src = isOwner ? "icon-192.png" : "logo-secretary.png"; accNote(u, realOwner?"د. محمد جاسم الشيخلي":isViewer?"منار · مشاهدة":((secNm(em)||((EMP.list||[]).find(x=>String(x.email||"").toLowerCase()===em)||{}).name||"")+" · سكرتارية").replace(/^ · /,""), $("hlogo").src);
+  $("hlogo").src = isOwner ? "icon-192.png" : "logo-secretary.png"; afterLogin(); accNote(u, realOwner?"د. محمد جاسم الشيخلي":isViewer?"منار · مشاهدة":((secNm(em)||((EMP.list||[]).find(x=>String(x.email||"").toLowerCase()===em)||{}).name||"")+" · سكرتارية").replace(/^ · /,""), $("hlogo").src);
   playIntro(isOwner,(u.email||"").toLowerCase());
 });
 
@@ -472,7 +473,7 @@ function startEmployee(u,em){
   { const mb0=V.me.body; V.me.body=()=>boardHtml(MY.board||[],true)+mb0(); }
   { const mb=V.me.body; V.me.body=()=>mb()+`<div class="box"><h2>🔐 صلاحياتك</h2>${PERMS.filter(p=>CAN.has(p.k)).map(p=>`<span class="tag" style="margin:2px">${p.ic} ${p.t}</span>`).join(" ")||"ماكو صلاحيات إضافية"}<p style="font-size:13px;color:var(--mut)">صاحب المجمع يحدد صلاحياتك.</p></div>`; }
   { const mb3=V.me.body; V.me.body=()=>swBoxIn()+tcCard()+mb3()+myCertsBox()+swBoxOut()+`<div class="box" style="padding:10px 14px"><button class="btn sec" data-a="lookOpen" style="width:100%">🎨 المظهر والقفل بالبصمة</button></div>`; }
-  $("hlogo").src=MY.prof?.photo||"logo-secretary.png"; accNote(u, me?.name||em, $("hlogo").src); go(isPharmMgr?"pharm":"me",true); playIntro(false,em); }
+  $("hlogo").src=MY.prof?.photo||"logo-secretary.png"; accNote(u, me?.name||em, $("hlogo").src); afterLogin(); go(isPharmMgr?"pharm":"me",true); playIntro(false,em); }
 function regMe(){ V.me = {
   ctrl:()=>`<div class="bar"><label>الشهر<input type="month" id="meM" value="${thisMonth()}"></label></div>`,
   body:()=>{ if(!me) return ""; const m=val("meM")||thisMonth(), P=MY.prof||{}, A=[...MY.att].sort((a,b)=>a.ms-b.ms), Am=A.filter(a=>(a.date||"").startsWith(m));
@@ -1023,7 +1024,7 @@ const A = {
   delItem:d=>{ if(confirm("تحذف هاي المادة من المخزن؟")) deleteDoc(doc(db,"stock",d.id)).then(()=>toast("انحذفت")).catch(e=>toast("صار خطأ: "+e.code)); },
   backup, csv, print:()=>window.print()
 };
-const RO_OK=["matCard","prtRc","matPTog","accMenu","accGo","accAdd","accForget","pwEye","pStmt","csPrint","puView","inPrint","cxTab","cxDown","pstImg","pstPrint","pstPick","pCard","pScan","cashPrint","prPrint","eqLog","odView","prtVisit","prtGo","prTest","viewerCode","copyTopic","close","goStock","showPatient","print","csv","backup","dailyWa","suggest","sendSuggest","pmGo","appRefresh","logoutA","devContact","phCsv","camApp","camGuide"];
+const RO_OK=["wnShow","matCard","prtRc","matPTog","accMenu","accGo","accAdd","accForget","pwEye","pStmt","csPrint","puView","inPrint","cxTab","cxDown","pstImg","pstPrint","pstPick","pCard","pScan","cashPrint","prPrint","eqLog","odView","prtVisit","prtGo","prTest","viewerCode","copyTopic","close","goStock","showPatient","print","csv","backup","dailyWa","suggest","sendSuggest","pmGo","appRefresh","logoutA","devContact","phCsv","camApp","camGuide"];
 /* ---------- profile menu (tap the logo) ---------- */
 const DEV={name:"الدكتور محمد جاسم الشيخلي",phone:"07880001013",email:"mlak73939@gmail.com"};
 $("hlogo").addEventListener("click",()=>{ if(!user) return; const it=(ic,t,a,x="")=>`<button type="button" class="pmi" data-a="${a}" ${x}><span>${ic}</span>${t}</button>`;
@@ -1031,7 +1032,7 @@ $("hlogo").addEventListener("click",()=>{ if(!user) return; const it=(ic,t,a,x="
   openModal(`<div class="pmh"><img src="${esc($("hlogo").src)}" alt=""><div><b>${esc(isEmp?me?.name:user.email)}</b><small>${esc(role)}</small></div></div>
   <div class="pml">${isEmp?it("👤","صفحتي (الحضور، الإجازات، الراتب)","pmGo",'data-t="me"'):""}${isPharmMgr||isOwner?it("💊","الصيدلية: الجرد والانتهاء والحضور","pmGo",'data-t="pharm"'):""}
   ${isOwner?it("📹","كاميرات المجمع","pmGo",'data-t="cams"')+it("👥","الكادر وملفاتهم","pmGo",'data-t="staffm"'):""}${isOwner?it("⚙️","لوحة التحكم","pmGo",'data-t="ctl"')+it("🛠️","مركز التحكم الكامل","pmGo",'data-t="cfgx"')+it("🏥","الأقسام","pmGo",'data-t="depts"')+it("🔐","صلاحيات الموظفين والكاميرات","pmGo",'data-t="mgrs"'):""}${realOwner?it("📲","الطلبات للواتساب تلقائياً","pmGo",'data-t="waauto"'):""}${(realOwner||isViewer)?it("🔔","كود إشعارات منار","viewerCode"):""}${realOwner||isViewer?it("🧾","سجل التعديلات","pmGo",'data-t="audit"'):""}${realOwner?it("📱","الأجهزة المسجّلة","pmGo",'data-t="devices"'):""}
-  ${it("📘","دليل الاستخدام","pmGo",'data-t="help"')}${it("💡","اقترح ميزة للتطبيق","suggest")}${it("👨‍💻","التواصل مع المطوّر","devContact")}${it("🔄","تحديث التطبيق لآخر إصدار","appRefresh")}${it("🔁","تبديل الحساب / إضافة حساب","accMenu")}${it("🚪","تسجيل الخروج","logoutA")}</div>
+  ${it("📘","دليل الاستخدام","pmGo",'data-t="help"')}${it("💡","اقترح ميزة للتطبيق","suggest")}${it("👨‍💻","التواصل مع المطوّر","devContact")}${it("🎉","شنو الجديد بالتحديث","wnShow")}${it("🔄","تحديث التطبيق لآخر إصدار","appRefresh")}${it("🔁","تبديل الحساب / إضافة حساب","accMenu")}${it("🚪","تسجيل الخروج","logoutA")}</div>
   <p style="text-align:center;font-size:12px;color:var(--mut)">${$("who").textContent} · ${document.querySelector(".credit")?.textContent.match(/الإصدار [\d.]+/)?.[0]||""}</p><div class="acts"><button class="btn sec" data-a="close">إغلاق</button></div>`); });
 A.pmGo=d=>{ closeModal(); go(d.t); };
 A.appRefresh=()=>{ closeModal(); if(window.refreshApp) window.refreshApp(); else location.reload(); };
@@ -1192,7 +1193,7 @@ async function kUndo(){ const m=await getDoc(doc(db,"m_seeds","k1000all")); if(!
 const kSummary=(counts,done)=>`<h2>${done?"✅ صلّحت المبالغ القديمة":"💵 تصليح المبالغ المكتوبة بالألف"}</h2><p style="margin:0 0 8px;color:var(--mut)">${done?"كل رقم چان أقل من 1000 صار بالألف (مثلاً 25 صار 25,000):":"ماكو مبالغ صغيرة. كل الحسابات مكتوبة صح ✔"}</p>${Object.keys(counts||{}).length?`<table style="width:100%">${Object.entries(counts).map(([k,v])=>`<tr><td>${esc(k)}</td><td class="n" style="text-align:left"><b>${v}</b></td></tr>`).join("")}</table>`:""}<p style="margin:10px 0 0;font-size:13px;color:var(--mut)">انحفظت نسخة من القيم القديمة. إذا شي طلع غلط اضغط «تراجع».</p><div class="acts"><button class="btn sec" data-a="close">تمام</button><button class="btn line" data-a="kUndo">↩️ تراجع</button></div>`;
 async function kAuto(){ if(!realOwner||kAuto.busy||kAuto.done) return; kAuto.busy=1;
   try{ const m=await getDoc(doc(db,"m_seeds","k1000all")); if(m.exists()){ kAuto.done=1; return; } const L=await kScan(); if(!L.length){ await setDoc(doc(db,"m_seeds","k1000all"),{ms:Date.now(),n:0,chunks:0,counts:{},undone:false}); kAuto.done=1; return; }
-    const counts=await kApply(L); kAuto.done=1; openModal(kSummary(counts,true)); }catch(e){ toast("ما كملت تصليح المبالغ: "+(e.code||e.message||e),6000); } finally{ kAuto.busy=0; } }
+    const counts=await kApply(L); kAuto.done=1; whenFree(()=>openModal(kSummary(counts,true))); }catch(e){ toast("ما كملت تصليح المبالغ: "+(e.code||e.message||e),6000); } finally{ kAuto.busy=0; } }
 A.kTool=async()=>{ if(!realOwner) return; openModal(`<h2>💵 تصليح المبالغ</h2><p>ديدوّر…</p>`); const L=await kScan(); if(!L.length){ openModal(kSummary({},false)); return; }
   const counts={}; L.forEach(x=>counts[x.n]=(counts[x.n]||0)+1); openModal(`<h2>💵 لكيت مبالغ مكتوبة بالألف</h2><table style="width:100%">${Object.entries(counts).map(([k,v])=>`<tr><td>${esc(k)}</td><td class="n" style="text-align:left"><b>${v}</b></td></tr>`).join("")}</table><p style="font-size:13px;color:var(--mut)">مثال: ${L.slice(0,3).map(x=>Object.entries(x.set).filter(([f,v])=>typeof v==="number").map(([f,v])=>`${x.old[f]} ← ${money(v)}`).join("، ")).filter(Boolean).join(" · ")}</p><div class="acts"><button class="btn sec" data-a="close">إلغاء</button><button class="btn" data-a="kGo">✅ صلّحها كلها</button></div>`); A.kGo=async()=>{ const c=await kApply(L); openModal(kSummary(c,true)); }; };
 A.kUndo=()=>kUndo();
@@ -1219,6 +1220,33 @@ A.matCard=d=>{ const Z=matSets(), k=d.k, money3=["bv","sv","pf"].includes(k);
   const miss=money3?T[1].filter(x=>(+x.qty||0)>0&&!vl(x)).length:0, tot=money3?L.reduce((t,x)=>t+vl(x),0):0;
   const rows=L.map(x=>`<tr><td data-l="المادة"><b>${esc(x.name)}</b><br><small style="color:var(--mut)">${esc(DEPTS[x.dept]||x.dept||"")}</small></td><td class="n" data-l="الكمية">${+x.qty||0} <small><bdi>${esc(x.unit||"")}</bdi></small>${(+x.minQty||0)?`<br><small style="color:var(--mut)">الحد ${+x.minQty}</small>`:""}</td><td data-l="الصلاحية">${x.expiry?expTag(x.expiry):"—"}</td>${money3?`<td class="n" data-l="القيمة"><b>${money(Math.round(vl(x)))}</b><br><small style="color:var(--mut)">${+x.qty||0} × ${money(Math.round(per(x)))}</small></td>`:""}<td>${isViewer?"":`<button class="btn sm sec" data-a="matItem" data-id="${esc(x.id)}">تعديل</button>`}</td></tr>`);
   openModal(`<h2>${T[0]} (${L.length})</h2><p style="margin:0 0 8px;color:var(--mut)">${T[2]}</p>${money3?`<p style="font-size:19px;margin:0 0 8px">المجموع: <b>${money(Math.round(tot))}</b></p>${miss?`<p style="margin:0 0 8px;font-size:13px;color:var(--warn)">${miss} مادة بدون سعر ما انحسبت. ضيف سعرها من «تعديل».</p>`:""}`:""}${L.length?table(["المادة","الكمية","الصلاحية",...(money3?["القيمة"]:[]),""],rows):"<p>ماكو مواد بهالقائمة ✔</p>"}<div class="acts"><button class="btn sec" data-a="close">إغلاق</button></div>`); };
+
+/* ---------- 📢 «شنو الجديد»: لمن ينزل تحديث، كل واحد يشوف مميزاته أول ما يفتح، والكادر يوصلهم إشعار ntfy ---------- */
+const CHANGES=[
+ {v:"5.1",d:"2026-12-02",items:["🩺 تسجيل المريض: تختار القسم والشغلات بأسعارها، والمجموع اللي تستلمه يطلع وحده ويّا الوصل","✏️ تعديل سعر الزيارة من «تعديل» المريض أو من جدول الزيارات","💵 كل المبالغ تنكتب بالألف: 15 = 15,000","🩺 كشفية الأطباء 15,000 بقائمة «الخدمات والأسعار»","🧪 السكرتيرة تختار التحاليل بالزيارة والمبلغ ينحسب وحده","📦 الجرد: أسعار الشراء والبيع والربح، والكارتات تنفتح بالتفاصيل","🔗 كتات المختبر تنقص وحدها من الزيارات، و«🧹 ترتيب الجرد»","🔁 تبديل الحسابات من صورتك فوك","📲 إرسال الطلبات للواتساب تلقائياً (جاهز للتفعيل)"]}
+];
+const APP_V=CHANGES[0].v, APP_K="complex", WN_NAME="تطبيق الإدارة";
+const WN_PATIENT=()=>false, WN_OWNER=()=>realOwner, WN_BUSY=()=>!!(document.getElementById("cin")||document.getElementById("bioL")||!$("modal").classList.contains("hide"));
+const WN_OPEN=h=>openModal(h+`<div class="acts"><button class="btn" data-a="close">تمام 👍</button></div>`), WN_TOPICS=()=>[CFG.ntfyStaff,CFG.ntfyViewer,...(EMP.list||[]).map(e=>e.ntfy)], WN_PUSH=(tp,t,m)=>ntfyPost(tp,t,m,3,"tada");
+const vNum=v=>String(v||"0").split(".").reduce((t,x,i)=>t+(+x||0)/Math.pow(1000,i),0);
+const wnList=c=>(c.items||[]).filter(i=>typeof i==="string"||!i.s||!WN_PATIENT()).map(i=>typeof i==="string"?i:i.t);
+const wnHtml=L=>`<h2>🎉 شنو الجديد بالتحديث</h2>${L.map(c=>`<div style="border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin:8px 0"><b>الإصدار ${esc(c.v)}</b> <small style="color:var(--mut)">${esc(c.d||"")}</small><ul style="margin:6px 0 0;padding-inline-start:20px;line-height:1.9">${wnList(c).map(i=>`<li>${esc(i)}</li>`).join("")}</ul></div>`).join("")}`;
+let WN_DONE=false;
+function whatsNew(force){ if(!force&&WN_DONE) return; if(!force&&WN_BUSY()) return setTimeout(()=>whatsNew(),900);
+  let seen=""; try{ seen=localStorage.getItem("ahSeen_"+APP_K)||""; localStorage.setItem("ahSeen_"+APP_K,APP_V); }catch(e){} WN_DONE=true;
+  if(!seen&&!force) seen=BOOT_ACT?"0":APP_V;
+  const L=force?CHANGES.slice(0,3):CHANGES.filter(c=>vNum(c.v)>vNum(seen)).slice(0,4); if(L.length) WN_OPEN(wnHtml(L)); }
+let VER_W=false;
+function verWatch(){ if(VER_W) return; VER_W=true; try{ onSnapshot(doc(db,"pub_ver",APP_K),s=>{ const d=s.data(); if(!d||vNum(d.v)<=vNum(APP_V)||document.getElementById("verBan")) return;
+    const b=document.createElement("div"); b.id="verBan"; b.innerHTML=`<span>🎉 نزل تحديث جديد (${esc(d.v)})</span><button type="button">حدّث هسه</button>`; b.querySelector("button").onclick=()=>{ try{ window.refreshApp?window.refreshApp():location.reload(); }catch(e){ location.reload(); } }; document.body.appendChild(b);
+    if(document.hidden&&"Notification" in window&&Notification.permission==="granted") navigator.serviceWorker?.ready.then(r=>r.showNotification("📢 تحديث جديد للتطبيق",{body:(d.items||[]).map(i=>typeof i==="string"?i:i.t).slice(0,3).join("\n"),icon:"icon-192.png",tag:"ver-"+APP_K})).catch(()=>{}); },()=>{}); }catch(e){} }
+let VER_A=false;
+async function verAnnounce(){ if(!WN_OWNER()||VER_A) return; VER_A=true; try{ const r=doc(db,"pub_ver",APP_K), d=await getDoc(r); if(d.exists()&&vNum(d.data().v)>=vNum(APP_V)) return; const c=CHANGES[0];
+  await setDoc(r,{v:APP_V,d:c.d,items:c.items,ms:Date.now()}); const msg=c.items.map(i=>typeof i==="string"?i:i.t).slice(0,5).map(x=>"• "+x).join("\n");
+  [...new Set(WN_TOPICS().filter(Boolean))].forEach(tp=>WN_PUSH(tp,"📢 نزل تحديث جديد — "+WN_NAME+" "+APP_V,msg)); }catch(e){} }
+const afterLogin=()=>{ setTimeout(()=>{ whatsNew(); verWatch(); },1500); setTimeout(verAnnounce,8000); };
+function whenFree(f){ const t=()=>WN_BUSY()?setTimeout(t,1200):f(); t(); }
+A.wnShow=()=>whatsNew(true);
 
 /* ---------- 💲 أسعار الجرد (شراء/بيع) + 🔗 ربط الكتات بالتحاليل + 🧹 ترتيب الجرد ---------- */
 const MATP_SEE=()=>realOwner||isViewer;   /* الأسعار بمجموعة m_matcost: الموظفين ما يقرونها أصلاً */
