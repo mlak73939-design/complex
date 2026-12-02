@@ -48,7 +48,7 @@ tr.click{cursor:pointer}tr.click:hover{background:var(--pri2)}
 .empty{color:var(--mut);text-align:center;padding:24px}
 .tag{display:inline-block;padding:2px 8px;border-radius:20px;font-size:12px;background:var(--pri2);color:var(--pri)}
 .btn.wa{background:#25d366;color:#fff;border-color:#25d366;text-decoration:none}
-body.ro [data-a]:not([data-a=close]):not([data-a=pStmt]):not([data-a=csPrint]):not([data-a=puView]):not([data-a=inPrint]):not([data-a=cxTab]):not([data-a=cxDown]):not([data-a=pstImg]):not([data-a=pstPrint]):not([data-a=pstPick]):not([data-a=pCard]):not([data-a=pScan]):not([data-a=cashPrint]):not([data-a=prPrint]):not([data-a=eqLog]):not([data-a=odView]):not([data-a=prtVisit]):not([data-a=prtGo]):not([data-a=prTest]):not([data-a=viewerCode]):not([data-a=copyTopic]):not([data-a=pmGo]):not([data-a=appRefresh]):not([data-a=logoutA]):not([data-a=devContact]):not([data-a=phCsv]):not([data-a=camApp]):not([data-a=camGuide]):not([data-a=goStock]):not([data-a=showPatient]):not([data-a=print]):not([data-a=csv]):not([data-a=backup]):not([data-a=suggest]):not([data-a=sendSuggest]):not([data-a=dailyWa]):not([data-a=accMenu]):not([data-a=accGo]):not([data-a=accAdd]):not([data-a=accForget]):not([data-a=pwEye]):not([data-a=matPTog]):not([data-a=matCard]):not([data-a=prtRc]):not([data-a=wnShow]):not([data-a=cardX]):not([data-a=pMed]):not([data-a=pMedF]):not([data-a=pMedFile]):not([data-a=pMedBack]){display:none!important}
+body.ro [data-a]:not([data-a=close]):not([data-a=pStmt]):not([data-a=csPrint]):not([data-a=puView]):not([data-a=inPrint]):not([data-a=cxTab]):not([data-a=cxDown]):not([data-a=pstImg]):not([data-a=pstPrint]):not([data-a=pstPick]):not([data-a=pCard]):not([data-a=pScan]):not([data-a=cashPrint]):not([data-a=prPrint]):not([data-a=eqLog]):not([data-a=odView]):not([data-a=prtVisit]):not([data-a=prtGo]):not([data-a=prTest]):not([data-a=viewerCode]):not([data-a=copyTopic]):not([data-a=pmGo]):not([data-a=appRefresh]):not([data-a=logoutA]):not([data-a=devContact]):not([data-a=phCsv]):not([data-a=camApp]):not([data-a=camGuide]):not([data-a=goStock]):not([data-a=showPatient]):not([data-a=print]):not([data-a=csv]):not([data-a=backup]):not([data-a=suggest]):not([data-a=sendSuggest]):not([data-a=dailyWa]):not([data-a=accMenu]):not([data-a=accGo]):not([data-a=accAdd]):not([data-a=accForget]):not([data-a=pwEye]):not([data-a=matPTog]):not([data-a=matCard]):not([data-a=prtRc]):not([data-a=wnShow]):not([data-a=cardX]):not([data-a=pMed]):not([data-a=pMedF]):not([data-a=pMedFile]):not([data-a=pMedBack]):not([data-a=cashGo]){display:none!important}
 body.ro #appv::before{content:"👁️ وضع المشاهدة فقط – ما تكدر تعدّل أي شي";display:block;text-align:center;background:#fff6e0;color:#7a5a17;font-weight:700;padding:6px;font-size:14px}
 .tag.low{background:#fdf1dc;color:var(--warn)}
 details.pcard>summary,details.pref>summary{cursor:pointer;font-weight:700;padding:4px 0;list-style-position:inside}
@@ -263,7 +263,7 @@ tr.exp td{background:#fbeaea}tr.soon td{background:#fdf6e6}
   </header>
   <nav id="nav"></nav>
   <main><div id="ctrl"></div><div id="body"></div></main>
-  <div class="credit">صانع التطبيق: الدكتور محمد جاسم الشيخلي · 07880001013 · mlak73939@gmail.com<br>الإصدار 5.4</div>
+  <div class="credit">صانع التطبيق: الدكتور محمد جاسم الشيخلي · 07880001013 · mlak73939@gmail.com<br>الإصدار 5.5</div>
 </div>
 
 <div id="intro" class="hide" aria-label="مقدمة التطبيق">
@@ -437,7 +437,7 @@ onAuthStateChanged(auth,async u=>{
   unsubs.push(onSnapshot(doc(db,"config","app"),s=>{ CFG=s.exists()?s.data():{}; applyDepts(); applyAdmTheme(); if(tab==="cfgx"&&CXT!=="app"&&CXT!=="paid") refresh(); if(tab==="ctl"||(tab==="depts"&&!DDX)) refresh(); },()=>{}));
   if(realOwner) unsubs.push(onSnapshot(collection(db,"sessions"),snap=>{ sessions=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.lastMs||0)-(a.lastMs||0)); if(tab==="devices") refresh(); },()=>{}));
   const cols = isOwner ? Object.keys(S).filter(c=>(c!=="m_audit"||realOwner||isViewer)&&(c!=="onotes"||realOwner)) : ["patients","visits","payments","m_shifts","m_leaves","m_cash","m_prices","m_coupons","m_consent","m_mat"];
-  cols.forEach(c=>unsubs.push(onSnapshot(collection(db,c),snap=>{ S[c]=snap.docs.map(d=>({id:d.id,...d.data()})); SNAP_OK.add(c); refresh(); if(c==="m_mat"||c==="m_matcost") labPubSync(); if(c==="m_prices"){ labPubSync(); setTimeout(async()=>{ await fixK(); await seedFees(); kAuto(); },4500); } },err=>toast("خطأ بالقراءة: "+err.code))));
+  cols.forEach(c=>unsubs.push(onSnapshot(collection(db,c),snap=>{ S[c]=snap.docs.map(d=>({id:d.id,...d.data()})); SNAP_OK.add(c); refresh(); if(c==="m_mat"||c==="m_matcost") labPubSync(); if(c==="m_cash") setTimeout(cashFixK,3000); if(c==="m_prices"){ labPubSync(); setTimeout(async()=>{ await fixK(); await seedFees(); kAuto(); },4500); } },err=>toast("خطأ بالقراءة: "+err.code))));
   unsubs.push(onSnapshot(doc(db,"pub_labtests","list"),d=>{ PUBLAB=d.exists()?d.data():null; if(tab==="prices") refresh(); },()=>{}));
   if(isOwner) unsubs.push(onSnapshot(doc(db,"camcfg","main"),d=>{ CAM=d.exists()?d.data():{}; if(tab==="cams") refresh(); },()=>{ CAM={}; }));
   if(isOwner) unsubs.push(onSnapshot(query(collection(db,"attendance"),where("dept","==","pharmacy")),snap=>{ PH.att=snap.docs.map(d=>({id:d.id,...d.data()})); if(tab==="pharm") refresh(); },()=>{}));
@@ -661,7 +661,7 @@ V.home = {
     const pays=S.payments.filter(p=>p.date===d), exps=S.expenses.filter(e=>e.date===d);
     const inc=sum(pays,p=>p.amount), out=sum(exps,e=>e.amount);
     const secRows=SECTIONS.map(s=>{ const sv=vis.filter(v=>v.section===s); return `<tr><td data-l="القسم">${esc(s)}</td><td class="n" data-l="الزيارات">${sv.length}</td><td class="n" data-l="المقبوض">${money(sum(pays.filter(p=>p.section===s),p=>p.amount))}</td></tr>`; });
-    return lowBox+opsBox()+dailyBox(d)+`<div class="cards">
+    return lowBox+cashBox()+opsBox()+dailyBox(d)+`<div class="cards">
       <div class="card in" ${kd("ho.i","💵 دخل اليوم",()=>kdPay(pays))}><span>دخل اليوم</span><b>${money(inc)}</b></div>
       <div class="card out" ${kd("ho.o","🧾 مصاريف اليوم",()=>kdExp(exps))}><span>مصاريف اليوم</span><b>${money(out)}</b></div>
       <div class="card" ${kd("ho.n","📊 صافي اليوم",()=>kdNet(pays,exps))}><span>الصافي</span><b>${money(inc-out)}</b></div>
@@ -676,9 +676,9 @@ V.patients = {
   body:()=>{
     const q=val("pq").toLowerCase();
     const list=S.patients.filter(p=>!q||(p.name||"").toLowerCase().includes(q)||(p.phone||"").includes(q)).sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0));
-    const rows=list.slice(0,300).map(p=>{ const pv=S.visits.filter(v=>v.patientId===p.id); const d=sum(pv,debtOf);
-      return `<tr class="click" data-a="showPatient" data-id="${esc(p.id)}"><td data-l="الاسم"><b>${esc(p.name)}</b></td><td class="n" data-l="الهاتف">${esc(p.phone)}</td><td data-l="العمر">${esc(p.age)}</td><td class="n" data-l="الزيارات">${pv.length}</td><td class="n" data-l="الدين">${d?`<span class="tag low">${money(d)}</span>`:"—"}</td></tr>`; });
-    return `<div class="box"><h2>المرضى (${list.length})</h2>${table(["الاسم","الهاتف","العمر","الزيارات","الدين"],rows)}</div>`;
+    const rows=list.slice(0,300).map(p=>{ const pv=S.visits.filter(v=>v.patientId===p.id); const d=sum(pv,debtOf), pd=sum(pv,v=>v.paid);
+      return `<tr class="click" data-a="showPatient" data-id="${esc(p.id)}"><td data-l="الاسم"><b>${esc(p.name)}</b></td><td class="n" data-l="الهاتف">${esc(p.phone)}</td><td data-l="العمر">${esc(p.age)}</td><td class="n" data-l="الزيارات">${pv.length}</td><td class="n" data-l="المدفوع">${pd?`<b style="color:var(--ok)">${money(pd)}</b>`:"—"}</td><td class="n" data-l="الدين">${d?`<span class="tag low">${money(d)}</span>`:"—"}</td></tr>`; });
+    return `<div class="box"><h2>المرضى (${list.length})</h2>${table(["الاسم","الهاتف","العمر","الزيارات","المدفوع","الدين"],rows)}</div>`;
   }
 };
 V.visits = {
@@ -832,10 +832,15 @@ function patientForm(p){
   if(!p) svcPickWire();
   $("fName").focus();
 }
+const nmKey=t=>String(t||"").replace(/[ً-ْ]/g,"").replace(/[أإآ]/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي").replace(/\s+/g,"");
+const phKey=t=>String(t||"").replace(/\D/g,"").slice(-10);
 async function savePatient(id){
   const data={name:val("fName"),phone:val("fPhone"),age:val("fAge"),gender:val("fGender"),address:val("fAddr"),notes:val("fNotes")};
   if(!data.name) return toast("اكتب اسم المريض");
-  if(!id && data.phone && S.patients.some(p=>p.phone===data.phone)) toast("تنبيه: هذا الرقم مسجل لمريض ثاني");
+  if(!id){ if(savePatient.busy) return; const dup=S.patients.find(p=>nmKey(p.name)===nmKey(data.name)&&(!data.phone||!p.phone||phKey(p.phone)===phKey(data.phone)));
+    if(dup&&confirm(`«${dup.name}» مسجّل من قبل${dup.phone?" برقم "+dup.phone:""}.\nتستخدم ملفه بدل ما تسجله مرة ثانية؟`)){ if(val("fSec")&&(val("fServ")||num("fAmt"))){ window.__intakeP={id:dup.id,name:dup.name,phone:dup.phone}; saveVisit(); return; } closeModal(); showPatient(dup.id); return; }
+    savePatient.busy=1; setTimeout(()=>{ savePatient.busy=0; },2500); }
+  if(!id && data.phone && S.patients.some(p=>phKey(p.phone)===phKey(data.phone))) toast("تنبيه: هذا الرقم مسجل لمريض ثاني");
   if(id){ if(await run(()=>updateDoc(doc(db,"patients",id),data),"انحفظ التعديل")) closeModal(); return; }
   const ref=doc(collection(db,"patients"));
   const b=writeBatch(db); b.set(ref,{...data,createdDate:today(),createdAt:serverTimestamp(),by:user.email});
@@ -846,15 +851,15 @@ async function savePatient(id){
 function showPatient(id){
   const p=pat(id); if(!p) return;
   const pv=S.visits.filter(v=>v.patientId===id).sort(byDate);
-  const rows=pv.map(v=>`<tr><td class="n" data-l="التاريخ">${esc(v.date)}</td><td data-l="القسم">${esc(v.section)}</td><td data-l="الخدمة">${esc(v.service)}</td><td class="n" data-l="المبلغ">${money(v.amount)}</td><td class="n" data-l="الباقي">${debtOf(v)?money(debtOf(v)):"—"}</td><td data-l="">${isViewer?"":`<button class="btn sm sec" data-a="editVisit" data-id="${esc(v.id)}">✏️ السعر</button> `}<button class="btn sm sec" data-a="prtVisit" data-id="${esc(v.id)}">🖨️</button></td></tr>`);
+  const rows=pv.map(v=>`<tr><td class="n" data-l="التاريخ">${esc(v.date)}</td><td data-l="القسم">${esc(v.section)}</td><td data-l="الخدمة">${esc(v.service)}</td><td class="n" data-l="المبلغ">${money(v.amount)}</td><td class="n" data-l="المدفوع">${money(v.paid)}</td><td class="n" data-l="الباقي">${debtOf(v)?money(debtOf(v)):"—"}</td><td data-l="">${isViewer?"":`<button class="btn sm sec" data-a="editVisit" data-id="${esc(v.id)}">✏️ السعر</button> `}<button class="btn sm sec" data-a="prtVisit" data-id="${esc(v.id)}">🖨️</button></td></tr>`);
   openModal(`<h2>${esc(p.name)}</h2>
     <p style="margin:0 0 10px;color:var(--mut)">${[p.phone,p.age&&("العمر "+p.age),p.gender,p.address].filter(Boolean).map(esc).join(" · ")}</p>
     <button class="btn" data-a="pMed" data-id="${esc(id)}" style="width:100%;margin:0 0 10px">📁 الملف الطبي (نتائج، فورمات تحاليل، وصفات، تقارير وصور)</button>
     ${p.notes?`<p style="margin:0 0 10px">${esc(p.notes)}</p>`:""}
-    <div class="cards"><div class="card" ${kd("pt.v","🩺 زيارات "+esc(p.name),()=>kdVis(pv)+kdBack(id))}><span>الزيارات</span><b>${pv.length}</b></div><div class="card debt" ${kd("pt.d","💳 دين "+esc(p.name),()=>{ const D=pv.filter(v=>debtOf(v)>0); return (D.length?kdN(`${D.length} زيارة غير مسددة · المجموع ${money(sum(D,debtOf))}`)+table(["التاريخ","القسم","الخدمة","المبلغ","المدفوع","الباقي",""],D.map(v=>`<tr><td class="n" data-l="التاريخ">${esc(v.date)}</td><td data-l="القسم">${esc(v.section||"")}</td><td data-l="الخدمة">${esc(v.service||"")}</td><td class="n" data-l="المبلغ">${money(v.amount)}</td><td class="n" data-l="المدفوع">${money(v.paid)}</td><td class="n" data-l="الباقي"><b>${money(debtOf(v))}</b></td><td>${isViewer?"":`<button class="btn sm" data-a="pay" data-id="${esc(v.id)}">تسديد</button>`}</td></tr>`)):kdE("ماكو دين ✔"))+kdBack(id); })}><span>الدين</span><b>${money(sum(pv,debtOf))}</b></div></div>
+    <div class="cards"><div class="card" ${kd("pt.v","🩺 زيارات "+esc(p.name),()=>kdVis(pv)+kdBack(id))}><span>الزيارات</span><b>${pv.length}</b></div><div class="card in" ${kd("pt.p","💵 دفعات "+esc(p.name),()=>kdPay(S.payments.filter(x=>x.patientId===id))+kdBack(id))}><span>المدفوع</span><b>${money(sum(pv,v=>v.paid))}</b></div><div class="card debt" ${kd("pt.d","💳 دين "+esc(p.name),()=>{ const D=pv.filter(v=>debtOf(v)>0); return (D.length?kdN(`${D.length} زيارة غير مسددة · المجموع ${money(sum(D,debtOf))}`)+table(["التاريخ","القسم","الخدمة","المبلغ","المدفوع","الباقي",""],D.map(v=>`<tr><td class="n" data-l="التاريخ">${esc(v.date)}</td><td data-l="القسم">${esc(v.section||"")}</td><td data-l="الخدمة">${esc(v.service||"")}</td><td class="n" data-l="المبلغ">${money(v.amount)}</td><td class="n" data-l="المدفوع">${money(v.paid)}</td><td class="n" data-l="الباقي"><b>${money(debtOf(v))}</b></td><td>${isViewer?"":`<button class="btn sm" data-a="pay" data-id="${esc(v.id)}">تسديد</button>`}</td></tr>`)):kdE("ماكو دين ✔"))+kdBack(id); })}><span>الدين</span><b>${money(sum(pv,debtOf))}</b></div></div>
     ${(S.m_consent||[]).filter(c=>c.pid===id).length?`<div class="box" style="margin:8px 0"><h2>✍️ الاستمارات الموقّعة</h2>${(S.m_consent||[]).filter(c=>c.pid===id).sort((a,b)=>b.ms-a.ms).map(c=>`<p style="margin:4px 0">${esc(c.date)} · <b>${esc(c.title)}</b>${c.proc?" · "+esc(c.proc):""} <button class="btn sm sec" data-a="csPrint" data-id="${esc(c.id)}">🖨️</button></p>`).join("")}</div>`:""}
     ${realOwner?`<div class="box" style="background:#fffaf0;border-color:#e0c27a;margin:8px 0"><h2>🔒 ملاحظاتك السرية (إنت بس تشوفها)</h2><textarea id="onT" rows="3" style="width:100%">${esc(((S.onotes||[]).find(x=>x.id===id)||{}).text||"")}</textarea><div class="acts" style="margin-top:8px"><button class="btn sm" data-a="onSave" data-id="${esc(id)}">حفظ الملاحظة</button></div></div>`:""}
-    ${table(["التاريخ","القسم","الخدمة","المبلغ","الباقي",""],rows)}
+    ${table(["التاريخ","القسم","الخدمة","المبلغ","المدفوع","الباقي",""],rows)}
     <div class="acts">${isOwner&&!pv.length?`<button class="btn red" data-a="delPatient" data-id="${esc(id)}">حذف المريض</button>`:""}${paidOn("ai")&&!isViewer?`<button class="btn sec" data-a="aiSum" data-id="${esc(id)}">✨ لخّص</button>`:""}<button class="btn sec" data-a="pStmt" data-id="${esc(id)}">🧾 كشف حساب</button>${isViewer?"":`<button class="btn sec" data-a="consent" data-id="${esc(id)}">✍️ استمارة موافقة</button>`}<button class="btn sec" data-a="pCard" data-id="${esc(id)}">🪪 كرت المريض</button><button class="btn sec" data-a="editPatient" data-id="${esc(id)}">تعديل</button><button class="btn" data-a="visitFor" data-id="${esc(id)}">+ زيارة جديدة</button><button class="btn sec" data-a="close">إغلاق</button></div>`);
 }
 function visitForm(pid,pname){
@@ -934,6 +939,7 @@ function saveVisit(){
   if($("fPid")) p=pat(val("fPid"))||{id:val("fPid"),name:$("mbox").querySelector("input[disabled]").value};
   else { const s=val("fPsel"), short=s.split("|").pop().trim(); p=S.patients.find(x=>x.id.slice(0,5)===short&&s.startsWith(x.name)); }
   if(window.__intakeP){ p=window.__intakeP; window.__intakeP=null; }
+  if(!p&&!$("fPid")){ const s0=val("fPsel").split("|")[0], C=S.patients.filter(x=>nmKey(x.name)===nmKey(s0)); if(C.length===1) p=C[0]; }
   if(!p) return toast("اختار المريض من القائمة، أو سجّله أول كمريض جديد");
   const cc=val("fCoup"), cp=cc?cpFind(cc):null; if(cc&&!cpOk(cp)) return toast("كود الخصم غلط أو منتهي");
   const gross=k1000(num("fAmt")), disc=cp?cpDisc(cp,gross):0, amount=gross-disc, paid=val("fPaid")===""?amount:k1000(num("fPaid"));
@@ -1034,7 +1040,7 @@ const A = {
   delItem:d=>{ if(confirm("تحذف هاي المادة من المخزن؟")) deleteDoc(doc(db,"stock",d.id)).then(()=>toast("انحذفت")).catch(e=>toast("صار خطأ: "+e.code)); },
   backup, csv, print:()=>window.print()
 };
-const RO_OK=["pMed","pMedF","pMedFile","pMedBack","cardX","wnShow","matCard","prtRc","matPTog","accMenu","accGo","accAdd","accForget","pwEye","pStmt","csPrint","puView","inPrint","cxTab","cxDown","pstImg","pstPrint","pstPick","pCard","pScan","cashPrint","prPrint","eqLog","odView","prtVisit","prtGo","prTest","viewerCode","copyTopic","close","goStock","showPatient","print","csv","backup","dailyWa","suggest","sendSuggest","pmGo","appRefresh","logoutA","devContact","phCsv","camApp","camGuide"];
+const RO_OK=["cashGo","pMed","pMedF","pMedFile","pMedBack","cardX","wnShow","matCard","prtRc","matPTog","accMenu","accGo","accAdd","accForget","pwEye","pStmt","csPrint","puView","inPrint","cxTab","cxDown","pstImg","pstPrint","pstPick","pCard","pScan","cashPrint","prPrint","eqLog","odView","prtVisit","prtGo","prTest","viewerCode","copyTopic","close","goStock","showPatient","print","csv","backup","dailyWa","suggest","sendSuggest","pmGo","appRefresh","logoutA","devContact","phCsv","camApp","camGuide"];
 /* ---------- profile menu (tap the logo) ---------- */
 const DEV={name:"الدكتور محمد جاسم الشيخلي",phone:"07880001013",email:"mlak73939@gmail.com"};
 $("hlogo").addEventListener("click",()=>{ if(!user) return; const it=(ic,t,a,x="")=>`<button type="button" class="pmi" data-a="${a}" ${x}><span>${ic}</span>${t}</button>`;
@@ -1348,6 +1354,7 @@ A.matCard=d=>{ const Z=matSets(), k=d.k, money3=["bv","sv","pf"].includes(k);
 
 /* ---------- 📢 «شنو الجديد»: لمن ينزل تحديث، كل واحد يشوف مميزاته أول ما يفتح، والكادر يوصلهم إشعار ntfy ---------- */
 const CHANGES=[
+ {v:"5.5",d:"2026-12-02",items:["💵 «المدفوع» يطلع بقائمة المرضى وبملف كل مريض ويّا دفعاته","🧮 تسكير الصندوق: يطلعلك بالرئيسية آخر تسكير (المقبوض، المعدود، الفرق) ويوصلك إشعار كل ما السكرتيرة تسكّره","⚠️ إذا صندوق البارحة ما انسكّر يطلعلك تنبيه","💵 أرقام الصندوق هم صارت بالألف (150 = 150,000)","👥 ما يتكرر المريض: إذا نفس الاسم والرقم مسجّل يسألك تستخدم ملفه"]},
  {v:"5.4",d:"2026-12-02",items:["📁 «الملف الطبي» داخل ملف كل مريض: النتائج وفورمات التحاليل والوصفات والتقارير والصور اللي يرفعها الكادر، ومعلوماته الصحية (حساسية، فصيلة دم، أمراض مزمنة)","🏠 بنفس الملف: زياراته المنزلية ومواعيده وملاحظات الكادر","🔗 ربط حساب المريض بتطبيق المرضى بملفه بضغطة"]},
  {v:"5.3",d:"2026-12-02",items:["🔍 كل المربعات (الأرقام) تنضغط وتطلّع تفاصيلها: الزيارات، الدخل، المصاريف، الديون، الصندوق، التقارير، الكاميرات، الصيدلية…","👤 من التفاصيل تكدر تفتح ملف أي مريض بضغطة"]},
  {v:"5.2",d:"2026-12-02",items:["🧪 أسعار التحاليل تنسحب من الجرد وحدها: سعر بيع الوحدة = سعر التحليل","📋 السكرتيرة تختار التحاليل بأسعار الجرد، وتكدر تدوّر بالاسم","⚠️ يبين إذا كت التحليل خالص، والكت ينقص من الجرد وحده","💲 «الخدمات والأسعار»: قسم للتحاليل بأسعار الجرد وكمياتها"]},
@@ -1583,12 +1590,21 @@ V.cash = {
     const hist=(S.m_cash||[]).slice().sort((a,b)=>String(b.id).localeCompare(String(a.id))).slice(0,30);
     return `<div class="cards"><div class="card in" ${kd("ca.p","💵 المقبوض "+esc(d),()=>kdPay(pays))}><span>المقبوض اليوم (${pays.length} دفعة)</span><b>${money(inc)}</b></div>${c?`<div class="card" ${kd("ca.c","🧮 تسكير صندوق "+esc(d),()=>kdCash(inc,c))}><span>المعدود</span><b>${money(c.counted)}</b></div><div class="card ${c.diff?"debt":""}" ${kd("ca.f","🧮 تسكير صندوق "+esc(d),()=>kdCash(inc,c))}><span>الفرق</span><b>${c.diff?money(c.diff):"مطابق ✔"}</b></div>`:""}</div>
     <div class="box"><h2>💵 تسكير صندوق ${esc(d)}</h2>${c?`<p style="margin:0 0 8px">انسكّر ✔ بواسطة ${esc(c.byName||"")} · ${new Date(c.ms||0).toLocaleTimeString("ar-IQ",{hour:"2-digit",minute:"2-digit"})}${c.note?` · ${esc(c.note)}`:""}</p>`:`<p style="margin:0 0 8px;color:var(--mut)">آخر الدوام: عد الكاش اللي بالصندوق واكتبه، والتطبيق يطلعلك الفرق.</p>`}
-      <div class="form"><label>صرفيات طلعت من الصندوق اليوم<input id="caO" inputmode="numeric" dir="ltr" value="${c?c.out||"":""}" ${dis}></label><label>الكاش المعدود بالصندوق *<input id="caC" inputmode="numeric" dir="ltr" value="${c?c.counted:""}" ${dis}></label><label class="full">ملاحظة<input id="caN" value="${esc(c?.note||"")}" ${dis}></label></div>
+      <div class="form"><label>صرفيات طلعت من الصندوق اليوم<input id="caO" data-iqd="1" inputmode="numeric" dir="ltr" value="${c?c.out||"":""}" ${dis}></label><label>الكاش المعدود بالصندوق *<input id="caC" data-iqd="1" inputmode="numeric" dir="ltr" value="${c?c.counted:""}" ${dis}></label><label class="full">ملاحظة<input id="caN" value="${esc(c?.note||"")}" ${dis}></label></div>
       <div class="acts">${isViewer?"":`<button class="btn" data-a="cashClose" data-d="${esc(d)}">${c?"تحديث التسكير":"🔒 سكّر الصندوق"}</button>`}${c?`<button class="btn sec" data-a="cashPrint" data-d="${esc(d)}">🖨️ اطبع</button>`:""}</div></div>
-    <div class="box"><h2>آخر التسكيرات</h2>${table(["اليوم","المقبوض","الصرفيات","المعدود","الفرق","بواسطة"],hist.map(x=>`<tr><td class="n" data-l="اليوم">${esc(x.id)}</td><td class="n" data-l="المقبوض">${money(x.inc)}</td><td class="n" data-l="الصرفيات">${money(x.out)}</td><td class="n" data-l="المعدود">${money(x.counted)}</td><td class="n" data-l="الفرق">${x.diff?`<span class="tag low">${x.diff>0?"زيادة ":"نقص "}${money(Math.abs(x.diff))}</span>`:"✔"}</td><td data-l="بواسطة">${esc(x.byName||"")}</td></tr>`))}</div>`; } };
-A.cashClose=async d=>{ if(isViewer||isEmp) return; if(val("caC")==="") return toast("اكتب الكاش المعدود"); const day=d.d, inc=sum(S.payments.filter(p=>p.date===day),p=>p.amount), out=num("caO"), counted=num("caC"), expected=inc-out, diff=counted-expected;
+    <div class="box"><h2>آخر التسكيرات</h2>${table(["اليوم","المقبوض","الصرفيات","المعدود","الفرق","بواسطة"],hist.map(x=>`<tr class="click" data-a="cashGo" data-d="${esc(x.id)}" style="cursor:pointer"><td class="n" data-l="اليوم">${esc(x.id)}</td><td class="n" data-l="المقبوض">${money(x.inc)}</td><td class="n" data-l="الصرفيات">${money(x.out)}</td><td class="n" data-l="المعدود">${money(x.counted)}</td><td class="n" data-l="الفرق">${x.diff?`<span class="tag low">${x.diff>0?"زيادة ":"نقص "}${money(Math.abs(x.diff))}</span>`:"✔"}</td><td data-l="بواسطة">${esc(x.byName||"")}</td></tr>`))}</div>`; } };
+A.cashClose=async d=>{ if(isViewer||isEmp) return; if(val("caC")==="") return toast("اكتب الكاش المعدود"); const day=d.d, inc=sum(S.payments.filter(p=>p.date===day),p=>p.amount), out=k1000(num("caO")), counted=k1000(num("caC")), expected=inc-out, diff=counted-expected;
   try{ await setDoc(doc(db,"m_cash",day),{day,inc,out,expected,counted,diff,note:val("caN"),by:(user.email||"").toLowerCase(),byName:realOwner?"المالك":"السكرتارية",ms:Date.now()}); toast(diff===0?"انسكّر الصندوق ✔ مطابق":`انسكّر ✔ · ${diff>0?"زيادة":"نقص"} ${money(Math.abs(diff))}`,4500);
-    if(!realOwner&&diff!==0) ntfyPost(CFG.ntfyStaff,"💵 فرق بصندوق "+day,`${diff>0?"زيادة":"نقص"} بالصندوق. افتح تطبيق الإدارة ← الصندوق`,4,"moneybag"); }catch(e){ toast("ما انحفظ: "+e.code); } };
+    if(!realOwner){ const m=`المقبوض ${money(inc)} · الصرفيات ${money(out)} · المعدود ${money(counted)}\n${diff?(diff>0?"⚠️ زيادة ":"⚠️ نقص ")+money(Math.abs(diff)):"✔ مطابق"}${val("caN")?"\n📝 "+val("caN"):""}`; [CFG.ntfyStaff,CFG.ntfyViewer].filter(Boolean).forEach(tp=>ntfyPost(tp,(diff?"💵 فرق بصندوق ":"💵 انسكّر صندوق ")+day,m,diff?4:3,"moneybag")); } }catch(e){ toast("ما انحفظ: "+e.code); } };
+/* 💵 آخر تسكير صندوق يطلع للمالك ومنار بالرئيسية */
+function cashBox(){ const y=ydayStr(), T=today(), C=S.m_cash||[], last=C.slice().sort((a,b)=>String(b.id).localeCompare(String(a.id)))[0], yC=C.find(x=>x.id===y), yP=S.payments.filter(p=>p.date===y);
+  const warn=!yC&&yP.length?`<p style="margin:6px 0 0;color:var(--warn)">⚠️ صندوق البارحة (${esc(y)}) ما انسكّر، والمقبوض بي ${money(sum(yP,p=>p.amount))}.</p>`:"";
+  if(!last&&!warn) return "";
+  return `<div class="box" style="border:2px solid ${last&&last.diff?"var(--acc)":"#7fb89a"}"><h2>💵 آخر تسكير صندوق${last?`: ${esc(last.id)}${last.id===y?" (البارحة)":last.id===T?" (اليوم)":""}`:""}</h2>${last?`<div class="cards" style="margin-bottom:6px"><div class="card in"><span>المقبوض</span><b>${money(last.inc)}</b></div><div class="card out"><span>الصرفيات</span><b>${money(last.out)}</b></div><div class="card"><span>المعدود</span><b>${money(last.counted)}</b></div><div class="card ${last.diff?"debt":""}"><span>الفرق</span><b>${last.diff?(last.diff>0?"زيادة ":"نقص ")+money(Math.abs(last.diff)):"مطابق ✔"}</b></div></div><p style="margin:0;color:var(--mut);font-size:14px">سكّره ${esc(last.byName||"")} ${last.ms?"الساعة "+new Date(last.ms).toLocaleTimeString("ar-IQ",{hour:"numeric",minute:"2-digit"}):""}${last.note?" · 📝 "+esc(last.note):""}</p>`:""}${warn}<div class="acts" style="justify-content:flex-start;margin-top:8px"><button class="btn sm sec" data-a="cashGo" data-d="${esc(last?last.id:y)}">افتح الصندوق</button></div></div>`; }
+A.cashGo=d=>{ go("cash"); const i=$("caD"); if(i&&d.d){ i.value=d.d; refresh(); } };
+let CFK=false; async function cashFixK(){ if(!realOwner||CFK) return; CFK=true; const sm=v=>+v>0&&+v<1000, L=(S.m_cash||[]).filter(c=>sm(c.counted)||sm(c.out)||sm(c.inc)); if(!L.length) return;
+  const b=writeBatch(db); L.forEach(c=>{ const inc=k1000(c.inc), counted=k1000(c.counted), out=k1000(c.out), expected=inc-out; b.update(doc(db,"m_cash",c.id),{inc,counted,out,expected,diff:counted-expected,fixK:Date.now()}); });
+  try{ await b.commit(); toast(`💵 صلّحت ${L.length} تسكير صندوق كان مكتوب بالألف`,5000); }catch(e){ CFK=false; } }
 A.cashPrint=d=>{ const c=(S.m_cash||[]).find(x=>x.id===d.d); if(!c) return; printPreview({title:"تسكير صندوق",no:c.id,rows:[["بواسطة",c.byName],["ملاحظة",c.note]],sums:[["المقبوض",money(c.inc)],["الصرفيات",money(c.out)],["المفروض",money(c.expected)],["المعدود",money(c.counted)],["الفرق",c.diff?money(c.diff):"مطابق"]]}); };
 
 /* 💲 قائمة الأسعار */
