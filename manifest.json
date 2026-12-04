@@ -1,4 +1,5 @@
 {
+ "id": "./",
  "name": "مجمع آرتو حكمت الطبي",
  "short_name": "مجمع آرتو حكمت",
  "start_url": "./",
@@ -27,6 +28,43 @@
    "sizes": "512x512",
    "type": "image/png",
    "purpose": "maskable"
+  }
+ ],
+ "description": "نظام إدارة مجمع آرتو حكمت الطبي للكادر: المرضى، الزيارات، الصندوق، الجرد، الحضور، والتقارير.",
+ "categories": [
+  "medical",
+  "business",
+  "productivity"
+ ],
+ "prefer_related_applications": false,
+ "screenshots": [
+  {
+   "src": "store/1.png",
+   "sizes": "1080x1920",
+   "type": "image/png",
+   "form_factor": "narrow",
+   "label": "الرئيسية"
+  },
+  {
+   "src": "store/2.png",
+   "sizes": "1080x1920",
+   "type": "image/png",
+   "form_factor": "narrow",
+   "label": "المرضى"
+  },
+  {
+   "src": "store/3.png",
+   "sizes": "1080x1920",
+   "type": "image/png",
+   "form_factor": "narrow",
+   "label": "الزيارات"
+  },
+  {
+   "src": "store/4.png",
+   "sizes": "1080x1920",
+   "type": "image/png",
+   "form_factor": "narrow",
+   "label": "الصندوق"
   }
  ]
 }
