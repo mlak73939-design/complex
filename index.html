@@ -838,7 +838,7 @@ function patientForm(p){
     <label class="full">ملاحظات<textarea id="fNotes" rows="2">${esc(p?.notes)}</textarea></label>
     ${!p?`<div class="full" style="border-top:1px dashed var(--line);margin-top:4px;padding-top:10px"><b>🩺 شنو يريد المريض اليوم؟</b> <small style="color:var(--mut)">(اختار القسم وبعدين الشغلات، والمجموع يطلع وحده)</small></div>
     <label>القسم<select id="fSec"><option value="">— بس تسجيل، بدون زيارة —</option>${opts(SECTIONS)}</select></label><label>التاريخ<input type="date" id="fDate" value="${today()}"></label>
-    <label class="full">الخدمة / الفحص<input id="fServ" placeholder="اختار من الأزرار تحت، أو اكتب"></label><div class="full" id="fPick"></div>
+    <div class="full" id="fUnl" style="display:none"></div><label class="full">الخدمة / الفحص<input id="fServ" placeholder="اختار من الأزرار تحت، أو اكتب"></label><div class="full" id="fPick"></div>
     <label>المبلغ الكلي (د.ع)<input id="fAmt" inputmode="numeric" dir="ltr"></label><label>المدفوع الآن (د.ع)<input id="fPaid" inputmode="numeric" dir="ltr" placeholder="إذا فارغ = دفع كامل"></label>`
     :(()=>{ const pv=S.visits.filter(v=>v.patientId===p.id).sort(byDate).slice(0,5); return pv.length&&!isViewer?`<div class="full" style="border-top:1px dashed var(--line);margin-top:4px;padding-top:10px"><b>💰 أسعار زياراته</b> <small style="color:var(--mut)">(اضغط ✏️ حتى تعدّل السعر أو الشغلات)</small>${pv.map(v=>`<div style="display:flex;gap:8px;align-items:center;justify-content:space-between;border:1px solid var(--line);border-radius:10px;padding:6px 10px;margin:6px 0"><span><small class="n">${esc(v.date)}</small> · ${esc(v.section)}<br><b>${esc(v.service||"—")}</b></span><span class="n" style="white-space:nowrap">${money(v.amount)}${debtOf(v)?`<br><small style="color:var(--acc)">باقي ${money(debtOf(v))}</small>`:""}</span><button type="button" class="btn sm sec" data-a="editVisit" data-id="${esc(v.id)}">✏️</button></div>`).join("")}</div>`:""; })()}</div>
     <div class="acts"><button class="btn sec" data-a="close">إلغاء</button><button class="btn" data-a="savePatient" data-id="${esc(p?.id||"")}">حفظ</button></div>`);
@@ -882,7 +882,7 @@ function visitForm(pid,pname){
       :`<label class="full">المريض * (اكتب الاسم واختار من القائمة)<input id="fPsel" list="plist" autocomplete="off"><datalist id="plist">${S.patients.map(x=>`<option value="${esc(x.name)} | ${esc(x.phone||"بدون رقم")} | ${esc(x.id.slice(0,5))}"></option>`).join("")}</datalist></label>`}
     <label>القسم *<select id="fSec">${opts(SECTIONS)}</select></label>
     <label>التاريخ<input type="date" id="fDate" value="${today()}"></label>
-    <label class="full">الخدمة / الفحص<input id="fServ" placeholder="مثال: تنظيف بشرة، تحليل CBC"></label><div class="full" id="fPick"></div>
+    <div class="full" id="fUnl" style="display:none"></div><label class="full">الخدمة / الفحص<input id="fServ" placeholder="مثال: تنظيف بشرة، تحليل CBC"></label><div class="full" id="fPick"></div>
     <label>المبلغ الكلي (د.ع)<input id="fAmt" inputmode="numeric" dir="ltr"></label>
     <label>المدفوع الآن (د.ع)<input id="fPaid" inputmode="numeric" dir="ltr" placeholder="إذا فارغ = دفع كامل"></label>
     <label class="full">ملاحظات<textarea id="fNotes" rows="2"></textarea></label><label>كود خصم (اختياري)<input id="fCoup" dir="ltr" autocomplete="off" style="text-transform:uppercase"></label><div id="fCoupI" style="font-size:13px;align-self:end"></div></div>
@@ -901,12 +901,16 @@ document.addEventListener("focusout",e=>{ const el=e.target; if(!isMoneyInp(el))
   if(!/^\d+(\.\d+)?$/.test(raw)) return; const n=parseFloat(raw); if(!(n>0&&n<1000)) return; el.value=String(Math.round(n*1000)); el.dispatchEvent(new Event("input",{bubbles:true}));
   if(!K1000_TIP){ K1000_TIP=true; toast(`💵 ${raw} صارت ${Math.round(n*1000).toLocaleString("en-US")} (الأرقام تنكتب بالألف)`,3500); } },true);
 /* ---------- 🩺 اختيار خدمات القسم بأسعارها (كل الأقسام) — الأسعار يحددها المالك من «💲 الخدمات والأسعار» ---------- */
-let PICKED=[], LAST_RC=null;
-function svcPickWire(pre){ PICKED=[]; const fs=$("fServ"), fsec=$("fSec"), pk=$("fPick"); if(!fs||!fsec) return;
-  const PL=[...(S.m_prices||[]).filter(x=>x.sec!==LAB_SEC&&!x.hid),...labList().map(x=>({id:"t:"+normKw(x.name),name:x.name,price:+x.price||0,sec:LAB_SEC,note:x.note||""}))];
+let PICKED=[], LAST_RC=null, SVC_ALL=false;
+/* 🔓 SVC_ALL: لمن ينكتب رمز الإخفاء بالمربع الصغير فوك «الخدمة / الفحص»، تطلع كل الشغلات والتحاليل حتى المخفية */
+const svcPL=()=>{ const B=[...(S.m_prices||[]).filter(x=>x.sec!==LAB_SEC&&!x.hid),...labList().map(x=>({id:"t:"+normKw(x.name),name:x.name,price:+x.price||0,sec:LAB_SEC,note:x.note||""}))]; if(!SVC_ALL) return B;
+  const have=new Set(B.map(x=>x.id)); return [...B,...[...(S.m_prices||[]).filter(x=>x.hid&&x.sec!==LAB_SEC),...(HID.tests||[]).map(t=>({id:"t:"+t.k,name:t.name,price:+t.price||0,sec:LAB_SEC}))].filter(x=>!have.has(x.id)&&String(x.name||"").trim())]; };
+function svcPickWire(pre){ PICKED=[]; SVC_ALL=false; const fs=$("fServ"), fsec=$("fSec"), pk=$("fPick"); if(!fs||!fsec) return;
+  let PL=svcPL();
   const Lp=()=>PL.filter(x=>x.sec===fsec.value), PS=new Set(); let pq="";
-  (pre||[]).filter(Boolean).forEach(v=>{ const it=PL.find(x=>x.id===v)||PL.find(x=>x.sec===fsec.value&&normKw(x.name)===normKw(v)); if(it) PS.add(it.id); });
-  if(PL.length&&!$("prL")){ fs.setAttribute("list","prL"); fs.insertAdjacentHTML("afterend",`<datalist id="prL">${PL.map(x=>`<option value="${esc(x.name)}">${esc(x.sec||"")} · ${money(x.price)}</option>`).join("")}</datalist>`); }
+  const applyPre=()=>(pre||[]).filter(Boolean).forEach(v=>{ const it=PL.find(x=>x.id===v)||PL.find(x=>x.sec===fsec.value&&normKw(x.name)===normKw(v)); if(it) PS.add(it.id); }); applyPre();
+  const dlH=()=>PL.map(x=>`<option value="${esc(x.name)}">${esc(x.sec||"")} · ${money(x.price)}</option>`).join("");
+  if(PL.length&&!$("prL")){ fs.setAttribute("list","prL"); fs.insertAdjacentHTML("afterend",`<datalist id="prL">${dlH()}</datalist>`); }
   const fill=()=>{ if(PS.size) return; const n=fs.value.trim(), it=PL.find(x=>x.name===n&&x.sec===fsec.value)||PL.find(x=>x.name===n); if(!it) return; if(it.sec&&SECTIONS.includes(it.sec)) fsec.value=it.sec; $("fAmt").value=it.price; $("fAmt").dispatchEvent(new Event("input")); };
   fs.addEventListener("change",fill); fs.addEventListener("input",fill);
   const sync=()=>{ PICKED=Lp().filter(x=>PS.has(x.id)).map(x=>({id:x.id,name:x.name,price:+x.price||0})); };
@@ -921,7 +925,18 @@ function svcPickWire(pre){ PICKED=[]; const fs=$("fServ"), fsec=$("fSec"), pk=$(
       fs.value=PICKED.map(x=>x.name).join(" + "); $("fAmt").value=PICKED.reduce((t,x)=>t+x.price,0)||""; $("fAmt").dispatchEvent(new Event("input")); lite(); });
     pk.addEventListener("input",e=>{ if(e.target.id==="fPkQ"){ pq=e.target.value; lite(); } });
     pk.addEventListener("keydown",e=>{ if(e.target.id==="fPkQ"&&e.key==="Enter") e.preventDefault(); });
-    fsec.addEventListener("change",()=>{ PS.clear(); pq=""; sync(); rp(); }); }
+    fsec.addEventListener("change",()=>{ PS.clear(); pq=""; sync(); rp(); ubV(); }); }
+  /* المربع الصغير: للسكرتارية والمالك بس، ويبين بعد ما ينختار القسم */
+  const ub=$("fUnl"), canU=!!ub&&!isEmp&&!isViewer&&!!HID.h;
+  const ubV=()=>{ if(ub) ub.style.display=canU&&fsec.value?"":"none"; };
+  const ubLock=()=>{ if(!canU) return; ub.innerHTML=`<input id="fUnlQ" type="password" autocomplete="new-password" dir="ltr" aria-label="رمز" placeholder="•••" style="width:100%;max-width:180px;padding:5px 10px;font-size:14px;opacity:.7">`;
+    const q=$("fUnlQ"); q.addEventListener("keydown",e=>{ if(e.key==="Enter") e.preventDefault(); });
+    q.addEventListener("input",async()=>{ const v=String(q.value||"").trim(); if(v.length<4||v.length>20||SVC_ALL) return; let ok=false; try{ ok=await hidHash(v)===HID.h; }catch(e){} if(!ok||SVC_ALL||!document.body.contains(q)) return;
+      SVC_ALL=true; PL=svcPL(); applyPre(); const dl=$("prL"); if(dl) dl.innerHTML=dlH(); sync(); rp();
+      ub.innerHTML=`<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="tag">🔓 كل الشغلات ظاهرة</span><button type="button" class="btn sm sec" id="fUnlX">🔒 قفل</button></div>`;
+      $("fUnlX").addEventListener("click",e=>{ e.preventDefault(); e.stopPropagation(); SVC_ALL=false; PL=svcPL(); const had=PS.size; [...PS].forEach(id=>{ if(!PL.some(x=>x.id===id)) PS.delete(id); }); const dl2=$("prL"); if(dl2) dl2.innerHTML=dlH(); sync();
+        if(had!==PS.size){ fs.value=PICKED.map(x=>x.name).join(" + "); $("fAmt").value=PICKED.reduce((t,x)=>t+x.price,0)||""; $("fAmt").dispatchEvent(new Event("input")); } rp(); ubLock(); }); }); };
+  ubLock(); ubV();
   sync(); rp(); }
 const pickedItems=()=>PICKED.length&&val("fServ")===PICKED.map(x=>x.name).join(" + ")?PICKED.map(({name,price})=>({name,price})):[];
 function visitDone(rc,v){ LAST_RC=rc; const rest=Math.max(0,(+v.amount||0)-(+v.paid||0)), it=v.items||[];
@@ -933,7 +948,7 @@ const _prtRc=()=>{ if(LAST_RC) printPreview(LAST_RC); };
 const _editVisit=d=>{ if(isViewer) return; const v=S.visits.find(x=>x.id===d.id); if(!v) return;
   openModal(`<h2>✏️ تعديل الزيارة والسعر</h2><p style="margin:0 0 8px;color:var(--mut)">${esc(v.patientName||"")} · ${esc(v.date||"")}</p><div class="form">
     <label>القسم<select id="fSec">${opts(SECTIONS,v.section)}</select></label><label>اللي دفعه لحد هسه<input value="${money(v.paid)}" disabled></label>
-    <label class="full">الخدمة / الفحص<input id="fServ" value="${esc(v.service||"")}"></label><div class="full" id="fPick"></div>
+    <div class="full" id="fUnl" style="display:none"></div><label class="full">الخدمة / الفحص<input id="fServ" value="${esc(v.service||"")}"></label><div class="full" id="fPick"></div>
     <label>المبلغ الكلي (السعر) د.ع<input id="fAmt" inputmode="numeric" dir="ltr" value="${+v.amount||0}"></label><div id="fAmtI" style="align-self:end;font-size:14px"></div>
     <label class="full">ملاحظات<textarea id="fNotes" rows="2">${esc(v.notes||"")}</textarea></label></div>
     <div class="acts"><button class="btn sec" data-a="close">إلغاء</button><button class="btn" data-a="saveVisitEdit" data-id="${esc(v.id)}">حفظ التعديل</button></div>`);
@@ -1487,6 +1502,7 @@ A.matCard=d=>{ const Z=matSets(), k=d.k, money3=["bv","sv","pf"].includes(k);
 
 /* ---------- 📢 «شنو الجديد»: لمن ينزل تحديث، كل واحد يشوف مميزاته أول ما يفتح، والكادر يوصلهم إشعار ntfy ---------- */
 const CHANGES=[
+ {v:"6.0",d:"2026-12-06",items:["🧾 تحسينات صغيرة بشاشة «مريض جديد» و«زيارة جديدة»"]},
  {v:"5.9",d:"2026-12-04",items:["🗑️ مدير كل قسم يسجّل التالف من مواد قسمه وسببه، وينقص من الجرد وحده","✅ ويسجّل شكد استعمل من كل مادة، والعدّادات تطلع جنب الكمية","📋 «سجل الاستعمال والتالف» بالجرد: منو سجّل، شكد، وليش، ومجموع الشهر","🔍 زر بحث فوك للسكرتارية يدوّر على المرضى بسرعة"]},
  {v:"5.8",d:"2026-12-02",items:["🎫 صفحة «الدور»: لكل قسم أسماء المرضى وترتيبهم، منو داخل هسه ومنو بعده","▶ زر «التالي» ينادي اللي بعده، وتكدر تقدّم أو تأخّر أو تشيل أي واحد","➕ تضيف للدور بالاسم، أو بضغطة من مرضى اليوم، أو من ملف المريض، أو بعد حفظ الزيارة","📺 «شاشة الدور» للتلفزيون بصالة الانتظار، وتكدر تخليها تنادي بالصوت","🔢 الرقم الحالي يطلع للمرضى بتطبيقهم بـ«دوري بالعيادة»"]},
  {v:"5.7",d:"2026-12-02",items:["📦 مواد الجرد تطلع بالمخزن نفسها، وأي إدخال أو صرف أو تالف من المخزن يتغيّر بالجرد وحده","🏷️ مسح الباركود بالمخزن يلكى مواد الجرد هم","⬇️ Excel المخزن يطلّع مواد المخزن والجرد سوية"]},
