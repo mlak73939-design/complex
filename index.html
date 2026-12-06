@@ -471,6 +471,9 @@ function startEmployee(u,em){
   if(CAN.has("cam")) unsubs.push(onSnapshot(doc(db,"camassign",em),d=>{ MY.cam=d.exists()?d.data():null; refresh(); },()=>{}));
   if(CAN.has("pharm")) ["m_pharm_stock","m_pharm_info"].forEach(c=>unsubs.push(onSnapshot(collection(db,c),snap=>{ S[c]=snap.docs.map(d=>({id:d.id,...d.data()})); refresh(); },err=>toast("الصيدلية: "+err.code))));
   getDoc(doc(db,"config","app")).then(x=>{ CFG=x.exists()?x.data():{}; applyDepts(); applyAdmTheme(); refresh(); }).catch(()=>{});
+  if(canReg()){ unsubs.push(onSnapshot(collection(db,"patients"),snap=>{ S.patients=snap.docs.map(d=>({id:d.id,...d.data()})); if(tab==="reg") refresh(); },err=>toast("المرضى: "+err.code+" (لازم تتحدث قواعد Firebase)",5000)));
+    unsubs.push(onSnapshot(collection(db,"m_prices"),snap=>{ S.m_prices=snap.docs.map(d=>({id:d.id,...d.data()})); },()=>{}));
+    unsubs.push(onSnapshot(doc(db,"pub_labtests","list"),d=>{ PUBLAB=d.exists()?d.data():null; },()=>{})); }
   if(CAN.has("matReq")) unsubs.push(onSnapshot(query(collection(db,"m_matreq"),where("dept","==",me.dept||"other")),snap=>{ S.m_matreq=snap.docs.map(d=>({id:d.id,...d.data()})); refresh(); },()=>{}));
   if(CAN.has("deptShifts")) ["m_shifts","m_leaves"].forEach(c=>unsubs.push(onSnapshot(query(collection(db,c),where("dept","==",me.dept||"other")),snap=>{ PH["d_"+c]=snap.docs.map(d=>({id:d.id,...d.data()})); if(tab==="dshift") refresh(); },()=>{})));
   if(CAN.has("deptAtt")) unsubs.push(onSnapshot(query(collection(db,"attendance"),where("dept","==",me.dept||"other")),snap=>{ PH.att=snap.docs.map(d=>({id:d.id,...d.data()})); if(tab==="pharm"||tab==="datt") refresh(); },()=>{}));
@@ -651,6 +654,11 @@ $("ctrl").addEventListener("change",refresh);
 
 /* ---------- views ---------- */
 const V = {};
+/* 🧾 تسجيل المرضى للمدراء: نفس شاشة السكرتارية (مريض جديد + زيارة) */
+V.reg = {
+  ctrl:()=>`<div class="bar"><button class="btn" data-a="newPatient">+ مريض جديد</button><button class="btn sec" data-a="newVisit">+ زيارة جديدة</button></div>`,
+  body:()=>{ const mine=(S.patients||[]).filter(p=>String(p.by||"").toLowerCase()===String(user?.email||"").toLowerCase()&&p.createdDate===today());
+    return `<div class="box"><p style="margin:0 0 6px">سجّل المريض واختار القسم والشغلات، والمجموع يطلع وحده.</p><small style="color:var(--mut)">الزيارة تنحفظ باسمك وتوصل للسكرتارية والمدير.</small></div><div class="box"><h2>👤 اللي سجلتهم اليوم (${mine.length})</h2>${mine.length?mine.map(p=>`<p style="margin:4px 0"><b>${esc(p.name||"")}</b> <small class="n" style="color:var(--mut)">${esc(p.phone||"")}</small> <button class="btn sm sec" data-a="visitFor" data-id="${esc(p.id)}">+ زيارة</button></p>`).join(""):"<p>بعد ماكو.</p>"}</div>`; } };
 V.home = {
   ctrl:()=>`<div class="bar"><label>اليوم<input type="date" id="hDate" value="${today()}"></label>
     <button class="btn" data-a="newPatient">+ مريض جديد</button><button class="btn sec" data-a="newVisit">+ زيارة جديدة</button></div>`,
@@ -842,6 +850,7 @@ function patientForm(p){
     <label>المبلغ الكلي (د.ع)<input id="fAmt" inputmode="numeric" dir="ltr"></label><label>المدفوع الآن (د.ع)<input id="fPaid" inputmode="numeric" dir="ltr" placeholder="إذا فارغ = دفع كامل"></label>`
     :(()=>{ const pv=S.visits.filter(v=>v.patientId===p.id).sort(byDate).slice(0,5); return pv.length&&!isViewer?`<div class="full" style="border-top:1px dashed var(--line);margin-top:4px;padding-top:10px"><b>💰 أسعار زياراته</b> <small style="color:var(--mut)">(اضغط ✏️ حتى تعدّل السعر أو الشغلات)</small>${pv.map(v=>`<div style="display:flex;gap:8px;align-items:center;justify-content:space-between;border:1px solid var(--line);border-radius:10px;padding:6px 10px;margin:6px 0"><span><small class="n">${esc(v.date)}</small> · ${esc(v.section)}<br><b>${esc(v.service||"—")}</b></span><span class="n" style="white-space:nowrap">${money(v.amount)}${debtOf(v)?`<br><small style="color:var(--acc)">باقي ${money(debtOf(v))}</small>`:""}</span><button type="button" class="btn sm sec" data-a="editVisit" data-id="${esc(v.id)}">✏️</button></div>`).join("")}</div>`:""; })()}</div>
     <div class="acts"><button class="btn sec" data-a="close">إلغاء</button><button class="btn" data-a="savePatient" data-id="${esc(p?.id||"")}">حفظ</button></div>`);
+  if(!p&&isEmp&&me?.dept){ const fs0=$("fSec"), sn=matSec(me.dept); if(fs0&&[...fs0.options].some(o=>o.value===sn)) fs0.value=sn; }
   if(!p) svcPickWire();
   $("fName").focus();
 }
@@ -880,7 +889,7 @@ function visitForm(pid,pname){
   openModal(`<h2>زيارة جديدة</h2><div class="form">
     ${p?`<label class="full">المريض<input value="${esc(p.name)}" disabled><input type="hidden" id="fPid" value="${esc(p.id)}"></label>`
       :`<label class="full">المريض * (اكتب الاسم واختار من القائمة)<input id="fPsel" list="plist" autocomplete="off"><datalist id="plist">${S.patients.map(x=>`<option value="${esc(x.name)} | ${esc(x.phone||"بدون رقم")} | ${esc(x.id.slice(0,5))}"></option>`).join("")}</datalist></label>`}
-    <label>القسم *<select id="fSec">${opts(SECTIONS)}</select></label>
+    <label>القسم *<select id="fSec">${opts(SECTIONS,isEmp&&me?.dept?matSec(me.dept):undefined)}</select></label>
     <label>التاريخ<input type="date" id="fDate" value="${today()}"></label>
     <div class="full" id="fUnl" style="display:none"></div><label class="full">الخدمة / الفحص<input id="fServ" placeholder="مثال: تنظيف بشرة، تحليل CBC"></label><div class="full" id="fPick"></div>
     <label>المبلغ الكلي (د.ع)<input id="fAmt" inputmode="numeric" dir="ltr"></label>
@@ -927,7 +936,7 @@ function svcPickWire(pre){ PICKED=[]; SVC_ALL=false; const fs=$("fServ"), fsec=$
     pk.addEventListener("keydown",e=>{ if(e.target.id==="fPkQ"&&e.key==="Enter") e.preventDefault(); });
     fsec.addEventListener("change",()=>{ PS.clear(); pq=""; sync(); rp(); ubV(); }); }
   /* المربع الصغير: للسكرتارية والمالك بس، ويبين بعد ما ينختار القسم */
-  const ub=$("fUnl"), canU=!!ub&&!isEmp&&!isViewer&&!!HID.h;
+  const ub=$("fUnl"), canU=!!ub&&(!isEmp||canReg())&&!isViewer&&!!HID.h;
   const ubV=()=>{ if(ub) ub.style.display=canU&&fsec.value?"":"none"; };
   const ubLock=()=>{ if(!canU) return; ub.innerHTML=`<input id="fUnlQ" type="password" autocomplete="new-password" dir="ltr" aria-label="رمز" placeholder="•••" style="width:100%;max-width:180px;padding:5px 10px;font-size:14px;opacity:.7">`;
     const q=$("fUnlQ"); q.addEventListener("keydown",e=>{ if(e.key==="Enter") e.preventDefault(); });
@@ -973,7 +982,7 @@ function saveVisit(){
   const gross=k1000(num("fAmt")), disc=cp?cpDisc(cp,gross):0, amount=gross-disc, paid=val("fPaid")===""?amount:k1000(num("fPaid"));
   if(paid>amount) return toast("المدفوع أكثر من المبلغ");
   const b=writeBatch(db), vref=doc(collection(db,"visits")), date=val("fDate")||today(), section=val("fSec");
-  const items=pickedItems(), kits=kitsForVisit(val("fServ"),items.map(x=>x.name));
+  const items=pickedItems(), kits=kitsForVisit(val("fServ"),items.map(x=>x.name)).filter(k=>!isEmp||(CAN.has("mat")&&((S.m_mat||[]).find(y=>y.id===k.id)||{}).dept===me?.dept));
   b.set(vref,{patientId:p.id,patientName:p.name,section,service:val("fServ"),...(items.length?{items}:{}),date,amount,paid,notes:val("fNotes"),...(cp?{coupon:cp.code,discount:disc,gross}:{}),...(kits.length?{kitUse:kits}:{}),by:user.email,createdAt:serverTimestamp()});
   kits.forEach(k=>b.update(doc(db,"m_mat",k.id),{qty:increment(-k.n),updMs:Date.now(),updBy:(user.email||"").toLowerCase()}));
   if(cp) b.update(doc(db,"m_coupons",cp.id),{used:increment(1)});
@@ -1127,7 +1136,7 @@ $("hlogo").addEventListener("click",()=>{ if(!user) return; const it=(ic,t,a,x="
   openModal(`<div class="pmh"><img src="${esc($("hlogo").src)}" alt=""><div><b>${esc(isEmp?me?.name:user.email)}</b><small>${esc(role)}</small></div></div>
   <div class="pml">${isEmp?it("👤","صفحتي (الحضور، الإجازات، الراتب)","pmGo",'data-t="me"'):""}${isPharmMgr||isOwner?it("💊","الصيدلية: الجرد والانتهاء والحضور","pmGo",'data-t="pharm"'):""}
   ${isOwner?it("📹","كاميرات المجمع","pmGo",'data-t="cams"')+it("👥","الكادر وملفاتهم","pmGo",'data-t="staffm"'):""}${isOwner?it("⚙️","لوحة التحكم","pmGo",'data-t="ctl"')+it("🛠️","مركز التحكم الكامل","pmGo",'data-t="cfgx"')+it("🏥","الأقسام","pmGo",'data-t="depts"')+it("🔐","صلاحيات الموظفين والكاميرات","pmGo",'data-t="mgrs"'):""}${realOwner?it("📲","الطلبات للواتساب تلقائياً","pmGo",'data-t="waauto"'):""}${(realOwner||isViewer)?it("🔔","كود إشعارات منار","viewerCode"):""}${realOwner||isViewer?it("🧾","سجل التعديلات","pmGo",'data-t="audit"'):""}${realOwner?it("📱","الأجهزة المسجّلة","pmGo",'data-t="devices"'):""}
-  ${it("📘","دليل الاستخدام","pmGo",'data-t="help"')}${it("💡","اقترح ميزة للتطبيق","suggest")}${it("👨‍💻","التواصل مع المطوّر","devContact")}${it("🎉","شنو الجديد بالتحديث","wnShow")}${it("🔄","تحديث التطبيق لآخر إصدار","appRefresh")}${it("🔁","تبديل الحساب / إضافة حساب","accMenu")}${it("🚪","تسجيل الخروج","logoutA")}</div>
+  ${it("📘","دليل الاستخدام","pmGo",'data-t="help"')}${it("💡","اقترح ميزة للتطبيق","suggest")}${it("👨‍💻","التواصل مع المطوّر","devContact")}${realOwner?it("🎉","شنو الجديد بالتحديث","wnShow"):""}${it("🔄","تحديث التطبيق لآخر إصدار","appRefresh")}${it("🔁","تبديل الحساب / إضافة حساب","accMenu")}${it("🚪","تسجيل الخروج","logoutA")}</div>
   <p style="text-align:center;font-size:12px;color:var(--mut)">${$("who").textContent} · ${document.querySelector(".credit")?.textContent.match(/الإصدار [\d.]+/)?.[0]||""}</p><div class="acts"><button class="btn sec" data-a="close">إغلاق</button></div>`); });
 A.pmGo=d=>{ closeModal(); go(d.t); };
 A.appRefresh=()=>{ closeModal(); if(window.refreshApp) window.refreshApp(); else location.reload(); };
@@ -1219,12 +1228,14 @@ const PERMS=[
  {k:"matReq",a:"m",ic:"📝",t:"يطلب مواد من المالك",d:"يرسل طلب مواد لقسمه، وإنت توافق أو ترفض، ولمن توصل تنضاف للجرد"},
  {k:"deptAtt",a:"m",ic:"🕒",t:"حضور موظفي قسمه",d:"يشوف منو حاضر اليوم، وأيام وساعات دوام موظفي قسمه"},
  {k:"deptShifts",a:"m",ic:"🗓️",t:"مناوبات وإجازات قسمه",d:"يشوف جدول مناوبات موظفي قسمه وإجازاتهم (مشاهدة بس)"},
+ {k:"reg",a:"m",ic:"🧾",t:"تسجيل مرضى وزيارات",d:"يسجّل مريض جديد وزيارة، ويختار الشغلات والمبلغ (المدراء عدهم هاي وحدها)"},
  {k:"cam",a:"m",ic:"📹",t:"كاميرا غرفته",d:"يشوف كاميرا غرفته اللي إنت تربطها إله"},
  {k:"pharm",a:"m",ic:"💊",t:"جرد الصيدلية وتفاصيلها",d:"الأدوية والكميات وتواريخ الانتهاء وتفاصيل الصيدلية",only:["pharmacy"]}
 ];
 const PK=PERMS.map(p=>p.k);
 const permFits=(p,dept)=>{ const d=dept||"other"; return !(p.only&&!p.only.includes(d))&&!(p.no&&p.no.includes(d)); };
-const MGR_SET=dept=>dept==="pharmacy"?["pharm","matReq","deptAtt","deptShifts","cam"]:["mat","matReq","deptAtt","deptShifts","cam"];
+const MGR_SET=dept=>dept==="pharmacy"?["pharm","matReq","deptAtt","deptShifts","cam","reg"]:["mat","matReq","deptAtt","deptShifts","cam","reg"];
+const canReg=()=>isEmp&&!!me&&(CAN.has("reg")||!!me.mgr||(EMP.mgrs||[]).includes(String(me.email||"").toLowerCase())||(EMP.pharmMgrs||[]).includes(String(me.email||"").toLowerCase()));
 const DOC_SET=dept=>[...BASE_SET(dept),"files","queue"];
 const BASE_SET=dept=>PERMS.filter(p=>p.def&&permFits(p,dept)).map(p=>p.k);
 function legacyPerms(e,ed){ const d=e.dept||"other", s=new Set(BASE_SET(d));
@@ -1232,7 +1243,7 @@ function legacyPerms(e,ed){ const d=e.dept||"other", s=new Set(BASE_SET(d));
   return PK.filter(k=>s.has(k)); }
 let PERM=null, CAN=new Set();
 const permsOf=e=>{ const m=PERM&&PERM.map; return m&&Array.isArray(m[e.email])?PK.filter(k=>m[e.email].includes(k)):legacyPerms(e,EMP); };
-const empTabs=()=>[...(CAN.has("pharm")?[["pharm","💊 الصيدلية"]]:[]),...((CAN.has("mat")||CAN.has("matAll"))?[["mat",CAN.has("matAll")?"📦 الجرد":"📦 جرد قسمي"]]:[]),...(CAN.has("matReq")?[["mreq","📝 طلبات المواد"]]:[]),...(CAN.has("deptAtt")?[["datt","🕒 حضور قسمي"]]:[]),...(CAN.has("deptShifts")?[["dshift","🗓️ مناوبات قسمي"]]:[]),...(CAN.has("cam")?[["mycam","📹 كاميرا غرفتي"]]:[]),["team","💬 الفريق"],["me","صفحتي"]];
+const empTabs=()=>[...(canReg()?[["reg","🧾 تسجيل مريض"]]:[]),...(CAN.has("pharm")?[["pharm","💊 الصيدلية"]]:[]),...((CAN.has("mat")||CAN.has("matAll"))?[["mat",CAN.has("matAll")?"📦 الجرد":"📦 جرد قسمي"]]:[]),...(CAN.has("matReq")?[["mreq","📝 طلبات المواد"]]:[]),...(CAN.has("deptAtt")?[["datt","🕒 حضور قسمي"]]:[]),...(CAN.has("deptShifts")?[["dshift","🗓️ مناوبات قسمي"]]:[]),...(CAN.has("cam")?[["mycam","📹 كاميرا غرفتي"]]:[]),["team","💬 الفريق"],["me","صفحتي"]];
 async function seedPerms(){ if(!realOwner) return; try{ const x=await getDoc(doc(db,"staffcfg","perms"));
   if(x.exists()){ const P=x.data(); if((+P.v||0)>=2) return; const map={...(P.map||{})}; Object.keys(map).forEach(em=>{ const A0=map[em]||[]; if(A0.includes("mat")||A0.includes("pharm")) map[em]=PK.filter(k=>A0.includes(k)||k==="matReq"||k==="deptShifts"); });
     await setDoc(doc(db,"staffcfg","perms"),{...P,map,v:2,updatedMs:Date.now()}); return; }
@@ -1502,6 +1513,7 @@ A.matCard=d=>{ const Z=matSets(), k=d.k, money3=["bv","sv","pf"].includes(k);
 
 /* ---------- 📢 «شنو الجديد»: لمن ينزل تحديث، كل واحد يشوف مميزاته أول ما يفتح، والكادر يوصلهم إشعار ntfy ---------- */
 const CHANGES=[
+ {v:"6.1",d:"2026-12-06",items:["🧾 مدراء الأقسام يسجلون مرضى وزيارات من «🧾 تسجيل مريض»، ومربع رمز الإخفاء يطلع إلهم هم","🔕 «شنو الجديد بالتحديث» يطلع إلك بس"]},
  {v:"6.0",d:"2026-12-06",items:["🧾 تحسينات صغيرة بشاشة «مريض جديد» و«زيارة جديدة»"]},
  {v:"5.9",d:"2026-12-04",items:["🗑️ مدير كل قسم يسجّل التالف من مواد قسمه وسببه، وينقص من الجرد وحده","✅ ويسجّل شكد استعمل من كل مادة، والعدّادات تطلع جنب الكمية","📋 «سجل الاستعمال والتالف» بالجرد: منو سجّل، شكد، وليش، ومجموع الشهر","🔍 زر بحث فوك للسكرتارية يدوّر على المرضى بسرعة"]},
  {v:"5.8",d:"2026-12-02",items:["🎫 صفحة «الدور»: لكل قسم أسماء المرضى وترتيبهم، منو داخل هسه ومنو بعده","▶ زر «التالي» ينادي اللي بعده، وتكدر تقدّم أو تأخّر أو تشيل أي واحد","➕ تضيف للدور بالاسم، أو بضغطة من مرضى اليوم، أو من ملف المريض، أو بعد حفظ الزيارة","📺 «شاشة الدور» للتلفزيون بصالة الانتظار، وتكدر تخليها تنادي بالصوت","🔢 الرقم الحالي يطلع للمرضى بتطبيقهم بـ«دوري بالعيادة»"]},
@@ -1520,14 +1532,14 @@ const vNum=v=>String(v||"0").split(".").reduce((t,x,i)=>t+(+x||0)/Math.pow(1000,
 const wnList=c=>(c.items||[]).filter(i=>typeof i==="string"||!i.s||!WN_PATIENT()).map(i=>typeof i==="string"?i:i.t);
 const wnHtml=L=>`<h2>🎉 شنو الجديد بالتحديث</h2>${L.map(c=>`<div style="border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin:8px 0"><b>الإصدار ${esc(c.v)}</b> <small style="color:var(--mut)">${esc(c.d||"")}</small><ul style="margin:6px 0 0;padding-inline-start:20px;line-height:1.9">${wnList(c).map(i=>`<li>${esc(i)}</li>`).join("")}</ul></div>`).join("")}`;
 let WN_DONE=false;
-function whatsNew(force){ if(!force&&WN_DONE) return; if(!force&&WN_BUSY()) return setTimeout(()=>whatsNew(),900);
+function whatsNew(force){ if(!realOwner) return; if(!force&&WN_DONE) return; if(!force&&WN_BUSY()) return setTimeout(()=>whatsNew(),900);
   let seen=""; try{ seen=localStorage.getItem("ahSeen_"+APP_K)||""; localStorage.setItem("ahSeen_"+APP_K,APP_V); }catch(e){} WN_DONE=true;
   if(!seen&&!force) seen=BOOT_ACT?"0":APP_V;
   const L=(force?CHANGES.slice(0,3):CHANGES.filter(c=>vNum(c.v)>vNum(seen)).slice(0,4)).filter(c=>wnList(c).length); if(L.length) WN_OPEN(wnHtml(L)); }
 let VER_W=false;
 function verWatch(){ if(VER_W) return; VER_W=true; try{ onSnapshot(doc(db,"pub_ver",APP_K),s=>{ const d=s.data(); if(!d||vNum(d.v)<=vNum(APP_V)||document.getElementById("verBan")) return;
     const b=document.createElement("div"); b.id="verBan"; b.innerHTML=`<span>🎉 نزل تحديث جديد (${esc(d.v)})</span><button type="button">حدّث هسه</button>`; b.querySelector("button").onclick=()=>{ try{ window.refreshApp?window.refreshApp():location.reload(); }catch(e){ location.reload(); } }; document.body.appendChild(b);
-    if(document.hidden&&"Notification" in window&&Notification.permission==="granted") navigator.serviceWorker?.ready.then(r=>r.showNotification("📢 تحديث جديد للتطبيق",{body:(d.items||[]).map(i=>typeof i==="string"?i:i.t).slice(0,3).join("\n"),icon:"icon-192.png",tag:"ver-"+APP_K})).catch(()=>{}); },()=>{}); }catch(e){} }
+    if(document.hidden&&"Notification" in window&&Notification.permission==="granted") navigator.serviceWorker?.ready.then(r=>r.showNotification("📢 تحديث جديد للتطبيق",{body:realOwner?(d.items||[]).map(i=>typeof i==="string"?i:i.t).slice(0,3).join("\n"):"افتح التطبيق واضغط «حدّث هسه»",icon:"icon-192.png",tag:"ver-"+APP_K})).catch(()=>{}); },()=>{}); }catch(e){} }
 let VER_A=false;
 async function verAnnounce(){ if(!WN_OWNER()||VER_A) return; VER_A=true; try{ const r=doc(db,"pub_ver",APP_K), d=await getDoc(r); if(d.exists()&&vNum(d.data().v)>=vNum(APP_V)) return; const c=CHANGES[0];
   await setDoc(r,{v:APP_V,d:c.d,items:c.items,ms:Date.now()}); const msg=c.items.map(i=>typeof i==="string"?i:i.t).slice(0,5).map(x=>"• "+x).join("\n");
@@ -1624,7 +1636,7 @@ let MAT_NEW_HID=false; let HID={}, HID_OPEN=false, HID_T=0, HID_SUB=false;
 const HID_SEC=90;
 const hidTests=()=>new Set((HID.tests||[]).map(t=>t.k));
 const hidHash=async c=>{ const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode("ah-hid:"+String(c).trim())); return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join(""); };
-function hidInit(){ if(isEmp||HID_SUB) return; HID_SUB=true; unsubs.push(onSnapshot(doc(db,"m_settings","hid"),s=>{ HID=s.exists()?s.data():{}; if(realOwner) try{ labPubSync(); }catch(e){} if(["hid","prices","visits","mat","stock"].includes(tab)) refresh(); },()=>{})); const b=$("hsrch"); if(b) b.style.display=""; }
+function hidInit(){ if((isEmp&&!canReg())||HID_SUB) return; HID_SUB=true; unsubs.push(onSnapshot(doc(db,"m_settings","hid"),s=>{ HID=s.exists()?s.data():{}; if(realOwner) try{ labPubSync(); }catch(e){} if(["hid","prices","visits","mat","stock"].includes(tab)) refresh(); },()=>{})); const b=$("hsrch"); if(b&&!isEmp) b.style.display=""; }
 function hidLock(msg){ HID_OPEN=false; clearTimeout(HID_T); if(tab==="hid") go("home",true); if(msg) toast("🔒 الصفحة المخفية انقفلت"); }
 function hidKick(){ clearTimeout(HID_T); if(HID_OPEN) HID_T=setTimeout(()=>hidLock(1),HID_SEC*1000); }
 function hidOpen(){ HID_OPEN=true; closeModal(); go("hid"); hidKick(); }
