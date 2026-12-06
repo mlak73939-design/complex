@@ -646,7 +646,7 @@ function playIntroOld(owner,email){
 const TABS = [["home","الرئيسية"],["team","💬 دردشة الفريق"],["ctl","⚙️ لوحة التحكم",1],["cfgx","🛠️ مركز التحكم",1,"m"],["swap","🔄 تبديل المناوبات",1,"m"],["kpi","📺 شاشة المؤشرات",1,"m"],["sprices","💲 أسعار الموردين",1,"m"],["certs","📜 شهادات الكادر",1,"m"],["badges","🪪 باجات الموظفين",1,"m"],["secs","🧾 السكرتارية",1,"m"],["waauto","📲 الطلبات للواتساب",1,"m"],["purch","🚚 الموردين والمشتريات",1,"m"],["incent","🎁 الحوافز",1,"m"],["depts","🏥 الأقسام",1,"m"],["patients","المرضى"],["visits","الزيارات"],["queue","🎫 الدور"],["debts","الديون"],["cash","💵 الصندوق"],["prices","💲 الخدمات والأسعار"],["equip","🔧 صيانة الأجهزة",1,"m"],["odocs","📑 الوثائق",1,"m"],["expenses","المصاريف",1],["stock","المخزن",1],["reports","التقارير",1],["stats","📈 التحليلات",1],["bulk","📣 رسائل جماعية",1,"m"],["poster","🖼️ بوستر عرض",1,"m"],["board","📌 لوحة الكادر",1,"m"],["coupons","🎟️ الكوبونات",1,"m"],["staffm","الكادر",1],["pharm","الصيدلية",1],["cams","📹 الكاميرات",1],["mat","📦 الجرد",1],["mreq","📝 طلبات المواد",1],["mgrs","🔐 صلاحيات الموظفين",1,"m"],["audit","سجل التعديلات",2,"m"],["devices","الأجهزة",2,"m"],["help","دليل الاستخدام",0,"m"]];
 let tabHist=[];
 window.addEventListener("popstate",()=>{ if(!$("modal").classList.contains("hide")){ closeModal(); try{ history.pushState({},""); }catch(e){} return; } const t=tabHist.pop(); if(t) go(t,true); });
-function go(t,noPush){ if(t!=="hid"&&HID_OPEN){ HID_OPEN=false; clearTimeout(HID_T); } if(t==="hid"&&(isEmp||!HID_OPEN)) t="home"; if(isEmp&&![...empTabs().map(x=>x[0]),"help"].includes(t)) t="me"; if(!noPush&&tab&&tab!==t&&user){ tabHist.push(tab); try{ history.pushState({},""); }catch(e){} } tab=t; $("nav").innerHTML=(tabHist.length?`<button data-back="1" style="font-weight:800">→ رجوع</button>`:"")+(isEmp?empTabs():TABS.filter(x=>!x[3]&&(!x[2]||(x[2]===1&&isOwner)||(x[2]===2&&realOwner)))).map(([k,n])=>`<button data-t="${k}" class="${k===t?"on":""}">${n}</button>`).join(""); $("ctrl").innerHTML=V[t].ctrl(); refresh(); }
+function go(t,noPush){ if(t!=="hid"&&HID_OPEN){ HID_OPEN=false; clearTimeout(HID_T); } if(t==="hid"&&((isEmp&&!canHidEmp())||!HID_OPEN)) t=isEmp?"me":"home"; if(isEmp&&![...empTabs().map(x=>x[0]),"help",...(HID_OPEN?["hid"]:[])].includes(t)) t="me"; if(!noPush&&tab&&tab!==t&&user){ tabHist.push(tab); try{ history.pushState({},""); }catch(e){} } tab=t; $("nav").innerHTML=(tabHist.length?`<button data-back="1" style="font-weight:800">→ رجوع</button>`:"")+(isEmp?empTabs():TABS.filter(x=>!x[3]&&(!x[2]||(x[2]===1&&isOwner)||(x[2]===2&&realOwner)))).map(([k,n])=>`<button data-t="${k}" class="${k===t?"on":""}">${n}</button>`).join(""); $("ctrl").innerHTML=V[t].ctrl(); refresh(); }
 $("nav").addEventListener("click",e=>{ if(e.target.closest("button[data-back]")){ history.back(); return; } const b=e.target.closest("button[data-t]"); if(b) go(b.dataset.t); });
 let rfT=0; function refresh(){ if(!user||!V[tab]) return; clearTimeout(rfT); rfT=setTimeout(function run(){ if(!user||!V[tab]) return; if(document.getElementById("cin")){ rfT=setTimeout(run,500); return; } const a=document.activeElement; if(a&&a.closest&&a.closest("#body")&&/^(INPUT|TEXTAREA)$/.test(a.tagName)&&!/^(checkbox|radio|button)$/.test(a.type)){ rfT=setTimeout(run,700); return; } $("body").innerHTML=V[tab].body(); },60); }
 $("ctrl").addEventListener("input",refresh);
@@ -1235,6 +1235,7 @@ const PERMS=[
 const PK=PERMS.map(p=>p.k);
 const permFits=(p,dept)=>{ const d=dept||"other"; return !(p.only&&!p.only.includes(d))&&!(p.no&&p.no.includes(d)); };
 const MGR_SET=dept=>dept==="pharmacy"?["pharm","matReq","deptAtt","deptShifts","cam","reg"]:["mat","matReq","deptAtt","deptShifts","cam","reg"];
+const canHidEmp=()=>isEmp&&canReg()&&(CAN.has("mat")||CAN.has("matAll"));
 const canReg=()=>isEmp&&!!me&&(CAN.has("reg")||!!me.mgr||(EMP.mgrs||[]).includes(String(me.email||"").toLowerCase())||(EMP.pharmMgrs||[]).includes(String(me.email||"").toLowerCase()));
 const DOC_SET=dept=>[...BASE_SET(dept),"files","queue"];
 const BASE_SET=dept=>PERMS.filter(p=>p.def&&permFits(p,dept)).map(p=>p.k);
@@ -1513,6 +1514,7 @@ A.matCard=d=>{ const Z=matSets(), k=d.k, money3=["bv","sv","pf"].includes(k);
 
 /* ---------- 📢 «شنو الجديد»: لمن ينزل تحديث، كل واحد يشوف مميزاته أول ما يفتح، والكادر يوصلهم إشعار ntfy ---------- */
 const CHANGES=[
+ {v:"6.2",d:"2026-12-06",items:["🔍 مدراء الأقسام عدهم مربع بحث 🔍 فوك: الرمز يفتح المواد المخفية من جرد قسمهم بس"]},
  {v:"6.1",d:"2026-12-06",items:["🧾 مدراء الأقسام يسجلون مرضى وزيارات من «🧾 تسجيل مريض»، ومربع رمز الإخفاء يطلع إلهم هم","🔕 «شنو الجديد بالتحديث» يطلع إلك بس"]},
  {v:"6.0",d:"2026-12-06",items:["🧾 تحسينات صغيرة بشاشة «مريض جديد» و«زيارة جديدة»"]},
  {v:"5.9",d:"2026-12-04",items:["🗑️ مدير كل قسم يسجّل التالف من مواد قسمه وسببه، وينقص من الجرد وحده","✅ ويسجّل شكد استعمل من كل مادة، والعدّادات تطلع جنب الكمية","📋 «سجل الاستعمال والتالف» بالجرد: منو سجّل، شكد، وليش، ومجموع الشهر","🔍 زر بحث فوك للسكرتارية يدوّر على المرضى بسرعة"]},
@@ -1636,11 +1638,11 @@ let MAT_NEW_HID=false; let HID={}, HID_OPEN=false, HID_T=0, HID_SUB=false;
 const HID_SEC=90;
 const hidTests=()=>new Set((HID.tests||[]).map(t=>t.k));
 const hidHash=async c=>{ const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode("ah-hid:"+String(c).trim())); return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join(""); };
-function hidInit(){ if((isEmp&&!canReg())||HID_SUB) return; HID_SUB=true; unsubs.push(onSnapshot(doc(db,"m_settings","hid"),s=>{ HID=s.exists()?s.data():{}; if(realOwner) try{ labPubSync(); }catch(e){} if(["hid","prices","visits","mat","stock"].includes(tab)) refresh(); },()=>{})); const b=$("hsrch"); if(b&&!isEmp) b.style.display=""; }
-function hidLock(msg){ HID_OPEN=false; clearTimeout(HID_T); if(tab==="hid") go("home",true); if(msg) toast("🔒 الصفحة المخفية انقفلت"); }
+function hidInit(){ if((isEmp&&!canReg())||HID_SUB) return; HID_SUB=true; unsubs.push(onSnapshot(doc(db,"m_settings","hid"),s=>{ HID=s.exists()?s.data():{}; if(realOwner) try{ labPubSync(); }catch(e){} if(["hid","prices","visits","mat","stock"].includes(tab)) refresh(); },()=>{})); const b=$("hsrch"); if(b&&(!isEmp||canHidEmp())) b.style.display=""; }
+function hidLock(msg){ HID_OPEN=false; clearTimeout(HID_T); if(tab==="hid") go(isEmp?"me":"home",true); if(msg) toast("🔒 الصفحة المخفية انقفلت"); }
 function hidKick(){ clearTimeout(HID_T); if(HID_OPEN) HID_T=setTimeout(()=>hidLock(1),HID_SEC*1000); }
 function hidOpen(){ HID_OPEN=true; closeModal(); go("hid"); hidKick(); }
-const hidCheck=async el=>{ if(isEmp||!HID.h||!el) return; const v=String(el.value||"").trim(); if(v.length<4||v.length>20) return; try{ if(await hidHash(v)===HID.h){ el.value=""; el.dispatchEvent(new Event("input",{bubbles:true})); hidOpen(); } }catch(e){} };
+const hidCheck=async el=>{ if((isEmp&&!canHidEmp())||!HID.h||!el) return; const v=String(el.value||"").trim(); if(v.length<4||v.length>20) return; try{ if(await hidHash(v)===HID.h){ el.value=""; el.dispatchEvent(new Event("input",{bubbles:true})); hidOpen(); } }catch(e){} };
 document.addEventListener("input",e=>{ const t=e.target; if(t&&t.tagName==="INPUT"&&(t.id==="hsQ"||(t.closest&&t.closest("#ctrl")))&&(t.type==="text"||t.type==="search"||!t.type)) hidCheck(t); });
 ["pointerdown","keydown"].forEach(ev=>document.addEventListener(ev,()=>{ if(HID_OPEN) hidKick(); },{passive:true}));
 document.addEventListener("visibilitychange",()=>{ if(document.hidden&&HID_OPEN) hidLock(); });
@@ -1648,7 +1650,7 @@ document.addEventListener("visibilitychange",()=>{ if(document.hidden&&HID_OPEN)
 A.hsOpen=()=>{ openModal(`<h2>🔍 بحث</h2><div class="form"><label class="full">اسم المريض أو رقمه<input id="hsQ" type="search" autocomplete="off" placeholder="اكتب للبحث"></label></div><div id="hsR" style="margin-top:8px"></div><div class="acts"><button class="btn sec" data-a="close">إغلاق</button></div>`);
   const i=$("hsQ"), r=()=>{ const q=String(i.value||"").trim().toLowerCase(), L=q.length<2?[]:(S.patients||[]).filter(p=>(p.name||"").toLowerCase().includes(q)||(p.phone||"").includes(q)).slice(0,30); $("hsR").innerHTML=q.length<2?`<p style="color:var(--mut);margin:0">اكتب حرفين أو أكثر.</p>`:L.length?L.map(p=>`<button class="btn sec" style="display:block;width:100%;text-align:start;margin:4px 0" data-a="hsPick" data-id="${esc(p.id)}"><b>${esc(p.name||"")}</b> <small class="n" style="color:var(--mut)">${esc(p.phone||"")}</small></button>`).join(""):`<p style="color:var(--mut);margin:0">ماكو نتائج.</p>`; };
   i.addEventListener("input",r); r(); setTimeout(()=>i.focus(),60); };
-A.hsPick=d=>{ closeModal(); setTimeout(()=>A.showPatient&&A.showPatient(d),50); };
+A.hsPick=d=>{ closeModal(); setTimeout(()=>isEmp?visitForm(d.id):(A.showPatient&&A.showPatient(d)),50); };
 /* زر 🙈 (للمدير بس): يخفي مادة أو خدمة أو تحليل، ويرجعها 👁️ */
 A.hidTog=async d=>{ if(!realOwner) return; const c=d.c; if(!["m_mat","stock","m_prices"].includes(c)) return; const L=c==="m_mat"?S.m_mat:c==="stock"?S.stock:S.m_prices, x=(L||[]).find(y=>y.id===d.id); if(!x) return;
   if(!HID.h&&!x.hid) toast("💡 لا تنسى تحط رمز الصفحة المخفية من «🙈 الصفحة المخفية» بلوحة التحكم");
@@ -1675,7 +1677,9 @@ A.hidGo=()=>{ if(!realOwner) return; hidOpen(); };
 A.hidLock=()=>hidLock(1);
 V.hid = {
   ctrl:()=>`<div class="bar"><span class="tag">🙈 الصفحة المخفية · تنقفل وحدها بعد ${HID_SEC} ثانية بدون استعمال</span>${realOwner?`<button class="btn" data-a="matItem" data-hidnew="1">+ مادة مخفية جديدة</button><button class="btn sec" data-a="hidPick" data-k="mat">🙈 اختار مواد تخفيها</button><button class="btn sec" data-a="hidPick" data-k="srv">🙈 اختار تحاليل وخدمات تخفيها</button>`:""}<button class="btn sec" data-a="hidLock">🔒 قفل هسه</button>${realOwner?`<button class="btn sec" data-a="hidCode">🔑 تغيير الرمز</button>`:""}</div>`,
-  body:()=>{ if(!HID_OPEN){ setTimeout(()=>go("home",true),0); return ""; }
+  body:()=>{ if(!HID_OPEN){ setTimeout(()=>go(isEmp?"me":"home",true),0); return ""; }
+    if(isEmp){ const MD=(S.m_mat||[]).filter(x=>x.hid&&x.dept===me?.dept).sort((a,b)=>String(a.name||"").localeCompare(String(b.name||""),"ar"));
+      return `<div class="box"><h2>📦 المواد المخفية بقسمك (${MD.length})</h2><p style="margin:0 0 8px;color:var(--mut);font-size:14px">باقي موظفين القسم ما يشوفونها بالجرد.</p>${MD.length?table(["المادة","الموجود","مستعمل / تالف",""],MD.map(x=>`<tr><td data-l="المادة"><b>${esc(x.name||"")}</b>${x.expiry?`<br><small>${expTag(x.expiry)}</small>`:""}</td><td class="n" data-l="الموجود"><b>${+x.qty||0}</b> <small>${esc(x.unit||"")}</small></td><td class="n" data-l="مستعمل / تالف">${+x.used||0} / ${+x.damaged||0}</td><td>${CAN.has("mat")?`<button class="btn sm" data-a="matUse" data-t="used" data-id="${esc(x.id)}">✅ استعمال</button> <button class="btn sm red" data-a="matUse" data-t="damaged" data-id="${esc(x.id)}">🗑️ تالف</button>`:""}</td></tr>`)):"<p>ماكو مواد مخفية بقسمك.</p>"}</div>`; }
     const own=realOwner, T=(HID.tests||[]).slice().sort((a,b)=>String(a.name).localeCompare(String(b.name),"ar")), P=(S.m_prices||[]).filter(x=>x.hid), MM=(S.m_mat||[]).filter(x=>x.hid), ST=(S.stock||[]).filter(x=>x.hid);
     const un=(c,id)=>own?` <button class="btn sm sec" data-a="hidTog" data-c="${c}" data-id="${esc(id)}">👁️ إظهار</button>`:"";
     const tb=`<div class="box"><h2>🧪 التحاليل المخفية (${T.length})</h2><p style="margin:0 0 8px;color:var(--mut);font-size:14px">ما تطلع بقائمة تحاليل السكرتيرة ولا بتطبيق المرضى.</p>${T.length?table(["التحليل","السعر",""],T.map(t=>`<tr><td data-l="التحليل"><b>${esc(t.name)}</b></td><td class="n" data-l="السعر">${t.price?money(t.price):"—"}</td><td>${own?`<button class="btn sm sec" data-a="hidTest" data-n="${esc(t.name)}" data-p="${+t.price||0}">👁️ إظهار</button>`:""}</td></tr>`)):"<p>ماكو.</p>"}</div>`;
